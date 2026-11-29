@@ -134,11 +134,11 @@ export const Navbar: React.FC<NavbarProps> = ({
         { id: 'home', label: 'Home' },
         { id: 'my-books', label: 'My Books' },
         { id: 'activity', label: 'Activity' },
-        { id: 'who-we-are', label: 'How We Work' },
+        { id: 'how-we-work', label: 'How We Work' },
       ];
 
   const handleNavClick = (tabId: string, label: string) => {
-    if (tabId === 'home' || tabId === 'my-books' || tabId === 'activity' || tabId === 'who-we-are') {
+    if (tabId === 'home' || tabId === 'my-books' || tabId === 'activity' || tabId === 'how-we-work' || tabId === 'who-we-are') {
       setActiveTab(tabId);
       return;
     }

@@ -96,6 +96,7 @@ export const MobileNavBar: React.FC<MobileNavBarProps> = ({
           </svg>
         );
       case 'who-we-are':
+      case 'how-we-work':
         return (
           <svg {...sharedProps}>
             <circle cx="12" cy="12" r="10.25" fill="currentColor" />
@@ -133,7 +134,7 @@ export const MobileNavBar: React.FC<MobileNavBarProps> = ({
   };
 
   const handleTabClick = (tabId: string, label: string) => {
-    if (tabId === 'home' || tabId === 'my-books' || tabId === 'activity' || tabId === 'who-we-are') {
+    if (tabId === 'home' || tabId === 'my-books' || tabId === 'activity' || tabId === 'how-we-work' || tabId === 'who-we-are') {
       setActiveTab(tabId);
       return;
     }
@@ -163,7 +164,7 @@ export const MobileNavBar: React.FC<MobileNavBarProps> = ({
         { id: 'home', label: 'Home', icon: Home01Icon },
         { id: 'my-books', label: 'My Books', icon: BookOpen01Icon },
         { id: 'activity', label: 'Activity', icon: Clock01Icon },
-        { id: 'who-we-are', label: 'Guide', icon: HelpCircleIcon },
+        { id: 'how-we-work', label: 'Guide', icon: HelpCircleIcon },
         { id: 'profile', label: 'Sign In', icon: UserCircle02Icon },
       ];
 

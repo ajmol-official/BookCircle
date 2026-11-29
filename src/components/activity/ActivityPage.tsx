@@ -83,7 +83,7 @@ export const ActivityPage: React.FC<ActivityPageProps> = (props) => {
       <GuestActivityShowcase
         onSignIn={() => setIsAuthModalOpen(true)}
         onExploreBooks={() => navigate('/books')}
-        onViewGuide={() => navigate('/who-we-are')}
+        onViewGuide={() => navigate('/how-we-work')}
       />
     );
   }

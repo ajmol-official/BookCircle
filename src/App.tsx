@@ -43,6 +43,7 @@ import { WritersBrowsePage } from './components/writers/WritersBrowsePage';
 import { AuthorProfilePage } from './components/author/AuthorProfilePage';
 import { NotFoundPage } from './components/NotFoundPage';
 import { WhoWeArePage } from './components/about/WhoWeArePage';
+import { HowWeWorkPage } from './components/about/HowWeWorkPage';
 import { ScrollToTop } from './components/common/ScrollToTop';
 import { forceResetBodyScroll } from './hooks/useBodyScrollLock';
 import { AuthProvider, useAuth } from './context/AuthContext';
@@ -614,7 +615,8 @@ const BookCircleMain: React.FC = () => {
     if (path === '/profile') return 'profile';
     if (path === '/readers') return 'readers';
     if (path === '/settings') return 'settings';
-    if (path === '/who-we-are' || path === '/how-it-works') return 'who-we-are';
+    if (path === '/how-we-work' || path === '/how-it-works') return 'how-we-work';
+    if (path === '/who-we-are') return 'who-we-are';
     return '';
   }, [location.pathname]);
 
@@ -934,7 +936,9 @@ const BookCircleMain: React.FC = () => {
         ? '/readers'
         : tab === 'settings'
         ? '/settings'
-        : tab === 'who-we-are' || tab === 'how-it-works'
+        : tab === 'how-we-work' || tab === 'how-it-works'
+        ? '/how-we-work'
+        : tab === 'who-we-are'
         ? '/who-we-are'
         : `/${tab}`;
 
@@ -946,6 +950,7 @@ const BookCircleMain: React.FC = () => {
       tab !== 'my-books' &&
       tab !== 'activity' &&
       tab !== 'who-we-are' &&
+      tab !== 'how-we-work' &&
       tab !== 'how-it-works' &&
       !isAuthenticated
     ) {
@@ -1525,11 +1530,21 @@ const BookCircleMain: React.FC = () => {
               <WhoWeArePage
                 onExploreBooks={() => navigate('/books')}
                 onSupportMission={() => setIsCoffeeModalOpen(true)}
+                onHowWeWork={() => navigate('/how-we-work')}
+              />
+            }
+          />
+          <Route
+            path="/how-we-work"
+            element={
+              <HowWeWorkPage
+                onExploreBooks={() => navigate('/books')}
+                onSupportMission={() => setIsCoffeeModalOpen(true)}
                 onGoHome={() => navigate('/')}
               />
             }
           />
-          <Route path="/how-it-works" element={<Navigate to="/who-we-are" replace />} />
+          <Route path="/how-it-works" element={<Navigate to="/how-we-work" replace />} />
 
           <Route
             path="/admin/writers"
