@@ -50,7 +50,7 @@ export const FooterSection: React.FC<FooterSectionProps> = ({
               Read · Share · Grow
             </p>
 
-            <p className="text-sm text-slate-600 leading-relaxed max-w-xs">
+            <p className="text-sm text-slate-500 leading-relaxed max-w-xs">
               Connecting readers, sharing stories, and building a sustainable future for books.
             </p>
           </div>
@@ -60,7 +60,7 @@ export const FooterSection: React.FC<FooterSectionProps> = ({
             {/* Column 1: Explore */}
             <div className="space-y-2">
               <h3 className="text-sm sm:text-base font-semibold text-ink-primary">Explore</h3>
-              <ul className="space-y-1.5 text-sm text-slate-600">
+              <ul className="space-y-1.5 text-sm text-slate-500">
                 <li>
                   <button
                     type="button"
@@ -103,7 +103,7 @@ export const FooterSection: React.FC<FooterSectionProps> = ({
             {/* Column 2: Community */}
             <div className="space-y-2">
               <h3 className="text-sm sm:text-base font-semibold text-ink-primary">Community</h3>
-              <ul className="space-y-1.5 text-sm text-slate-600">
+              <ul className="space-y-1.5 text-sm text-slate-500">
                 <li>
                   <button
                     type="button"
@@ -138,7 +138,7 @@ export const FooterSection: React.FC<FooterSectionProps> = ({
             {/* Column 3: Support */}
             <div className="col-span-2 sm:col-span-1 space-y-2">
               <h3 className="text-sm sm:text-base font-semibold text-ink-primary">Support</h3>
-              <ul className="grid grid-cols-2 sm:grid-cols-1 gap-1.5 text-sm text-slate-600">
+              <ul className="grid grid-cols-2 sm:grid-cols-1 gap-1.5 text-sm text-slate-500">
                 <li>
                   <button
                     type="button"
@@ -171,7 +171,7 @@ export const FooterSection: React.FC<FooterSectionProps> = ({
         </div>
 
         {/* Bottom Legal & Social Row */}
-        <div className="pt-4 border-t border-brand-200/80 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs sm:text-sm text-slate-600">
+        <div className="pt-4 border-t border-brand-200/80 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs sm:text-sm text-slate-500">
           <p className="text-center sm:text-left">
             © 2026 BookCircle. All rights reserved.
           </p>

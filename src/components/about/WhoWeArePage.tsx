@@ -1,57 +1,47 @@
-import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
   BookOpen01Icon,
   Globe02Icon,
   SparklesIcon,
   UserGroupIcon,
-  FavouriteIcon,
-  ArrowRight01Icon,
   BookOpen02Icon,
   Mail01Icon,
   Copy01Icon,
   CheckmarkCircle02Icon,
   SentIcon,
 } from '@hugeicons/core-free-icons';
+import { useAuth } from '../../context/AuthContext';
 
 // Swap to 'hello@thebookcircle.org' once domain inbox is ready
 const CONTACT_EMAIL = 'bookcircle2026@gmail.com';
+const DEFAULT_WEB3FORMS_ACCESS_KEY = '45eaf95e-e903-488d-b7c8-00651be1c0d1';
+const WEB3FORMS_ACCESS_KEY =
+  (typeof import.meta !== 'undefined' && import.meta?.env?.VITE_WEB3FORMS_ACCESS_KEY) ||
+  DEFAULT_WEB3FORMS_ACCESS_KEY;
 
-interface WhoWeArePageProps {
-  onExploreBooks?: () => void;
-  onSupportMission?: () => void;
-  onHowWeWork?: () => void;
-}
-
-export const WhoWeArePage: React.FC<WhoWeArePageProps> = ({
-  onExploreBooks,
-  onSupportMission,
-  onHowWeWork,
-}) => {
-  const navigate = useNavigate();
-  const [contactName, setContactName] = useState('');
+export const WhoWeArePage: React.FC = () => {
+  const { currentUser } = useAuth();
+  const [contactName, setContactName] = useState(() => currentUser?.displayName || '');
+  const [contactEmail, setContactEmail] = useState(() =>
+    currentUser?.email?.includes('@') ? currentUser.email : '',
+  );
   const [contactHeadline, setContactHeadline] = useState('');
   const [contactDescription, setContactDescription] = useState('');
+  const [botcheck, setBotcheck] = useState(false);
   const [contactError, setContactError] = useState<string | null>(null);
-  const [mailTriggered, setMailTriggered] = useState(false);
+  const [isSending, setIsSending] = useState(false);
+  const [sentSummary, setSentSummary] = useState<{ name: string; email: string } | null>(null);
   const [emailCopied, setEmailCopied] = useState(false);
 
-  const handleExplore = () => {
-    if (onExploreBooks) {
-      onExploreBooks();
-    } else {
-      navigate('/books');
+  useEffect(() => {
+    if (currentUser?.displayName && !contactName) {
+      setContactName(currentUser.displayName);
     }
-  };
-
-  const handleHowWeWork = () => {
-    if (onHowWeWork) {
-      onHowWeWork();
-    } else {
-      navigate('/how-we-work');
+    if (currentUser?.email?.includes('@') && !contactEmail) {
+      setContactEmail(currentUser.email);
     }
-  };
+  }, [currentUser?.displayName, currentUser?.email]);
 
   const handleCopyEmail = async () => {
     try {
@@ -63,22 +53,76 @@ export const WhoWeArePage: React.FC<WhoWeArePageProps> = ({
     }
   };
 
-  const handleSendMail = (e: React.FormEvent) => {
+  const handleSendMail = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSending) return;
+
     const name = contactName.trim();
+    const email = contactEmail.trim();
     const headline = contactHeadline.trim();
     const description = contactDescription.trim();
 
-    if (!name || !headline || !description) {
-      setContactError('Please fill in your name, headline, and description.');
+    if (!name || !email || !headline || !description) {
+      setContactError('Please fill in your name, email, headline, and description.');
+      return;
+    }
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setContactError('Please enter a valid email address so we can reply to you.');
+      return;
+    }
+
+    // Ignore automated honeypot fills silently without erroring
+    if (botcheck) {
+      setSentSummary({ name, email });
       return;
     }
 
     setContactError(null);
-    const body = `Hi BookCircle Team,\n\n${description}\n\nBest regards,\n${name}`;
-    const mailtoUrl = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(headline)}&body=${encodeURIComponent(body)}`;
-    window.location.href = mailtoUrl;
-    setMailTriggered(true);
+    setIsSending(true);
+
+    try {
+      const response = await fetch('https://api.web3forms.com/submit', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify({
+          access_key: WEB3FORMS_ACCESS_KEY,
+          subject: `[BookCircle Contact] ${headline}`,
+          from_name: name,
+          name,
+          email,
+          replyto: email,
+          headline,
+          message: description,
+          botcheck: '',
+        }),
+      });
+
+      const result = await response.json().catch(() => null);
+      if (!response.ok || !result?.success) {
+        throw new Error(
+          result?.message || `Could not deliver your message right now. Please try emailing ${CONTACT_EMAIL} directly.`,
+        );
+      }
+
+      setSentSummary({ name, email });
+      setContactHeadline('');
+      setContactDescription('');
+    } catch (err: any) {
+      setContactError(
+        err?.message || `Unable to send right now. Please try again or copy ${CONTACT_EMAIL} on the left.`,
+      );
+    } finally {
+      setIsSending(false);
+    }
+  };
+
+  const handleResetContactForm = () => {
+    setSentSummary(null);
+    setContactError(null);
   };
 
   const plans = [
@@ -184,49 +228,73 @@ export const WhoWeArePage: React.FC<WhoWeArePageProps> = ({
         </aside>
       </section>
 
-      {/* 2. Mission & Vision Architectural Split */}
-      <section className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <article className="bg-white rounded-3xl p-8 sm:p-10 border border-slate-200/85 shadow-card flex flex-col justify-between space-y-6">
-          <div className="space-y-4">
-            <span className="inline-block text-sm font-medium text-brand">
+      {/* 2. Mission & Vision Editorial Spread */}
+      <section className="space-y-12 sm:space-y-16">
+        {/* Our Mission — Open Typographic Thesis */}
+        <div className="border-t border-slate-200/90 pt-10 sm:pt-14 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-12 items-start">
+          <div className="lg:col-span-4 space-y-2.5">
+            <p className="text-sm font-medium text-brand">
               Our mission
-            </span>
-            <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-ink-primary tracking-tight text-balance">
+            </p>
+            <p className="text-xs sm:text-sm text-ink-muted leading-relaxed max-w-[30ch]">
+              Every shared book is a quiet act of trust between people who might never otherwise meet.
+            </p>
+          </div>
+
+          <div className="lg:col-span-8 space-y-4">
+            <h2 className="font-serif text-3xl sm:text-4xl font-semibold text-ink-primary tracking-tight leading-[1.18] text-balance">
               Build living communities around books, generosity, and curiosity.
             </h2>
-            <p className="text-sm sm:text-base text-ink-secondary leading-relaxed">
+            <p className="text-base sm:text-lg text-ink-secondary leading-relaxed max-w-[60ch]">
               Our purpose is to make reading deeply social, affordable, and enduring. By encouraging
-              people to circulate the books they love—and to welcome new readers without financial
-              barriers—we aim to keep physical reading culture vibrant in everyday life.
+              people to circulate the books they love, and welcoming new readers without financial
+              barriers, we aim to keep physical reading culture vibrant in everyday life.
             </p>
           </div>
+        </div>
 
-          <p className="pt-4 border-t border-slate-100 text-xs text-ink-muted">
-            Every shared book is a quiet act of trust between people who might otherwise never meet.
-          </p>
-        </article>
-
-        <article className="bg-brand-900 text-white rounded-3xl p-8 sm:p-10 shadow-card-hover relative overflow-hidden flex flex-col justify-between space-y-6">
-          <div className="absolute -right-12 -top-12 w-56 h-56 rounded-full bg-brand-500/25 blur-3xl pointer-events-none" />
-
-          <div className="relative z-10 space-y-4">
-            <span className="inline-block text-sm font-medium text-brand-200">
+        {/* Our Vision — Soft Lavender Horizon Band */}
+        <div className="bg-brand-50/90 border border-brand-200/75 rounded-3xl p-7 sm:p-10 lg:p-12 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
+          <div className="lg:col-span-6 space-y-4">
+            <p className="text-sm font-medium text-brand">
               Our vision
-            </span>
-            <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-white tracking-tight text-balance">
+            </p>
+            <h3 className="font-serif text-2xl sm:text-3xl font-semibold text-ink-primary tracking-tight leading-[1.2] text-balance">
               A world where no meaningful book gathers dust while a reader goes without.
-            </h2>
-            <p className="text-sm sm:text-base text-brand-100/90 leading-relaxed">
-              We imagine neighborhoods where every home shelf contributes to a wider civic fabric—where
-              students find the textbooks they need, classics live across generations, and local
-              reading circles thrive naturally alongside independent writers and libraries.
+            </h3>
+            <p className="text-sm sm:text-base text-ink-secondary leading-relaxed max-w-[54ch]">
+              We imagine neighborhoods where every home shelf contributes to a wider civic fabric,
+              keeping printed stories and knowledge moving freely across generations.
             </p>
           </div>
 
-          <p className="relative z-10 pt-4 border-t border-white/15 text-xs text-brand-200/90">
-            Fewer unread paperbacks left idle; more readers connected across communities.
-          </p>
-        </article>
+          <dl className="lg:col-span-6 divide-y divide-brand-200/80">
+            <div className="pb-4 space-y-1">
+              <dt className="font-serif text-base sm:text-lg font-semibold text-ink-primary">
+                Access for students &amp; learners
+              </dt>
+              <dd className="text-sm text-ink-secondary leading-relaxed">
+                Essential textbooks and study guides passing cleanly from one cohort to the next.
+              </dd>
+            </div>
+            <div className="py-4 space-y-1">
+              <dt className="font-serif text-base sm:text-lg font-semibold text-ink-primary">
+                Classics in daily circulation
+              </dt>
+              <dd className="text-sm text-ink-secondary leading-relaxed">
+                Fewer unread paperbacks left idle, and more stories staying in active hands.
+              </dd>
+            </div>
+            <div className="pt-4 space-y-1">
+              <dt className="font-serif text-base sm:text-lg font-semibold text-ink-primary">
+                Thriving neighborhood circles
+              </dt>
+              <dd className="text-sm text-ink-secondary leading-relaxed">
+                Local reading communities growing naturally alongside independent writers and libraries.
+              </dd>
+            </div>
+          </dl>
+        </div>
       </section>
 
       {/* 3. Our Plans & Long-Term Aspirations */}
@@ -305,10 +373,10 @@ export const WhoWeArePage: React.FC<WhoWeArePageProps> = ({
         </div>
       </section>
 
-      {/* 5. Contact Us & Closing Invitation */}
+      {/* 5. Contact Us */}
       <section
         id="contact-us"
-        className="bg-cream-100/85 border border-cream-300 rounded-3xl p-7 sm:p-10 lg:p-12 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start scroll-mt-24"
+        className="bg-cream-100/85 border border-cream-300 rounded-3xl p-7 sm:p-10 lg:p-12 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start lg:items-center scroll-mt-24"
       >
         <div className="lg:col-span-5 space-y-6">
           <div className="space-y-3">
@@ -352,127 +420,160 @@ export const WhoWeArePage: React.FC<WhoWeArePageProps> = ({
               <span>{emailCopied ? 'Copied' : 'Copy'}</span>
             </button>
           </div>
-
-          <div className="flex flex-wrap items-center gap-3 pt-1">
-            <button
-              type="button"
-              onClick={handleExplore}
-              className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-brand hover:bg-brand-dark text-white font-semibold text-xs sm:text-sm shadow-sm transition active:scale-[0.98] cursor-pointer"
-            >
-              <span>Explore the Library</span>
-              <HugeiconsIcon icon={ArrowRight01Icon} size={15} />
-            </button>
-
-            {onSupportMission && (
-              <button
-                type="button"
-                onClick={onSupportMission}
-                className="inline-flex items-center gap-2 px-4 py-3 rounded-xl bg-white hover:bg-cream-50 text-ink-primary font-semibold text-xs sm:text-sm border border-cream-300 shadow-sm transition active:scale-[0.98] cursor-pointer"
-              >
-                <HugeiconsIcon icon={FavouriteIcon} size={14} className="text-red-500 fill-red-500" />
-                <span>Support the Project</span>
-              </button>
-            )}
-
-            <button
-              type="button"
-              onClick={handleHowWeWork}
-              className="px-2 py-2 text-xs sm:text-sm font-semibold text-brand hover:text-brand-dark hover:underline transition cursor-pointer"
-            >
-              How We Work →
-            </button>
-          </div>
         </div>
 
-        {/* Simple Contact Form */}
-        <form
-          onSubmit={handleSendMail}
-          className="lg:col-span-7 bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/90 shadow-card space-y-4"
-        >
-          {contactError && (
-            <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700 font-medium">
-              {contactError}
+        {/* Direct Contact Form */}
+        {sentSummary ? (
+          <div className="lg:col-span-7 bg-white rounded-3xl p-7 sm:p-10 border border-slate-200/90 shadow-card flex flex-col items-start justify-center space-y-4">
+            <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+              <HugeiconsIcon icon={CheckmarkCircle02Icon} size={24} />
             </div>
-          )}
-
-          <div>
-            <label
-              htmlFor="who-we-are-contact-name"
-              className="block text-xs font-semibold text-ink-secondary mb-1.5"
-            >
-              Name <span className="text-red-500">*</span>
-            </label>
-            <input
-              id="who-we-are-contact-name"
-              type="text"
-              required
-              value={contactName}
-              onChange={(e) => {
-                setContactName(e.target.value);
-                if (contactError) setContactError(null);
-              }}
-              placeholder="Your name"
-              className="w-full px-3.5 py-2.5 bg-surface-subtle rounded-xl border border-surface-border text-xs sm:text-sm text-ink-primary placeholder-ink-muted focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand shadow-2xs"
-            />
-          </div>
-
-          <div>
-            <label
-              htmlFor="who-we-are-contact-headline"
-              className="block text-xs font-semibold text-ink-secondary mb-1.5"
-            >
-              Headline <span className="text-red-500">*</span>
-            </label>
-            <input
-              id="who-we-are-contact-headline"
-              type="text"
-              required
-              value={contactHeadline}
-              onChange={(e) => {
-                setContactHeadline(e.target.value);
-                if (contactError) setContactError(null);
-              }}
-              placeholder="What is your message about?"
-              className="w-full px-3.5 py-2.5 bg-surface-subtle rounded-xl border border-surface-border text-xs sm:text-sm text-ink-primary placeholder-ink-muted focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand shadow-2xs"
-            />
-          </div>
-
-          <div>
-            <label
-              htmlFor="who-we-are-contact-description"
-              className="block text-xs font-semibold text-ink-secondary mb-1.5"
-            >
-              Description <span className="text-red-500">*</span>
-            </label>
-            <textarea
-              id="who-we-are-contact-description"
-              required
-              rows={4}
-              value={contactDescription}
-              onChange={(e) => {
-                setContactDescription(e.target.value);
-                if (contactError) setContactError(null);
-              }}
-              placeholder="Write your message here..."
-              className="w-full px-3.5 py-2.5 bg-surface-subtle rounded-xl border border-surface-border text-xs sm:text-sm text-ink-primary placeholder-ink-muted focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand shadow-2xs resize-none"
-            />
-          </div>
-
-          <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <p className="text-[11px] text-ink-muted">
-              {mailTriggered
-                ? `Opening your mail app to ${CONTACT_EMAIL}. No mail app? Use Copy on the left.`
-                : `Opens your email app addressed to ${CONTACT_EMAIL}.`}
-            </p>
+            <div className="space-y-2">
+              <h3 className="font-serif text-xl sm:text-2xl font-semibold text-ink-primary">
+                Message sent to BookCircle
+              </h3>
+              <p className="text-sm text-ink-secondary leading-relaxed max-w-[46ch]">
+                Thank you for writing in, <span className="font-semibold text-ink-primary">{sentSummary.name}</span>.
+                Your note has been delivered directly to our inbox, and we’ll reply to{' '}
+                <span className="font-semibold text-ink-primary">{sentSummary.email}</span> as soon as we can.
+              </p>
+            </div>
             <button
-              type="submit"
-              className="min-h-[44px] px-6 py-2.5 rounded-xl bg-brand hover:bg-brand-dark text-white text-xs sm:text-sm font-semibold shadow-sm transition active:scale-[0.98] inline-flex items-center justify-center gap-2 whitespace-nowrap flex-shrink-0 cursor-pointer"
+              type="button"
+              onClick={handleResetContactForm}
+              className="px-4 py-2 rounded-xl bg-brand-50 hover:bg-brand-100 text-brand text-xs sm:text-sm font-semibold transition cursor-pointer"
             >
-              <HugeiconsIcon icon={SentIcon} size={15} />
-              <span>Send Mail</span>
+              Send Another Message
             </button>
           </div>
-        </form>
+        ) : (
+          <form
+            onSubmit={handleSendMail}
+            className="lg:col-span-7 bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/90 shadow-card space-y-4"
+          >
+            {/* Hidden spam honeypot field */}
+            <input
+              type="checkbox"
+              name="botcheck"
+              checked={botcheck}
+              onChange={(e) => setBotcheck(e.target.checked)}
+              tabIndex={-1}
+              autoComplete="off"
+              aria-hidden="true"
+              className="hidden"
+            />
+
+            {contactError && (
+              <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700 font-medium">
+                {contactError}
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label
+                  htmlFor="who-we-are-contact-name"
+                  className="block text-xs font-semibold text-ink-secondary mb-1.5"
+                >
+                  Name <span className="text-red-500">*</span>
+                </label>
+                <input
+                  id="who-we-are-contact-name"
+                  type="text"
+                  required
+                  disabled={isSending}
+                  value={contactName}
+                  onChange={(e) => {
+                    setContactName(e.target.value);
+                    if (contactError) setContactError(null);
+                  }}
+                  placeholder="Your name"
+                  className="w-full px-3.5 py-2.5 bg-surface-subtle rounded-xl border border-surface-border text-xs sm:text-sm text-ink-primary placeholder-ink-muted focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand shadow-2xs disabled:opacity-60"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="who-we-are-contact-email"
+                  className="block text-xs font-semibold text-ink-secondary mb-1.5"
+                >
+                  Your Email <span className="text-red-500">*</span>
+                </label>
+                <input
+                  id="who-we-are-contact-email"
+                  type="email"
+                  required
+                  disabled={isSending}
+                  value={contactEmail}
+                  onChange={(e) => {
+                    setContactEmail(e.target.value);
+                    if (contactError) setContactError(null);
+                  }}
+                  placeholder="you@example.com"
+                  className="w-full px-3.5 py-2.5 bg-surface-subtle rounded-xl border border-surface-border text-xs sm:text-sm text-ink-primary placeholder-ink-muted focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand shadow-2xs disabled:opacity-60"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label
+                htmlFor="who-we-are-contact-headline"
+                className="block text-xs font-semibold text-ink-secondary mb-1.5"
+              >
+                Headline <span className="text-red-500">*</span>
+              </label>
+              <input
+                id="who-we-are-contact-headline"
+                type="text"
+                required
+                disabled={isSending}
+                value={contactHeadline}
+                onChange={(e) => {
+                  setContactHeadline(e.target.value);
+                  if (contactError) setContactError(null);
+                }}
+                placeholder="What is your message about?"
+                className="w-full px-3.5 py-2.5 bg-surface-subtle rounded-xl border border-surface-border text-xs sm:text-sm text-ink-primary placeholder-ink-muted focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand shadow-2xs disabled:opacity-60"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="who-we-are-contact-description"
+                className="block text-xs font-semibold text-ink-secondary mb-1.5"
+              >
+                Description <span className="text-red-500">*</span>
+              </label>
+              <textarea
+                id="who-we-are-contact-description"
+                required
+                rows={4}
+                disabled={isSending}
+                value={contactDescription}
+                onChange={(e) => {
+                  setContactDescription(e.target.value);
+                  if (contactError) setContactError(null);
+                }}
+                placeholder="Write your message here..."
+                className="w-full px-3.5 py-2.5 bg-surface-subtle rounded-xl border border-surface-border text-xs sm:text-sm text-ink-primary placeholder-ink-muted focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand shadow-2xs resize-none disabled:opacity-60"
+              />
+            </div>
+
+            <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <p className="text-[11px] text-ink-muted">
+                Sent directly to our team—we’ll reply to your email.
+              </p>
+              <button
+                type="submit"
+                disabled={isSending}
+                className="min-h-[44px] px-6 py-2.5 rounded-xl bg-brand hover:bg-brand-dark disabled:opacity-65 text-white text-xs sm:text-sm font-semibold shadow-sm transition active:scale-[0.98] inline-flex items-center justify-center gap-2 whitespace-nowrap flex-shrink-0 cursor-pointer disabled:cursor-not-allowed"
+              >
+                <HugeiconsIcon icon={SentIcon} size={15} />
+                <span>{isSending ? 'Sending...' : 'Send Message'}</span>
+              </button>
+            </div>
+          </form>
+        )}
       </section>
     </div>
   );

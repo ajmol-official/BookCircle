@@ -1540,13 +1540,7 @@ const BookCircleMain: React.FC = () => {
 
           <Route
             path="/who-we-are"
-            element={
-              <WhoWeArePage
-                onExploreBooks={() => navigate('/books')}
-                onSupportMission={() => setIsCoffeeModalOpen(true)}
-                onHowWeWork={() => navigate('/how-we-work')}
-              />
-            }
+            element={<WhoWeArePage />}
           />
           <Route
             path="/how-we-work"
