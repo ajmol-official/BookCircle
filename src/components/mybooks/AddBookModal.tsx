@@ -11,6 +11,7 @@ import {
   Upload01Icon,
   ArrowLeft01Icon,
   ArrowRight01Icon,
+  ArrowDown01Icon,
   Image01Icon,
   Delete02Icon
 } from '@hugeicons/core-free-icons';
@@ -95,28 +96,19 @@ const CATEGORY_OPTIONS: Array<'General' | 'Fiction' | 'Non-fiction' | 'Science' 
   'Poetry',
 ];
 
-const PRESET_COVERS = [
-  {
-    id: 'preset-fiction',
-    label: 'Fiction',
-    url: 'https://images.unsplash.com/photo-1544947950-fa07a98d237f?auto=format&fit=crop&q=80&w=800'
-  },
-  {
-    id: 'preset-science',
-    label: 'Science',
-    url: 'https://images.unsplash.com/photo-1532012164546-f432f2e3777f?auto=format&fit=crop&q=80&w=800'
-  },
-  {
-    id: 'preset-history',
-    label: 'History',
-    url: 'https://images.unsplash.com/photo-1457369804613-52c61a468e7d?auto=format&fit=crop&q=80&w=800'
-  },
-  {
-    id: 'preset-academic',
-    label: 'Academic',
-    url: 'https://images.unsplash.com/photo-1497633762265-9d179a990aa6?auto=format&fit=crop&q=80&w=800'
-  }
-];
+const FOOTER_SECONDARY_BTN_CLASS =
+  'min-h-[44px] px-4 sm:px-5 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 hover:border-slate-300 text-slate-700 text-xs sm:text-sm font-semibold transition active:scale-[0.98] inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer';
+
+const FOOTER_PRIMARY_BTN_CLASS =
+  'min-h-[44px] px-5 sm:px-6 py-2.5 rounded-xl bg-brand hover:bg-brand-dark text-white text-xs sm:text-sm font-semibold shadow-sm transition active:scale-[0.98] inline-flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer';
+
+const FOOTER_DONATION_BTN_CLASS =
+  'min-h-[44px] px-5 sm:px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition active:scale-[0.98] inline-flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer';
+
+const isPlaceholderCoverUrl = (url?: string): boolean => {
+  if (!url) return true;
+  return url.includes('images.unsplash.com');
+};
 
 const COMMON_LANGUAGES = [
   'Bengali',
@@ -164,7 +156,7 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
   const [translationLanguage, setTranslationLanguage] = useState('');
   const [category, setCategory] = useState<'General' | 'Fiction' | 'Non-fiction' | 'Science' | 'History' | 'Poetry'>('General');
   const [edition, setEdition] = useState('');
-  const [condition, setCondition] = useState<string>('Like New');
+  const [condition, setCondition] = useState<string>('');
   const [availability, setAvailability] = useState<'lending' | 'donation' | 'personal'>('lending');
   const [coverUrl, setCoverUrl] = useState('');
   const [isCustomUploaded, setIsCustomUploaded] = useState(false);
@@ -230,7 +222,11 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
       setGeneralStep(1);
       if (initialBook.title) setTitle(initialBook.title);
       if (initialBook.author) setAuthor(initialBook.author);
-      if (initialBook.coverImage) setCoverUrl(initialBook.coverImage);
+      if (initialBook.coverImage && !isPlaceholderCoverUrl(initialBook.coverImage)) {
+        setCoverUrl(initialBook.coverImage);
+      } else {
+        setCoverUrl('');
+      }
       if (initialBook.category) setCategory(initialBook.category);
       if (initialBook.catalogId) {
         setMatchedCatalogId(initialBook.catalogId);
@@ -250,7 +246,7 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
     setTranslationLanguage('');
     setCategory('General');
     setEdition('');
-    setCondition('Like New');
+    setCondition('');
     setAvailability('lending');
     setCoverUrl('');
     setIsCustomUploaded(false);
@@ -326,13 +322,8 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
         generalType: 'original',
       }));
 
-    // 2. Merge and Deduplicate by unique canonical identity key
+    // 2. Merge and Deduplicate (prioritizing real community DB records over static canonical placeholders)
     const mergedMap = new Map<string, CatalogMatchItem>();
-
-    for (const item of canonicalResults) {
-      const key = `${item.classification}-${item.id}`;
-      mergedMap.set(key, item);
-    }
 
     for (const item of communityMatches) {
       const dedupKey = item.classification === 'academic'
@@ -341,6 +332,13 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
         ? `translated-${item.title.toLowerCase()}-${(item.translator || '').toLowerCase()}-${(item.translationLanguage || '').toLowerCase()}`
         : `general-orig-${item.id || item.title.toLowerCase()}`;
 
+      if (!mergedMap.has(dedupKey) || (!isPlaceholderCoverUrl(item.coverImage) && isPlaceholderCoverUrl(mergedMap.get(dedupKey)?.coverImage))) {
+        mergedMap.set(dedupKey, item);
+      }
+    }
+
+    for (const item of canonicalResults) {
+      const dedupKey = `general-orig-${item.id}`;
       if (!mergedMap.has(dedupKey)) {
         mergedMap.set(dedupKey, item);
       }
@@ -366,7 +364,11 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
     setTitle(match.title);
     setAuthor(match.author);
     setCategory(match.category);
-    setCoverUrl(match.coverImage);
+    if (match.source === 'community' && match.coverImage && !isPlaceholderCoverUrl(match.coverImage)) {
+      setCoverUrl(match.coverImage);
+    } else {
+      setCoverUrl('');
+    }
     setIsCustomUploaded(false);
     setMatchedCatalogId(match.id);
 
@@ -405,6 +407,7 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
       const compressed = await compressImageFile(file, 520, 0.78);
       setCoverUrl(compressed);
       setIsCustomUploaded(true);
+      setFormError(null);
     } catch {
       alert('Could not process this image file. Please try another PNG, JPG, or WEBP.');
     }
@@ -499,7 +502,18 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
   const handleFinalSubmit = (e: React.FormEvent) => {
     e.preventDefault();
 
-    const finalCover = coverUrl || PRESET_COVERS[0].url;
+    if (!condition) {
+      setFormError('Please select the physical condition of your book.');
+      return;
+    }
+
+    const finalCover = coverUrl.trim();
+    if (!finalCover) {
+      setFormError('Please upload a cover image for your book.');
+      return;
+    }
+
+    setFormError(null);
     const generatedId = title
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '-')
@@ -600,6 +614,125 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
 
   if (!isOpen) return null;
 
+  const renderConditionField = (selectId: string) => (
+    <div>
+      <label
+        htmlFor={selectId}
+        className="block text-xs font-semibold uppercase tracking-wider text-ink-secondary mb-1.5"
+      >
+        Book Condition <span className="text-red-500">*</span>
+      </label>
+      <div className="relative">
+        <select
+          id={selectId}
+          required
+          value={condition}
+          onChange={(e) => {
+            setCondition(e.target.value);
+            if (formError) setFormError(null);
+          }}
+          className={`w-full appearance-none px-3.5 pr-10 py-2.5 min-h-[44px] bg-surface-subtle rounded-xl border border-surface-border text-xs sm:text-sm focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand shadow-sm cursor-pointer ${
+            condition ? 'text-ink-primary font-medium' : 'text-ink-muted'
+          }`}
+        >
+          <option value="" disabled>
+            Select book condition
+          </option>
+          {CONDITION_OPTIONS.map((c) => (
+            <option key={c.id} value={c.id} className="text-ink-primary">
+              {c.label} — {c.desc}
+            </option>
+          ))}
+        </select>
+        <div className="absolute inset-y-0 right-0 pr-3.5 flex items-center pointer-events-none text-ink-muted">
+          <HugeiconsIcon icon={ArrowDown01Icon} size={16} />
+        </div>
+      </div>
+    </div>
+  );
+
+  const renderCoverUploadField = (emptyPromptText: string) => (
+    <div>
+      <div className="flex items-center justify-between mb-1.5">
+        <label className="text-xs font-semibold uppercase tracking-wider text-ink-secondary">
+          Upload Cover Image <span className="text-red-500">*</span>
+        </label>
+        {coverUrl && (
+          <span className="text-[11px] text-emerald-700 font-medium flex items-center gap-1">
+            <HugeiconsIcon icon={CheckmarkCircle02Icon} size={14} />
+            Cover photo ready
+          </span>
+        )}
+      </div>
+
+      {coverUrl ? (
+        <div className="p-3.5 min-h-[110px] bg-surface-subtle rounded-2xl border border-slate-200 shadow-sm flex items-center gap-4">
+          <img
+            src={coverUrl}
+            alt="Book cover preview"
+            className="w-16 h-20 object-cover rounded-lg shadow-sm border border-surface-border flex-shrink-0"
+          />
+          <div className="flex-1 min-w-0">
+            <p className="text-sm font-semibold text-ink-primary truncate">
+              {isCustomUploaded ? 'Custom Photo Uploaded' : 'Cover Loaded from Previous Record'}
+            </p>
+            <p className="text-xs text-ink-muted mt-0.5">
+              {isCustomUploaded
+                ? 'Uploaded from your device'
+                : 'Using existing catalog cover — you can replace it anytime'}
+            </p>
+            <div className="flex items-center gap-2 mt-2">
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                className="text-xs font-semibold text-brand hover:text-brand-dark bg-brand/10 hover:bg-brand/15 px-3 py-1.5 rounded-lg transition flex items-center gap-1.5 cursor-pointer"
+              >
+                <HugeiconsIcon icon={Upload01Icon} size={13} />
+                <span>Replace Photo</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setCoverUrl('');
+                  setIsCustomUploaded(false);
+                }}
+                className="text-xs font-medium text-red-500 hover:text-red-700 px-2 py-1 flex items-center gap-1 transition cursor-pointer"
+              >
+                <HugeiconsIcon icon={Delete02Icon} size={13} />
+                <span>Remove</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : (
+        <div
+          onClick={() => fileInputRef.current?.click()}
+          onDragOver={handleDragOver}
+          onDragLeave={handleDragLeave}
+          onDrop={handleDrop}
+          className={`p-3.5 min-h-[110px] bg-surface-subtle rounded-2xl border-2 border-dashed transition-all cursor-pointer flex items-center gap-4 ${
+            isDragging
+              ? 'border-brand bg-brand/5 scale-[1.01]'
+              : 'border-surface-border hover:border-brand/60 hover:bg-surface-card'
+          }`}
+        >
+          <div className="w-16 h-20 rounded-lg bg-brand/5 border border-dashed border-brand/30 text-brand flex flex-col items-center justify-center flex-shrink-0">
+            <HugeiconsIcon icon={Image01Icon} size={22} />
+            <span className="text-[9px] font-semibold mt-1 text-brand uppercase tracking-wider">Cover</span>
+          </div>
+          <div className="flex-1 min-w-0">
+            <p className="text-xs sm:text-sm font-semibold text-ink-primary">
+              {emptyPromptText}
+            </p>
+            <p className="text-[11px] text-ink-muted mt-0.5 leading-normal">
+              Click to browse or drag &amp; drop (PNG, JPG, WEBP up to 5MB)
+            </p>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 md:p-6 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200">
       <div
@@ -644,11 +777,11 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
             <p className="text-xs sm:text-sm text-ink-muted mt-2 leading-relaxed">
               Your textbook is now listed for donation to students and readers in your circle.
             </p>
-            <div className="mt-8 pt-4 border-t border-surface-border">
+            <div className="mt-8 pt-4 border-t border-surface-border flex justify-center">
               <button
                 type="button"
                 onClick={handleModalClose}
-                className="w-full sm:w-auto px-8 py-2.5 rounded-xl bg-brand hover:bg-brand-dark text-white text-sm font-semibold transition active:scale-95 shadow-sm cursor-pointer touch-target-44"
+                className={`w-full sm:w-auto sm:min-w-[140px] ${FOOTER_PRIMARY_BTN_CLASS}`}
               >
                 Done
               </button>
@@ -1047,9 +1180,9 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
                             key={cat}
                             type="button"
                             onClick={() => setCategory(cat)}
-                            className={`min-h-[40px] py-2 px-2.5 rounded-xl border text-center transition font-medium cursor-pointer touch-target-44 ${
+                            className={`min-h-[42px] py-2 px-2.5 rounded-xl border text-center transition font-semibold cursor-pointer touch-target-44 ${
                               category === cat
-                                ? 'bg-brand text-white border-brand shadow-sm font-semibold'
+                                ? 'bg-brand text-white border-brand shadow-sm'
                                 : 'bg-surface-subtle hover:bg-surface-card text-ink-secondary border-surface-border'
                             }`}
                           >
@@ -1081,13 +1214,14 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
                       <button
                         type="button"
                         onClick={() => setClassification(null)}
-                        className="px-4 py-2.5 rounded-xl border border-surface-border text-ink-secondary hover:bg-surface-subtle text-xs font-semibold transition cursor-pointer touch-target-44"
+                        className={FOOTER_SECONDARY_BTN_CLASS}
                       >
-                        Cancel
+                        <HugeiconsIcon icon={ArrowLeft01Icon} size={15} />
+                        <span>Back</span>
                       </button>
                       <button
                         type="submit"
-                        className="px-6 py-2.5 rounded-xl bg-brand hover:bg-brand-dark text-white text-xs font-semibold transition active:scale-95 shadow-sm flex items-center gap-1.5 cursor-pointer touch-target-44"
+                        className={FOOTER_PRIMARY_BTN_CLASS}
                       >
                         <span>Continue to Copy Info</span>
                         <HugeiconsIcon icon={ArrowRight01Icon} size={15} />
@@ -1099,34 +1233,8 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
                 {/* GENERAL STEP 2: COPY INFORMATION */}
                 {generalStep === 2 && (
                   <form onSubmit={handleFinalSubmit} className="space-y-4">
-                    {/* Book Condition (2x2 Grid) */}
-                    <div>
-                      <label className="block text-xs font-semibold uppercase tracking-wider text-ink-secondary mb-1.5">
-                        Book Condition <span className="text-red-500">*</span>
-                      </label>
-                      <div className="grid grid-cols-2 gap-3 text-xs">
-                        {CONDITION_OPTIONS.map((c) => {
-                          const isSelected = condition === c.id;
-                          return (
-                            <button
-                              key={c.id}
-                              type="button"
-                              onClick={() => setCondition(c.id)}
-                              className={`p-3 rounded-xl border text-left transition cursor-pointer touch-target-44 ${
-                                isSelected
-                                  ? 'bg-brand text-white border-brand shadow-sm font-semibold'
-                                  : 'bg-surface-subtle hover:bg-surface-card text-ink-secondary border-surface-border'
-                              }`}
-                            >
-                              <p className="font-semibold text-xs sm:text-sm">{c.label}</p>
-                              <p className={`text-[11px] mt-0.5 ${isSelected ? 'text-white/80' : 'text-ink-muted'}`}>
-                                {c.desc}
-                              </p>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
+                    {/* Book Condition (Dropdown) */}
+                    {renderConditionField('general-book-condition')}
 
                     {/* Availability (Required) */}
                     <div>
@@ -1162,99 +1270,23 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
                     </div>
 
                     {/* Upload Book Cover (Required) */}
-                    <div>
-                      <div className="flex items-center justify-between mb-1.5">
-                        <label className="text-xs font-semibold uppercase tracking-wider text-ink-secondary">
-                          Upload Cover Image <span className="text-red-500">*</span>
-                        </label>
-                        {coverUrl && (
-                          <span className="text-[11px] text-emerald-700 font-medium flex items-center gap-1">
-                            <HugeiconsIcon icon={CheckmarkCircle02Icon} size={14} />
-                            Cover photo ready
-                          </span>
-                        )}
-                      </div>
-
-                      {coverUrl ? (
-                        <div className="p-3.5 bg-surface-subtle rounded-2xl border border-slate-200 shadow-sm flex items-center gap-4">
-                          <img
-                            src={coverUrl}
-                            alt="Book cover preview"
-                            className="w-16 h-20 object-cover rounded-xl shadow-sm border border-surface-border flex-shrink-0"
-                          />
-                          <div className="flex-1 min-w-0">
-                            <p className="text-sm font-semibold text-ink-primary truncate">
-                              {isCustomUploaded ? 'Custom Photo Uploaded' : 'Catalog / Sample Cover Selected'}
-                            </p>
-                            <p className="text-xs text-ink-muted mt-0.5">
-                              From your device
-                            </p>
-                            <div className="flex items-center gap-2 mt-2">
-                              <button
-                                type="button"
-                                onClick={() => fileInputRef.current?.click()}
-                                className="text-xs font-semibold text-brand hover:text-brand-dark bg-brand/10 hover:bg-brand/15 px-3 py-1.5 rounded-lg transition flex items-center gap-1.5 cursor-pointer touch-target-44"
-                              >
-                                <HugeiconsIcon icon={Upload01Icon} size={13} />
-                                <span>Replace Photo</span>
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setCoverUrl('');
-                                  setIsCustomUploaded(false);
-                                }}
-                                className="text-xs font-medium text-red-500 hover:text-red-700 px-2 py-1 flex items-center gap-1 transition cursor-pointer touch-target-44"
-                              >
-                                <HugeiconsIcon icon={Delete02Icon} size={13} />
-                                <span>Remove</span>
-                              </button>
-                            </div>
-                          </div>
-                        </div>
-                      ) : (
-                        <div
-                          onClick={() => fileInputRef.current?.click()}
-                          onDragOver={handleDragOver}
-                          onDragLeave={handleDragLeave}
-                          onDrop={handleDrop}
-                          className={`p-4 bg-surface-subtle rounded-2xl border-2 border-dashed transition-all cursor-pointer flex items-center gap-3.5 ${
-                            isDragging
-                              ? 'border-brand bg-brand/5 scale-[1.01]'
-                              : 'border-surface-border hover:border-brand/60 hover:bg-surface-card'
-                          }`}
-                        >
-                          <div className="w-12 h-16 rounded-xl bg-brand/5 border border-dashed border-brand/30 text-brand flex flex-col items-center justify-center flex-shrink-0">
-                            <HugeiconsIcon icon={Image01Icon} size={20} />
-                            <span className="text-[9px] font-semibold mt-0.5 text-brand uppercase tracking-wider">Cover</span>
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <p className="text-xs sm:text-sm font-semibold text-ink-primary">
-                              Upload a photo of your book cover
-                            </p>
-                            <p className="text-[11px] text-ink-muted mt-0.5 leading-normal">
-                              Click to browse or drag & drop (PNG, JPG, WEBP up to 5MB)
-                            </p>
-                          </div>
-                        </div>
-                      )}
-                    </div>
+                    {renderCoverUploadField('Upload a photo of your book cover')}
 
                     {/* Step 2 Actions */}
                     <div className="pt-4 border-t border-surface-border flex items-center justify-between gap-3">
                       <button
                         type="button"
                         onClick={() => setGeneralStep(1)}
-                        className="px-4 py-2.5 rounded-xl border border-surface-border text-ink-secondary hover:bg-surface-subtle text-xs font-semibold transition flex items-center gap-1 cursor-pointer touch-target-44"
+                        className={FOOTER_SECONDARY_BTN_CLASS}
                       >
-                        <HugeiconsIcon icon={ArrowLeft01Icon} size={14} />
+                        <HugeiconsIcon icon={ArrowLeft01Icon} size={15} />
                         <span>Back</span>
                       </button>
                       <button
                         type="submit"
-                        className="px-6 py-2.5 rounded-xl bg-brand hover:bg-brand-dark text-white text-xs font-semibold transition active:scale-95 shadow-sm flex items-center gap-1.5 cursor-pointer touch-target-44"
+                        className={FOOTER_PRIMARY_BTN_CLASS}
                       >
-                        <HugeiconsIcon icon={BookOpen01Icon} size={15} />
+                        <HugeiconsIcon icon={BookOpen01Icon} size={16} />
                         <span>List Book to Circle</span>
                       </button>
                     </div>
@@ -1523,13 +1555,14 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
                       <button
                         type="button"
                         onClick={() => setClassification(null)}
-                        className="px-4 py-2.5 rounded-xl border border-surface-border text-ink-secondary hover:bg-surface-subtle text-xs font-semibold transition cursor-pointer touch-target-44"
+                        className={FOOTER_SECONDARY_BTN_CLASS}
                       >
-                        Cancel
+                        <HugeiconsIcon icon={ArrowLeft01Icon} size={15} />
+                        <span>Back</span>
                       </button>
                       <button
                         type="submit"
-                        className="px-6 py-2.5 rounded-xl bg-brand hover:bg-brand-dark text-white text-xs font-semibold transition active:scale-95 shadow-sm flex items-center gap-1.5 cursor-pointer touch-target-44"
+                        className={FOOTER_PRIMARY_BTN_CLASS}
                       >
                         <span>Continue to Copy Info</span>
                         <HugeiconsIcon icon={ArrowRight01Icon} size={15} />
@@ -1552,129 +1585,27 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
                       </p>
                     </div>
 
-                    {/* Book Condition (2x2 Grid) */}
-                    <div>
-                      <label className="block text-xs font-semibold uppercase tracking-wider text-ink-secondary mb-1.5">
-                        Book Condition <span className="text-red-500">*</span>
-                      </label>
-                      <div className="grid grid-cols-2 gap-3 text-xs">
-                        {CONDITION_OPTIONS.map((c) => {
-                          const isSelected = condition === c.id;
-                          return (
-                            <button
-                              key={c.id}
-                              type="button"
-                              onClick={() => setCondition(c.id)}
-                              className={`p-3 rounded-xl border text-left transition cursor-pointer touch-target-44 ${
-                                isSelected
-                                  ? 'bg-brand text-white border-brand shadow-sm font-semibold'
-                                  : 'bg-surface-subtle hover:bg-surface-card text-ink-secondary border-surface-border'
-                              }`}
-                            >
-                              <p className="font-semibold text-xs sm:text-sm">{c.label}</p>
-                              <p className={`text-[11px] mt-0.5 ${isSelected ? 'text-white/80' : 'text-ink-muted'}`}>
-                                {c.desc}
-                              </p>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
+                    {/* Book Condition (Dropdown) */}
+                    {renderConditionField('academic-book-condition')}
 
                     {/* Upload Book Cover (Required) */}
-                    <div>
-                      <div className="flex items-center justify-between mb-1.5">
-                        <label className="text-xs font-semibold uppercase tracking-wider text-ink-secondary">
-                          Upload Book Cover <span className="text-red-500">*</span>
-                        </label>
-                        {coverUrl && (
-                          <span className="text-[11px] text-emerald-700 font-medium flex items-center gap-1">
-                            <HugeiconsIcon icon={CheckmarkCircle02Icon} size={14} />
-                            Cover photo ready
-                          </span>
-                        )}
-                      </div>
-
-                      {coverUrl ? (
-                        <div className="p-3.5 bg-surface-subtle rounded-2xl border border-slate-200 shadow-sm flex items-center gap-4">
-                          <img
-                            src={coverUrl}
-                            alt="Book cover preview"
-                            className="w-16 h-20 object-cover rounded-xl shadow-sm border border-surface-border flex-shrink-0"
-                          />
-                          <div className="flex-1 min-w-0">
-                            <p className="text-sm font-semibold text-ink-primary truncate">
-                              {isCustomUploaded ? 'Custom Photo Uploaded' : 'Sample Cover Selected'}
-                            </p>
-                            <p className="text-xs text-ink-muted mt-0.5">
-                              From your device
-                            </p>
-                            <div className="flex items-center gap-2 mt-2">
-                              <button
-                                type="button"
-                                onClick={() => fileInputRef.current?.click()}
-                                className="text-xs font-semibold text-brand hover:text-brand-dark bg-brand/10 hover:bg-brand/15 px-3 py-1.5 rounded-lg transition flex items-center gap-1.5 cursor-pointer touch-target-44"
-                              >
-                                <HugeiconsIcon icon={Upload01Icon} size={13} />
-                                <span>Replace Photo</span>
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setCoverUrl('');
-                                  setIsCustomUploaded(false);
-                                }}
-                                className="text-xs font-medium text-red-500 hover:text-red-700 px-2 py-1 flex items-center gap-1 transition cursor-pointer touch-target-44"
-                              >
-                                <HugeiconsIcon icon={Delete02Icon} size={13} />
-                                <span>Remove</span>
-                              </button>
-                            </div>
-                          </div>
-                        </div>
-                      ) : (
-                        <div
-                          onClick={() => fileInputRef.current?.click()}
-                          onDragOver={handleDragOver}
-                          onDragLeave={handleDragLeave}
-                          onDrop={handleDrop}
-                          className={`p-4 bg-surface-subtle rounded-2xl border-2 border-dashed transition-all cursor-pointer flex items-center gap-3.5 ${
-                            isDragging
-                              ? 'border-brand bg-brand/5 scale-[1.01]'
-                              : 'border-surface-border hover:border-brand/60 hover:bg-surface-card'
-                          }`}
-                        >
-                          <div className="w-12 h-16 rounded-xl bg-brand/5 border border-dashed border-brand/30 text-brand flex flex-col items-center justify-center flex-shrink-0">
-                            <HugeiconsIcon icon={Image01Icon} size={20} />
-                            <span className="text-[9px] font-semibold mt-0.5 text-brand uppercase tracking-wider">Cover</span>
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <p className="text-xs sm:text-sm font-semibold text-ink-primary">
-                              Upload a photo of textbook cover
-                            </p>
-                            <p className="text-[11px] text-ink-muted mt-0.5 leading-normal">
-                              Click to browse from device or drag & drop photo
-                            </p>
-                          </div>
-                        </div>
-                      )}
-                    </div>
+                    {renderCoverUploadField('Upload a photo of textbook cover')}
 
                     {/* Step 2 Actions */}
                     <div className="pt-4 border-t border-surface-border flex items-center justify-between gap-3">
                       <button
                         type="button"
                         onClick={() => setAcademicStep(1)}
-                        className="px-4 py-2.5 rounded-xl border border-surface-border text-ink-secondary hover:bg-surface-subtle text-xs font-semibold transition flex items-center gap-1 cursor-pointer touch-target-44"
+                        className={FOOTER_SECONDARY_BTN_CLASS}
                       >
-                        <HugeiconsIcon icon={ArrowLeft01Icon} size={14} />
+                        <HugeiconsIcon icon={ArrowLeft01Icon} size={15} />
                         <span>Back</span>
                       </button>
                       <button
                         type="submit"
-                        className="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition active:scale-95 shadow-sm flex items-center gap-1.5 cursor-pointer touch-target-44"
+                        className={FOOTER_DONATION_BTN_CLASS}
                       >
-                        <HugeiconsIcon icon={GiftIcon} size={15} />
+                        <HugeiconsIcon icon={GiftIcon} size={16} />
                         <span>Donate Academic Book</span>
                       </button>
                     </div>

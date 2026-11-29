@@ -22,7 +22,7 @@ export const ReadersSection: React.FC<ReadersSectionProps> = ({
   return (
     <section className="pt-6 pb-16">
       {/* Section Header */}
-      <div className="flex items-end justify-between mb-6">
+      <div className="flex items-end justify-between gap-3 mb-6">
         <div>
           <h2 className="font-serif text-2xl sm:text-[26px] font-semibold text-slate-800 tracking-tight">
             Readers near you
@@ -34,9 +34,10 @@ export const ReadersSection: React.FC<ReadersSectionProps> = ({
 
         <button
           onClick={onSeeAll}
-          className="group flex items-center gap-1.5 text-sm font-semibold text-brand hover:text-brand-dark px-3 py-1.5 rounded-lg hover:bg-brand/5 transition-all"
+          className="group flex items-center gap-1.5 text-sm font-semibold text-brand hover:text-brand-dark px-3 py-1.5 rounded-lg hover:bg-brand/5 transition-all whitespace-nowrap flex-shrink-0"
         >
-          <span>See All</span>
+          <span className="sm:hidden">View All</span>
+          <span className="hidden sm:inline">View All Readers</span>
           <HugeiconsIcon
             icon={ArrowRight01Icon}
             size={18}

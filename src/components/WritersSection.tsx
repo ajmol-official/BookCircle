@@ -24,7 +24,7 @@ export const WritersSection: React.FC<WritersSectionProps> = ({
   return (
     <section className="pt-4 pb-12">
       {/* Section Header */}
-      <div className="flex items-end justify-between mb-6">
+      <div className="flex items-end justify-between gap-3 mb-6">
         <div>
           <h2 className="font-serif text-2xl sm:text-[26px] font-semibold text-slate-800 tracking-tight">
             Authors You May Love
@@ -38,9 +38,10 @@ export const WritersSection: React.FC<WritersSectionProps> = ({
           <button
             type="button"
             onClick={onSeeAll}
-            className="group flex items-center gap-1.5 text-sm font-semibold text-brand hover:text-brand-dark px-3 py-1.5 rounded-lg hover:bg-brand/5 transition-all cursor-pointer"
+            className="group flex items-center gap-1.5 text-sm font-semibold text-brand hover:text-brand-dark px-3 py-1.5 rounded-lg hover:bg-brand/5 transition-all whitespace-nowrap flex-shrink-0 cursor-pointer"
           >
-            <span>View all Authors</span>
+            <span className="sm:hidden">View All</span>
+            <span className="hidden sm:inline">View All Authors</span>
             <HugeiconsIcon
               icon={ArrowRight01Icon}
               size={18}
