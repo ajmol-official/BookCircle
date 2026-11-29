@@ -308,7 +308,7 @@ export const WhoWeArePage: React.FC<WhoWeArePageProps> = ({
       {/* 5. Contact Us & Closing Invitation */}
       <section
         id="contact-us"
-        className="bg-cream-100/85 border border-cream-300 rounded-3xl p-7 sm:p-10 lg:p-12 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start"
+        className="bg-cream-100/85 border border-cream-300 rounded-3xl p-7 sm:p-10 lg:p-12 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start scroll-mt-24"
       >
         <div className="lg:col-span-5 space-y-6">
           <div className="space-y-3">

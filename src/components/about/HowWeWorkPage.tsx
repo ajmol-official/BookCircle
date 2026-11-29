@@ -258,7 +258,7 @@ export const HowWeWorkPage: React.FC<HowWeWorkPageProps> = ({
       </section>
 
       {/* 4. Our Community Commitments */}
-      <section className="space-y-8">
+      <section id="community-guidelines" className="space-y-8 scroll-mt-24">
         <div className="text-center max-w-xl mx-auto space-y-2">
           <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-ink-primary tracking-tight text-balance">
             Built on trust, respect, and shared responsibility.

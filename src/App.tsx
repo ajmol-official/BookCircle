@@ -44,6 +44,10 @@ import { AuthorProfilePage } from './components/author/AuthorProfilePage';
 import { NotFoundPage } from './components/NotFoundPage';
 import { WhoWeArePage } from './components/about/WhoWeArePage';
 import { HowWeWorkPage } from './components/about/HowWeWorkPage';
+import { FooterSection } from './components/footer/FooterSection';
+import { PrivacyPolicyPage, TermsPage } from './components/legal/LegalPage';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { BookOpen01Icon } from '@hugeicons/core-free-icons';
 import { ScrollToTop } from './components/common/ScrollToTop';
 import { forceResetBodyScroll } from './hooks/useBodyScrollLock';
 import { AuthProvider, useAuth } from './context/AuthContext';
@@ -69,8 +73,6 @@ import {
   getCatalogWorksForAuthor
 } from './data/canonicalCatalog';
 import type { Book, BookCategory, Reader } from './types';
-import { HugeiconsIcon } from '@hugeicons/react';
-import { BookOpen01Icon, FavouriteIcon } from '@hugeicons/core-free-icons';
 import { isPublicDiscoveryBook } from './utils/bookVisibility';
 
 // ─── BOOK DETAILS ROUTE WRAPPER ───────────────────────────────────────
@@ -568,7 +570,7 @@ const BookCircleMain: React.FC = () => {
     openFloatingChat(name, bookTitle);
   };
 
-  // Scroll to top upon route change and safely unlock body scroll if no dialogs remain
+  // Scroll to top (or anchor hash) upon route change and safely unlock body scroll if no dialogs remain
   useEffect(() => {
     const hasModalInDom = Boolean(
       document.querySelector('[role="dialog"], [role="alertdialog"]')
@@ -576,8 +578,18 @@ const BookCircleMain: React.FC = () => {
     if (!hasModalInDom) {
       forceResetBodyScroll();
     }
+    if (location.hash) {
+      const targetId = location.hash.slice(1);
+      const timer = setTimeout(() => {
+        const el = document.getElementById(targetId);
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }, 60);
+      return () => clearTimeout(timer);
+    }
     window.scrollTo({ top: 0, behavior: 'instant' });
-  }, [location.pathname]);
+  }, [location.pathname, location.hash]);
 
   // Handle legacy ?tab= query parameters and redirect to clean routes
   useEffect(() => {
@@ -1305,7 +1317,9 @@ const BookCircleMain: React.FC = () => {
         className={`flex-1 max-w-[1248px] w-full mx-auto ${
           isMessagesActive
             ? 'min-h-0 flex flex-col overflow-hidden px-0 sm:px-6 pb-16 md:pb-3.5'
-            : 'px-4 sm:px-6 pb-28 sm:pb-24 md:pb-0'
+            : isDetailPage
+            ? 'px-4 sm:px-6 pb-28 sm:pb-24 md:pb-8'
+            : 'px-4 sm:px-6 pb-8 md:pb-10'
         }`}
       >
         <Routes>
@@ -1545,6 +1559,8 @@ const BookCircleMain: React.FC = () => {
             }
           />
           <Route path="/how-it-works" element={<Navigate to="/how-we-work" replace />} />
+          <Route path="/privacy" element={<PrivacyPolicyPage />} />
+          <Route path="/terms" element={<TermsPage />} />
 
           <Route
             path="/admin/writers"
@@ -1570,37 +1586,15 @@ const BookCircleMain: React.FC = () => {
         </Routes>
       </main>
 
-      {/* Footer — desktop only, hidden on messages or full detail/profile views */}
+      {/* Footer — shown across desktop and mobile, hidden on messages or detail views */}
       {!isMessagesActive && !isDetailPage && (
-        <footer className="hidden md:block border-t border-slate-200/80 bg-white/60 py-6 mt-auto">
-          <div className="max-w-[1248px] mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
-            <div className="flex items-center gap-2">
-              <div className="w-6 h-6 rounded-md bg-brand flex items-center justify-center text-white">
-                <HugeiconsIcon icon={BookOpen01Icon} size={14} />
-              </div>
-              <span className="font-serif font-semibold text-slate-700 text-sm">BookCircle</span>
-              <span>· Connecting local readers, one book at a time.</span>
-            </div>
-            <div className="flex items-center gap-6">
-              <button
-                onClick={() => navigate('/who-we-are')}
-                className="hover:text-brand transition"
-              >
-                Who We Are
-              </button>
-              <span className="text-slate-300">|</span>
-              <button
-                onClick={() => setIsCoffeeModalOpen(true)}
-                className="hover:text-brand flex items-center gap-1 transition"
-              >
-                <HugeiconsIcon icon={FavouriteIcon} size={13} className="text-red-500 fill-red-500" />
-                <span>Support Community</span>
-              </button>
-              <span className="text-slate-300">|</span>
-              <span>© 2026 BookCircle. All rights reserved.</span>
-            </div>
-          </div>
-        </footer>
+        <FooterSection
+          onOpenCoffeeModal={() => setIsCoffeeModalOpen(true)}
+          onComingSoon={(platform) => {
+            setGlobalToast(`Our ${platform} page is coming soon! Follow us on Facebook in the meantime.`);
+            setTimeout(() => setGlobalToast(null), 3500);
+          }}
+        />
       )}
 
       {/* Mobile Bottom Navigation */}
