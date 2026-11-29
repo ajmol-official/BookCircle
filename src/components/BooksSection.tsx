@@ -24,9 +24,9 @@ export const BooksSection: React.FC<BooksSectionProps> = ({
   selectedRadius
 }) => {
   return (
-    <section className="pt-10 pb-12">
+    <section className="pt-6 pb-12">
       {/* Section Header */}
-      <div className="flex items-end justify-between gap-3 mb-6">
+      <div className="flex items-end justify-between gap-3 mb-5">
         <div>
           <h2 className="font-serif text-2xl sm:text-[26px] font-semibold text-slate-800 tracking-tight">
             Books Nearby You

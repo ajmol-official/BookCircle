@@ -47,7 +47,7 @@ export const HeaderSection: React.FC<HeaderSectionProps> = ({
   };
 
   return (
-    <section className="pt-8 pb-6">
+    <section className="pt-10 pb-5">
       <div className="flex flex-col gap-6">
         
         {/* Dynamic Welcome Header */}
