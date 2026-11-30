@@ -226,7 +226,7 @@ export async function handleBookAssistHttpRequest(
   const apiKey = (env.GEMINI_API_KEY || '').trim();
   if (!apiKey) {
     sendJson(res, 503, {
-      error: 'Smart Fill is not configured yet (missing GEMINI_API_KEY). You can still enter details manually.',
+      error: 'Auto Fill is not configured yet (missing GEMINI_API_KEY). You can still enter details manually.',
       code: 'MISSING_API_KEY',
     });
     return;
@@ -238,7 +238,7 @@ export async function handleBookAssistHttpRequest(
   const hasDevDemoHeader = req.headers['x-bookcircle-dev-demo'] === '1';
 
   if (!userId && !(isDevEnvironment && hasDevDemoHeader)) {
-    sendJson(res, 401, { error: 'Please sign in to use Smart Fill.' });
+    sendJson(res, 401, { error: 'Please sign in to use Auto Fill.' });
     return;
   }
 
@@ -250,7 +250,7 @@ export async function handleBookAssistHttpRequest(
 
   if (!checkRateLimit(rateLimitKey)) {
     sendJson(res, 429, {
-      error: 'Too many Smart Fill requests right now. Please wait a moment and try again.',
+      error: 'Too many Auto Fill requests right now. Please wait a moment and try again.',
     });
     return;
   }
@@ -273,7 +273,7 @@ export async function handleBookAssistHttpRequest(
     const suggestion = await runBookAssist(body, apiKey);
     sendJson(res, 200, suggestion);
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Smart Fill request failed.';
+    const message = err instanceof Error ? err.message : 'Auto Fill request failed.';
     const status = message.toLowerCase().includes('quota') || message.includes('429') ? 429 : 502;
     sendJson(res, status, {
       error:

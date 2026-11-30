@@ -715,8 +715,8 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
         disabled={!canTrigger}
         title={
           !hasMinLength
-            ? 'Type at least 3 characters of the title to use Smart Fill'
-            : 'Fix title typos and suggest author & category with Gemini AI'
+            ? 'Type at least 3 characters of the title to use Auto Fill'
+            : 'Auto-fill author, category, and spelling from this title'
         }
         className={`absolute right-1.5 top-1/2 -translate-y-1/2 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition-all duration-150 ${
           isAiLoading
@@ -727,7 +727,7 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
         }`}
       >
         <HugeiconsIcon icon={SparklesIcon} size={12} />
-        <span>{isAiLoading ? 'Checking...' : 'Smart Fill'}</span>
+        <span>{isAiLoading ? 'Finding...' : 'Auto Fill'}</span>
       </button>
     );
   };
@@ -766,7 +766,7 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
         <div className="px-3.5 py-2.5 bg-brand-50/90 border-b border-brand-100 flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-brand">
             <HugeiconsIcon icon={SparklesIcon} size={13} />
-            <span>Smart Fill Suggestion</span>
+            <span>Suggested Book Details</span>
           </div>
           <span className="text-[11px] font-medium text-ink-muted truncate">
             {aiSuggestion.note}
