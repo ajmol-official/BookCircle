@@ -65,7 +65,10 @@ import {
   getOrCreateAuthor,
   generateAuthorSlug,
   getBooksByAuthor,
-  getAllAuthors
+  getAllAuthors,
+  matchesAuthorIdentifier,
+  authorMatchesSearch,
+  normalizeAuthorText
 } from './data/authors';
 import {
   findCatalogBook,
@@ -372,40 +375,34 @@ const AuthorProfileRoute: React.FC<{
     const decoded = decodeURIComponent(authorId).trim();
     const normalized = decoded.toLowerCase();
 
-    // 1. Check in allAuthors (includes approved / updated / custom authors)
-    const authorMatch = allAuthors.find(
-      (a) =>
-        a.slug.toLowerCase() === normalized ||
-        a.id.toLowerCase() === normalized ||
-        a.name.toLowerCase().trim() === normalized ||
-        generateAuthorSlug(a.name) === normalized
-    );
+    // 1. Check in allAuthors (matches slug, id, English name, or nativeName e.g. Bangla)
+    const authorMatch = allAuthors.find((a) => matchesAuthorIdentifier(a, decoded));
     if (authorMatch) return authorMatch;
 
-    // 2. Direct slug or ID lookup in default authors
-    const found = getAuthorBySlug(decoded) || getAuthorByName(decoded);
+    // 2. Direct slug or ID lookup in default/all authors
+    const found = getAuthorBySlug(decoded, allAuthors) || getAuthorByName(decoded, allAuthors);
     if (found) return found;
 
     // 3. Look through canonical catalog books
     const catalogBook = canonicalCatalogBooks.find(
       (b) =>
-        (b.authorId && b.authorId.toLowerCase() === decoded.toLowerCase()) ||
+        (b.authorId && b.authorId.toLowerCase() === normalized) ||
         generateAuthorSlug(b.author) === generateAuthorSlug(decoded) ||
-        b.author.toLowerCase().trim() === decoded.toLowerCase()
+        normalizeAuthorText(b.author) === normalizeAuthorText(decoded)
     );
     if (catalogBook) {
-      return getOrCreateAuthor(catalogBook.author, catalogBook.authorCountry);
+      return getOrCreateAuthor(catalogBook.author, catalogBook.authorCountry, allAuthors);
     }
 
     // 4. Look through books in community listings
     const matchingBook = booksList.find(
       (b) =>
         generateAuthorSlug(b.author) === generateAuthorSlug(decoded) ||
-        b.author.toLowerCase().trim() === decoded.toLowerCase()
+        normalizeAuthorText(b.author) === normalizeAuthorText(decoded)
     );
 
     if (matchingBook) {
-      return getOrCreateAuthor(matchingBook.author, matchingBook.authorCountry);
+      return getOrCreateAuthor(matchingBook.author, matchingBook.authorCountry, allAuthors);
     }
 
     // 5. Fallback: format slug to title case for unknown author
@@ -413,19 +410,19 @@ const AuthorProfileRoute: React.FC<{
       .split(/[-_]+/)
       .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
       .join(' ');
-    return getOrCreateAuthor(formattedName);
+    return getOrCreateAuthor(formattedName, undefined, allAuthors);
   }, [authorId, booksList, allAuthors]);
 
   // Compute canonical works for this author (published bibliography with live copy counts)
   const authorWorks = useMemo(() => {
     if (!author) return [];
-    return getCatalogWorksForAuthor(author.name, booksList);
+    return getCatalogWorksForAuthor(author.slug || author.name, booksList);
   }, [author, booksList]);
 
   const authorCopies = useMemo(() => {
     if (!author) return [];
-    return getBooksByAuthor(booksList, author.name);
-  }, [booksList, author]);
+    return getBooksByAuthor(booksList, author.slug || author.name, allAuthors);
+  }, [booksList, author, allAuthors]);
 
   return (
     <AuthorProfilePage
@@ -902,12 +899,14 @@ const BookCircleMain: React.FC = () => {
       const matchesCategory =
         selectedCategory === 'All' || book.category.toLowerCase() === selectedCategory.toLowerCase();
 
-      const query = searchQuery.toLowerCase().trim();
+      const query = normalizeAuthorText(searchQuery);
+      const matchedAuthor = query ? getAuthorByName(book.author, authorsList) : undefined;
       const matchesSearch =
         !query ||
-        book.title.toLowerCase().includes(query) ||
-        book.author.toLowerCase().includes(query) ||
-        book.ownerName.toLowerCase().includes(query);
+        normalizeAuthorText(book.title).includes(query) ||
+        normalizeAuthorText(book.author).includes(query) ||
+        (matchedAuthor ? authorMatchesSearch(matchedAuthor, searchQuery) : false) ||
+        normalizeAuthorText(book.ownerName).includes(query);
 
       return matchesCategory && matchesSearch;
     });
@@ -1172,11 +1171,13 @@ const BookCircleMain: React.FC = () => {
 
   const handleGlobalBookAdded = async (newBook: any) => {
     if (newBook?.title && newBook?.author) {
+      const resolvedAuthor = getAuthorByName(newBook.author, authorsList);
       const added = await dbService.addBook(
         {
           catalogId: newBook.catalogId,
           title: newBook.title,
-          author: newBook.author,
+          author: resolvedAuthor ? resolvedAuthor.name : newBook.author,
+          authorId: newBook.authorId || resolvedAuthor?.id,
           coverImage:
             newBook.coverImage ||
             'https://images.unsplash.com/photo-1544947950-fa07a98d237f?auto=format&fit=crop&q=80&w=800',

@@ -12,8 +12,10 @@
  */
 export interface Author {
   id: string; // Unique Author identifier
-  slug: string; // URL-safe slug e.g. 'arundhati-roy'
-  name: string; // Full name
+  slug: string; // URL-safe ASCII slug e.g. 'humayun-ahmed'
+  name: string; // Universal English / Latin display name
+  nativeName?: string; // Original language script e.g. 'হুমায়ূন আহমেদ' (optional for English authors)
+  nativeLanguage?: string; // ISO 639-1 script hint e.g. 'bn', 'ja', 'ko' (for selective UI display)
   penName?: string; // Optional pen name or pseudonym
   photo?: string; // Portrait / photo URL
   nationality?: string; // Country or nationality e.g. 'Indian', 'American', 'South Korean'

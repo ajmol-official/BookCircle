@@ -17,10 +17,16 @@ import {
   SparklesIcon
 } from '@hugeicons/core-free-icons';
 import { canonicalCatalogBooks } from '../../data/canonicalCatalog';
+import {
+  authorMatchesSearch,
+  getAuthorByName,
+  normalizeAuthorText,
+} from '../../data/authors';
 import { dbService, resolveBookCatalogId } from '../../services/dbService';
 import { requestBookAssist, type BookAssistSuggestion } from '../../services/bookAssistService';
 import { compressImageFile } from '../../utils/imageUtils';
 import { useAuth } from '../../context/AuthContext';
+import { useWriter } from '../../context/WriterContext';
 import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
 import type {
   BookClassification,
@@ -44,6 +50,7 @@ interface AddBookModalProps {
   onBookAdded?: (bookData: {
     title: string;
     author: string;
+    authorId?: string;
     catalogId: string;
     condition: string;
     availability: 'lending' | 'donation' | 'personal';
@@ -144,6 +151,7 @@ interface CatalogMatchItem {
 
 export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, initialBook, onBookAdded }) => {
   const { currentUser } = useAuth();
+  const { allAuthors } = useWriter();
 
   // Navigation / Step state
   const [classification, setClassification] = useState<BookClassification | null>(null);
@@ -177,6 +185,11 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
   const [communityMatches, setCommunityMatches] = useState<CatalogMatchItem[]>([]);
   const titleInputRef = useRef<HTMLInputElement>(null);
   const autocompleteRef = useRef<HTMLDivElement>(null);
+
+  // Bilingual Author Selection & Autocomplete State
+  const [selectedAuthorId, setSelectedAuthorId] = useState<string | null>(null);
+  const [isAuthorFocused, setIsAuthorFocused] = useState(false);
+  const authorAutocompleteRef = useRef<HTMLDivElement>(null);
 
   // Drag and drop state
   const [isDragging, setIsDragging] = useState(false);
@@ -219,6 +232,9 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
         setAiSuggestion(null);
         setAiNotice(null);
       }
+      if (authorAutocompleteRef.current && !authorAutocompleteRef.current.contains(target)) {
+        setIsAuthorFocused(false);
+      }
     };
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
@@ -230,7 +246,11 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
       setClassification('general');
       setGeneralStep(1);
       if (initialBook.title) setTitle(initialBook.title);
-      if (initialBook.author) setAuthor(initialBook.author);
+      if (initialBook.author) {
+        const matchedInitAuthor = getAuthorByName(initialBook.author, allAuthors);
+        setAuthor(matchedInitAuthor ? matchedInitAuthor.name : initialBook.author);
+        setSelectedAuthorId(matchedInitAuthor?.id || null);
+      }
       if (initialBook.coverImage && !isPlaceholderCoverUrl(initialBook.coverImage)) {
         setCoverUrl(initialBook.coverImage);
       } else {
@@ -251,6 +271,8 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
     setGeneralType('original');
     setTitle('');
     setAuthor('');
+    setSelectedAuthorId(null);
+    setIsAuthorFocused(false);
     setTranslator('');
     setTranslationLanguage('');
     setCategory('General');
@@ -371,10 +393,34 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
     return allMatches.slice(0, 6);
   }, [title, communityMatches, classification, generalType]);
 
+  // Bilingual author search suggestions (matches English universal name or native script e.g. Bangla)
+  const authorSuggestions = useMemo(() => {
+    const clean = author.trim();
+    if (clean.length < 2) return [];
+    return allAuthors.filter((a) => authorMatchesSearch(a, clean)).slice(0, 5);
+  }, [author, allAuthors]);
+
+  const linkedAuthor = useMemo(() => {
+    if (selectedAuthorId) {
+      return allAuthors.find((a) => a.id === selectedAuthorId) || getAuthorByName(author, allAuthors);
+    }
+    if (!author.trim()) return undefined;
+    return getAuthorByName(author, allAuthors);
+  }, [selectedAuthorId, author, allAuthors]);
+
+  const handleSelectAuthorSuggestion = (selectedId: string, selectedName: string) => {
+    setAuthor(selectedName);
+    setSelectedAuthorId(selectedId);
+    setIsAuthorFocused(false);
+    setFormError(null);
+  };
+
   // Handle selecting a catalog suggestion
   const handleSelectCatalogMatch = (match: CatalogMatchItem) => {
+    const matchedDirAuthor = getAuthorByName(match.author, allAuthors);
     setTitle(match.title);
-    setAuthor(match.author);
+    setAuthor(matchedDirAuthor ? matchedDirAuthor.name : match.author);
+    setSelectedAuthorId(matchedDirAuthor?.id || null);
     setCategory(match.category);
     if (match.source === 'community' && match.coverImage && !isPlaceholderCoverUrl(match.coverImage)) {
       setCoverUrl(match.coverImage);
@@ -416,12 +462,15 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
 
     // Zero-cost local exact catalog match shortcut before hitting Gemini
     const exactLocalMatch = catalogSuggestions.find(
-      (item) => item.title.trim().toLowerCase() === cleanTitle.toLowerCase(),
+      (item) => normalizeAuthorText(item.title) === normalizeAuthorText(cleanTitle),
     );
     if (exactLocalMatch) {
+      const matchedDirAuthor = getAuthorByName(exactLocalMatch.author, allAuthors);
       setAiSuggestion({
         correctedTitle: exactLocalMatch.title,
-        suggestedAuthor: exactLocalMatch.author,
+        suggestedAuthor: matchedDirAuthor ? matchedDirAuthor.name : exactLocalMatch.author,
+        suggestedAuthorNative: matchedDirAuthor?.nativeName || '',
+        suggestedAuthorLanguage: matchedDirAuthor?.nativeLanguage || '',
         suggestedCategory: exactLocalMatch.category,
         suggestedSubject: exactLocalMatch.subject || '',
         confidence: 'high',
@@ -441,8 +490,11 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
       });
 
       const hasUsefulSuggestion =
-        suggestion.correctedTitle.toLowerCase() !== cleanTitle.toLowerCase() ||
-        Boolean(suggestion.suggestedAuthor && suggestion.suggestedAuthor.toLowerCase() !== author.trim().toLowerCase()) ||
+        normalizeAuthorText(suggestion.correctedTitle) !== normalizeAuthorText(cleanTitle) ||
+        Boolean(
+          suggestion.suggestedAuthor &&
+            normalizeAuthorText(suggestion.suggestedAuthor) !== normalizeAuthorText(author),
+        ) ||
         (classification === 'general' && suggestion.suggestedCategory !== category) ||
         (classification === 'academic' && Boolean(suggestion.suggestedSubject));
 
@@ -469,8 +521,15 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
     if (aiSuggestion.correctedTitle) {
       setTitle(aiSuggestion.correctedTitle);
     }
-    if (aiSuggestion.suggestedAuthor) {
-      setAuthor(aiSuggestion.suggestedAuthor);
+    const candidateAuthor = aiSuggestion.suggestedAuthor || aiSuggestion.suggestedAuthorNative;
+    if (candidateAuthor) {
+      const matchedDirAuthor =
+        getAuthorByName(aiSuggestion.suggestedAuthor, allAuthors) ||
+        (aiSuggestion.suggestedAuthorNative
+          ? getAuthorByName(aiSuggestion.suggestedAuthorNative, allAuthors)
+          : undefined);
+      setAuthor(matchedDirAuthor ? matchedDirAuthor.name : candidateAuthor);
+      setSelectedAuthorId(matchedDirAuthor?.id || null);
     }
     if (classification === 'general') {
       setCategory(aiSuggestion.suggestedCategory);
@@ -604,16 +663,27 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
     }
 
     setFormError(null);
-    const generatedId = title
+    const cleanTitleStr = title.trim();
+    const asciiGeneratedId = cleanTitleStr
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/(^-|-$)/g, '');
-    const finalCatalogId = matchedCatalogId || generatedId;
+    const finalCatalogId =
+      matchedCatalogId ||
+      asciiGeneratedId ||
+      resolveBookCatalogId({ id: `work-${Date.now().toString(36)}`, title: cleanTitleStr });
+
+    const matchedAuthorForSave =
+      (selectedAuthorId && allAuthors.find((a) => a.id === selectedAuthorId)) ||
+      getAuthorByName(author, allAuthors);
+    const canonicalAuthorName = matchedAuthorForSave ? matchedAuthorForSave.name : author.trim();
+    const resolvedAuthorId = matchedAuthorForSave?.id || undefined;
 
     if (classification === 'general') {
       const bookPayload = {
-        title: title.trim(),
-        author: author.trim(),
+        title: cleanTitleStr,
+        author: canonicalAuthorName,
+        authorId: resolvedAuthorId,
         catalogId: finalCatalogId,
         condition,
         availability,
@@ -661,8 +731,9 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
       if (edition.trim()) descSummary += ` Edition: ${edition.trim()}.`;
 
       const bookPayload = {
-        title: title.trim(),
-        author: author.trim(),
+        title: cleanTitleStr,
+        author: canonicalAuthorName,
+        authorId: resolvedAuthorId,
         catalogId: finalCatalogId,
         condition,
         availability: 'donation' as const, // STRICTLY FOR DONATION
@@ -789,13 +860,18 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
               </p>
             </div>
 
-            {aiSuggestion.suggestedAuthor && (
+            {(aiSuggestion.suggestedAuthor || aiSuggestion.suggestedAuthorNative) && (
               <div>
                 <span className="text-[10px] font-semibold uppercase tracking-wider text-ink-muted block">
                   {classification === 'academic' ? 'Author / Editor' : 'Author'}
                 </span>
                 <p className="font-semibold text-ink-primary truncate mt-0.5">
-                  {aiSuggestion.suggestedAuthor}
+                  {aiSuggestion.suggestedAuthor || aiSuggestion.suggestedAuthorNative}
+                  {aiSuggestion.suggestedAuthor && aiSuggestion.suggestedAuthorNative && (
+                    <span className="text-ink-muted font-normal ml-1.5">
+                      ({aiSuggestion.suggestedAuthorNative})
+                    </span>
+                  )}
                 </p>
               </div>
             )}
@@ -843,6 +919,80 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
       </div>
     );
   };
+
+  const renderAuthorAutocompleteField = (label: string, placeholder: string) => (
+    <div ref={authorAutocompleteRef} className="relative">
+      <div className="flex items-center justify-between gap-2 mb-1.5">
+        <label className="text-xs font-semibold uppercase tracking-wider text-ink-secondary">
+          {label} <span className="text-red-500">*</span>
+        </label>
+        {linkedAuthor && (
+          <span className="text-[11px] text-emerald-700 font-semibold flex items-center gap-1 truncate max-w-[65%]">
+            <HugeiconsIcon icon={CheckmarkCircle02Icon} size={13} className="flex-shrink-0" />
+            <span className="truncate">
+              {linkedAuthor.nativeName
+                ? `${linkedAuthor.name} · ${linkedAuthor.nativeName}`
+                : 'Linked Author'}
+            </span>
+          </span>
+        )}
+      </div>
+      <input
+        type="text"
+        required
+        value={author}
+        onChange={(e) => {
+          setAuthor(e.target.value);
+          setSelectedAuthorId(null);
+          setIsAuthorFocused(true);
+          if (formError) setFormError(null);
+        }}
+        onFocus={() => setIsAuthorFocused(true)}
+        placeholder={placeholder}
+        className="w-full px-3.5 py-2.5 bg-surface-subtle rounded-xl border border-surface-border text-xs sm:text-sm text-ink-primary placeholder-ink-muted focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand shadow-sm"
+      />
+
+      {isAuthorFocused && authorSuggestions.length > 0 && (
+        <div className="absolute z-30 left-0 right-0 mt-1.5 bg-surface-card rounded-2xl border border-surface-border shadow-2xl max-h-52 overflow-y-auto divide-y divide-surface-border">
+          <div className="px-3 py-2 bg-surface-subtle text-[10px] font-bold uppercase tracking-wider text-ink-muted flex items-center justify-between">
+            <span>MATCHING WRITERS (ENGLISH / BANGLA)</span>
+            <span>{authorSuggestions.length} found</span>
+          </div>
+          {authorSuggestions.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => handleSelectAuthorSuggestion(item.id, item.name)}
+              className="w-full px-3 py-2.5 text-left hover:bg-brand/5 flex items-center justify-between gap-3 transition cursor-pointer"
+            >
+              <div className="min-w-0 flex-1">
+                <p className="font-serif text-xs sm:text-sm font-semibold text-ink-primary truncate">
+                  {item.name}
+                  {item.nativeName && (
+                    <span className="font-sans text-xs font-medium text-ink-secondary ml-1.5">
+                      · {item.nativeName}
+                    </span>
+                  )}
+                </p>
+                <p className="text-[11px] text-ink-muted truncate">
+                  {item.countryFlag && <span className="mr-1">{item.countryFlag}</span>}
+                  {item.profession || item.nationality || 'Author'}
+                  {item.notableWorks && item.notableWorks.length > 0
+                    ? ` · ${item.notableWorks.slice(0, 2).join(', ')}`
+                    : ''}
+                </p>
+              </div>
+              {item.isVerified && (
+                <span className="text-[10px] bg-brand/10 text-brand px-2 py-0.5 rounded-full font-semibold flex-shrink-0">
+                  Verified
+                </span>
+              )}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
 
   const renderConditionField = (selectId: string) => (
     <div>
@@ -1335,36 +1485,18 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
 
                     {/* Author Fields Based on Copy Type */}
                     {generalType === 'original' ? (
-                      /* Original Copy: Author Name */
-                      <div>
-                        <label className="block text-xs font-semibold uppercase tracking-wider text-ink-secondary mb-1.5">
-                          Author Name <span className="text-red-500">*</span>
-                        </label>
-                        <input
-                          type="text"
-                          required
-                          value={author}
-                          onChange={(e) => setAuthor(e.target.value)}
-                          placeholder="Author Name (e.g. Arundhati Roy)"
-                          className="w-full px-3.5 py-2.5 bg-surface-subtle rounded-xl border border-surface-border text-xs sm:text-sm text-ink-primary placeholder-ink-muted focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand shadow-sm"
-                        />
-                      </div>
+                      /* Original Copy: Bilingual Author Name Selector */
+                      renderAuthorAutocompleteField(
+                        'Author Name',
+                        'Author Name (e.g. Humayun Ahmed or হুমায়ূন আহমেদ)'
+                      )
                     ) : (
                       /* Translated Copy: Original Author in a single line, Translator + Translation Language in a single line */
                       <div className="space-y-3.5">
-                        <div>
-                          <label className="block text-xs font-semibold uppercase tracking-wider text-ink-secondary mb-1.5">
-                            Original Author <span className="text-red-500">*</span>
-                          </label>
-                          <input
-                            type="text"
-                            required
-                            value={author}
-                            onChange={(e) => setAuthor(e.target.value)}
-                            placeholder="Original Author (e.g. Leo Tolstoy)"
-                            className="w-full px-3.5 py-2.5 bg-surface-subtle rounded-xl border border-surface-border text-xs sm:text-sm text-ink-primary placeholder-ink-muted focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand shadow-sm"
-                          />
-                        </div>
+                        {renderAuthorAutocompleteField(
+                          'Original Author',
+                          'Original Author (e.g. Leo Tolstoy, হুমায়ূন আহমেদ)'
+                        )}
 
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                           <div>
@@ -1682,19 +1814,10 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
                     </div>
 
                     {/* Author / Editor Name */}
-                    <div>
-                      <label className="block text-xs font-semibold uppercase tracking-wider text-ink-secondary mb-1.5">
-                        Author(s) or Editor <span className="text-red-500">*</span>
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        value={author}
-                        onChange={(e) => setAuthor(e.target.value)}
-                        placeholder="Author or Editor Name (e.g. Halliday & Resnick)"
-                        className="w-full px-3.5 py-2.5 bg-surface-subtle rounded-xl border border-surface-border text-xs sm:text-sm text-ink-primary placeholder-ink-muted focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand shadow-sm"
-                      />
-                    </div>
+                    {renderAuthorAutocompleteField(
+                      'Author(s) or Editor',
+                      'Author or Editor (e.g. Muhammed Zafar Iqbal, Halliday & Resnick)'
+                    )}
 
                     {/* Subject Field */}
                     <div>

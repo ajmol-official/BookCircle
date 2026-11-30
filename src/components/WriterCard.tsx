@@ -7,19 +7,26 @@ import {
 import type { Author } from '../types/author';
 import type { Book } from '../types';
 import { getCatalogWorksForAuthor } from '../data/canonicalCatalog';
+import { getCardNativeName } from '../data/authors';
 
 interface WriterCardProps {
   author: Author;
   books: Book[];
   onSelectAuthor: (authorName: string, authorId?: string) => void;
+  searchQuery?: string;
 }
 
 export const WriterCard: React.FC<WriterCardProps> = ({
   author,
   books,
-  onSelectAuthor
+  onSelectAuthor,
+  searchQuery
 }) => {
   const [photoError, setPhotoError] = useState(false);
+  const cardNativeName = useMemo(
+    () => getCardNativeName(author, searchQuery),
+    [author, searchQuery]
+  );
 
   // Compute canonical works and community copy count
   const catalogWorks = useMemo(() => {
@@ -115,6 +122,12 @@ export const WriterCard: React.FC<WriterCardProps> = ({
               </span>
             )}
           </div>
+
+          {cardNativeName && cardNativeName !== author.name && (
+            <p className="text-xs font-medium text-slate-600 truncate">
+              {cardNativeName}
+            </p>
+          )}
 
           {/* Profession / Role */}
           <p className="text-sm font-medium text-slate-500 truncate">

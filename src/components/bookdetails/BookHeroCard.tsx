@@ -7,6 +7,8 @@ import {
   Share01Icon
 } from '@hugeicons/core-free-icons';
 import type { Book } from '../../types';
+import { useWriter } from '../../context/WriterContext';
+import { getAuthorByName } from '../../data/authors';
 
 interface BookHeroCardProps {
   book: Book;
@@ -29,6 +31,17 @@ export const BookHeroCard: React.FC<BookHeroCardProps> = ({
   onSelectAuthor,
   onShare
 }) => {
+  const { allAuthors } = useWriter();
+  const matchedAuthor = React.useMemo(
+    () => getAuthorByName(book.author, allAuthors),
+    [book.author, allAuthors]
+  );
+  const displayAuthorName = matchedAuthor?.name || book.author;
+  const nativeAuthorName =
+    matchedAuthor?.nativeName && matchedAuthor.nativeName !== displayAuthorName
+      ? matchedAuthor.nativeName
+      : undefined;
+
   const descriptionText =
     book.description ||
     'A sweeping saga of a Korean family across four generations, exploring identity, displacement, and resilience from colonial Busan to post-war Osaka. Rich in historical texture and emotional depth, it captures the everyday triumphs and burdens of exile and survival.';
@@ -56,11 +69,16 @@ export const BookHeroCard: React.FC<BookHeroCardProps> = ({
               by{' '}
               <button
                 type="button"
-                onClick={() => onSelectAuthor?.(book.author, book.authorId)}
+                onClick={() => onSelectAuthor?.(displayAuthorName, matchedAuthor?.slug || book.authorId)}
                 className="text-slate-800 font-semibold hover:text-brand hover:underline transition-colors cursor-pointer"
-                title={`View ${book.author}'s profile`}
+                title={`View ${displayAuthorName}'s profile`}
               >
-                {book.author}
+                {displayAuthorName}
+                {nativeAuthorName && (
+                  <span className="text-slate-500 font-normal ml-1.5">
+                    ({nativeAuthorName})
+                  </span>
+                )}
               </button>
             </p>
           </div>

@@ -15,6 +15,7 @@ import type { Author } from '../../types/author';
 import type { Book } from '../../types';
 import { WriterCard } from '../WriterCard';
 import { getCatalogWorksForAuthor } from '../../data/canonicalCatalog';
+import { authorMatchesSearch } from '../../data/authors';
 
 interface WritersBrowsePageProps {
   authors: Author[];
@@ -153,18 +154,9 @@ export const WritersBrowsePage: React.FC<WritersBrowsePageProps> = ({
           communityCopiesCount: 0
         };
 
-        // 1. Text Search matching name, profession, nationality, or notable works
-        if (searchQuery.trim()) {
-          const q = searchQuery.toLowerCase().trim();
-          const matchName = author.name.toLowerCase().includes(q);
-          const matchProfession = (author.profession || '').toLowerCase().includes(q);
-          const matchNat = (author.nationality || '').toLowerCase().includes(q);
-          const matchWorks = (author.notableWorks || []).some((w) =>
-            w.toLowerCase().includes(q)
-          );
-          if (!matchName && !matchProfession && !matchNat && !matchWorks) {
-            return false;
-          }
+        // 1. Text Search matching universal English name, native script (e.g. Bangla), profession, nationality, or works
+        if (searchQuery.trim() && !authorMatchesSearch(author, searchQuery)) {
+          return false;
         }
 
         // 2. Quick Filter Tabs
@@ -296,7 +288,7 @@ export const WritersBrowsePage: React.FC<WritersBrowsePageProps> = ({
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search by author name, profession, nationality, or notable book..."
+            placeholder="Search by author name (English or Bangla), nationality, or notable book..."
             className="w-full pl-10 pr-10 py-3 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-brand focus:ring-1 focus:ring-brand transition-all shadow-2xs"
           />
           {searchQuery && (
@@ -425,6 +417,7 @@ export const WritersBrowsePage: React.FC<WritersBrowsePageProps> = ({
               author={author}
               books={books}
               onSelectAuthor={onSelectAuthor}
+              searchQuery={searchQuery}
             />
           ))}
         </div>

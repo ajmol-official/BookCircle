@@ -21,6 +21,8 @@ import {
 import type { Book } from '../../types';
 import { BookCard } from '../BookCard';
 import { useAuth } from '../../context/AuthContext';
+import { useWriter } from '../../context/WriterContext';
+import { authorMatchesSearch, getAuthorByName, normalizeAuthorText } from '../../data/authors';
 import { getAuthorCountry, getCountryFlag } from '../../utils/countryData';
 import { cleanAvatarUrl, getUserInitials } from '../../utils/avatarUtils';
 
@@ -95,6 +97,7 @@ export const BooksBrowsePage: React.FC<BooksBrowsePageProps> = ({
   onSelectOwner,
 }) => {
   const { toggleWishlist, isWishlisted } = useAuth();
+  const { allAuthors } = useWriter();
 
   // Always scroll to top when page mounts
   useEffect(() => {
@@ -229,15 +232,18 @@ export const BooksBrowsePage: React.FC<BooksBrowsePageProps> = ({
           return false;
         }
 
-        // 1. Text Search Query
+        // 1. Text Search Query (supports English or native author scripts e.g. Bangla)
         if (searchQuery.trim()) {
-          const q = searchQuery.toLowerCase().trim();
-          const matchTitle = book.title.toLowerCase().includes(q);
-          const matchAuthor = book.author.toLowerCase().includes(q);
-          const matchOwner = book.ownerName.toLowerCase().includes(q);
-          const matchCategory = book.category.toLowerCase().includes(q);
-          const matchCountry = getAuthorCountry(book.author, book.authorCountry).toLowerCase().includes(q);
-          const matchDesc = (book.description || '').toLowerCase().includes(q);
+          const q = normalizeAuthorText(searchQuery);
+          const matchTitle = normalizeAuthorText(book.title).includes(q);
+          const matchedAuthorObj = getAuthorByName(book.author, allAuthors);
+          const matchAuthor =
+            normalizeAuthorText(book.author).includes(q) ||
+            (matchedAuthorObj ? authorMatchesSearch(matchedAuthorObj, searchQuery) : false);
+          const matchOwner = normalizeAuthorText(book.ownerName).includes(q);
+          const matchCategory = normalizeAuthorText(book.category).includes(q);
+          const matchCountry = normalizeAuthorText(getAuthorCountry(book.author, book.authorCountry)).includes(q);
+          const matchDesc = normalizeAuthorText(book.description).includes(q);
           if (!matchTitle && !matchAuthor && !matchOwner && !matchCategory && !matchCountry && !matchDesc) {
             return false;
           }

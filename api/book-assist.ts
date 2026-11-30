@@ -20,6 +20,8 @@ export interface BookAssistRequestPayload {
 export interface BookAssistResult {
   correctedTitle: string;
   suggestedAuthor: string;
+  suggestedAuthorNative: string;
+  suggestedAuthorLanguage: string;
   suggestedCategory: BookAssistCategory;
   suggestedSubject: string;
   confidence: 'high' | 'medium' | 'low';
@@ -149,12 +151,14 @@ export async function runBookAssist(
     system_instruction: [
       'You assist readers listing physical books on BookCircle.',
       'Your job is strictly lightweight metadata cleanup and identification:',
-      '1. correctedTitle: Fix clear spelling typos and restore proper book title capitalization. Preserve non-English/Bengali/regional titles accurately. If the title is unrecognizable, return the cleaned-up input as-is—never swap it for an unrelated famous book.',
-      '2. suggestedAuthor: Return the real author or editor only if you are confident. If uncertain, return an empty string "". Never invent or guess an author.',
-      '3. suggestedCategory: Choose the single best match from: General, Fiction, Non-fiction, Science, History, Poetry. Academic textbooks default to Non-fiction or Science if clearly scientific.',
-      '4. suggestedSubject: For academic textbooks, suggest a short subject name (e.g. Physics, Calculus, Economics) if clear; otherwise return "".',
-      '5. confidence: Use "high" only when you clearly recognize the book, "medium" for likely matches or typo-only cleanup, and "low" when unsure.',
-      '6. note: Brief 5-12 word explanation of what was fixed or suggested.',
+      '1. correctedTitle: Fix clear spelling typos and restore proper book title capitalization. Preserve Bengali/non-English titles in their script unless correcting a typo. If the title is unrecognizable, return the cleaned-up input as-is—never swap it for an unrelated famous book.',
+      '2. suggestedAuthor: Return the universal English / Romanized author name (e.g. "Humayun Ahmed", "Haruki Murakami", "Paulo Coelho") only if confident. If uncertain, return "". Never invent an author.',
+      '3. suggestedAuthorNative: For non-English authors (e.g. Bengali "হুমায়ূন আহমেদ", Japanese "村上春樹"), return the author name in their original script if known; for native-English authors or if unsure, return "".',
+      '4. suggestedAuthorLanguage: 2-letter ISO code of suggestedAuthorNative (e.g. "bn", "ja", "zh", "ko", "ar", "hi") or "" if English/unsure.',
+      '5. suggestedCategory: Choose the single best match from: General, Fiction, Non-fiction, Science, History, Poetry. Academic textbooks default to Non-fiction or Science if clearly scientific.',
+      '6. suggestedSubject: For academic textbooks, suggest a short subject name (e.g. Physics, Calculus, Economics) if clear; otherwise return "".',
+      '7. confidence: Use "high" only when you clearly recognize the book, "medium" for likely matches or typo-only cleanup, and "low" when unsure.',
+      '8. note: Brief 5-12 word explanation of what was fixed or suggested.',
     ].join('\n'),
     input: promptLines.join('\n'),
     response_format: {
@@ -165,6 +169,8 @@ export async function runBookAssist(
         properties: {
           correctedTitle: { type: 'string' },
           suggestedAuthor: { type: 'string' },
+          suggestedAuthorNative: { type: 'string' },
+          suggestedAuthorLanguage: { type: 'string' },
           suggestedCategory: {
             type: 'string',
             enum: ['General', 'Fiction', 'Non-fiction', 'Science', 'History', 'Poetry'],
@@ -176,7 +182,15 @@ export async function runBookAssist(
           },
           note: { type: 'string' },
         },
-        required: ['correctedTitle', 'suggestedAuthor', 'suggestedCategory', 'confidence', 'note'],
+        required: [
+          'correctedTitle',
+          'suggestedAuthor',
+          'suggestedAuthorNative',
+          'suggestedAuthorLanguage',
+          'suggestedCategory',
+          'confidence',
+          'note',
+        ],
       },
     },
   });
@@ -194,6 +208,14 @@ export async function runBookAssist(
         : cleanTitle,
     suggestedAuthor:
       typeof parsed.suggestedAuthor === 'string' ? parsed.suggestedAuthor.trim().slice(0, 120) : '',
+    suggestedAuthorNative:
+      typeof parsed.suggestedAuthorNative === 'string'
+        ? parsed.suggestedAuthorNative.trim().slice(0, 120)
+        : '',
+    suggestedAuthorLanguage:
+      typeof parsed.suggestedAuthorLanguage === 'string'
+        ? parsed.suggestedAuthorLanguage.trim().toLowerCase().slice(0, 8)
+        : '',
     suggestedCategory: sanitizeCategory(parsed.suggestedCategory),
     suggestedSubject:
       typeof parsed.suggestedSubject === 'string' ? parsed.suggestedSubject.trim().slice(0, 100) : '',

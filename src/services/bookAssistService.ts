@@ -20,6 +20,8 @@ export interface BookAssistPayload {
 export interface BookAssistSuggestion {
   correctedTitle: string;
   suggestedAuthor: string;
+  suggestedAuthorNative: string;
+  suggestedAuthorLanguage: string;
   suggestedCategory: BookAssistCategory;
   suggestedSubject: string;
   confidence: 'high' | 'medium' | 'low';

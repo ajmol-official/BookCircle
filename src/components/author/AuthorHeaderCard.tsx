@@ -120,6 +120,12 @@ export const AuthorHeaderCard: React.FC<AuthorHeaderCardProps> = ({
                 )}
               </div>
 
+              {author.nativeName && author.nativeName !== author.name && (
+                <p className="text-sm sm:text-base font-medium text-slate-500 mt-0.5">
+                  {author.nativeName}
+                </p>
+              )}
+
               {author.profession && (
                 <p className="text-xs sm:text-sm font-medium text-slate-600 mt-1">
                   {author.profession}

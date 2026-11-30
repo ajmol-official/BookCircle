@@ -20,11 +20,21 @@ export const AUTHOR_COUNTRY_MAP: Record<string, string> = {
   'Rumi': 'Iran',
   'Viktor E. Frankl': 'Austria',
   'Humayun Ahmed': 'Bangladesh',
+  'হুমায়ূন আহমেদ': 'Bangladesh',
   'Kazi Nazrul Islam': 'Bangladesh',
+  'কাজী নজরুল ইসলাম': 'Bangladesh',
   'Rabindranath Tagore': 'India',
+  'রবীন্দ্রনাথ ঠাকুর': 'India',
   'Tahmima Anam': 'Bangladesh',
   'Muhammad Zafar Iqbal': 'Bangladesh',
+  'Muhammed Zafar Iqbal': 'Bangladesh',
+  'মুহম্মদ জাফর ইকবাল': 'Bangladesh',
   'Jahanara Imam': 'Bangladesh',
+  'জাহানারা ইমাম': 'Bangladesh',
+  'Sarat Chandra Chattopadhyay': 'India',
+  'শরৎচন্দ্র চট্টোপাধ্যায়': 'India',
+  'Bibhutibhushan Bandyopadhyay': 'India',
+  'বিভূতিভূষণ বন্দ্যোপাধ্যায়': 'India',
   'Haruki Murakami': 'Japan',
   'Kazuo Ishiguro': 'Japan',
   'George Orwell': 'United Kingdom',
@@ -84,15 +94,16 @@ export function getAuthorCountry(authorName: string, explicitCountry?: string): 
   }
   if (!authorName) return 'International';
 
-  const trimmed = authorName.trim();
+  const trimmed = authorName.normalize('NFC').trim();
   if (AUTHOR_COUNTRY_MAP[trimmed]) {
     return AUTHOR_COUNTRY_MAP[trimmed];
   }
 
-  // Case-insensitive match attempt
+  // Case-insensitive match attempt (NFC-safe for Bangla)
   const lower = trimmed.toLowerCase();
   for (const [author, country] of Object.entries(AUTHOR_COUNTRY_MAP)) {
-    if (author.toLowerCase() === lower || lower.includes(author.toLowerCase())) {
+    const normAuthor = author.normalize('NFC').toLowerCase();
+    if (normAuthor === lower || lower.includes(normAuthor)) {
       return country;
     }
   }

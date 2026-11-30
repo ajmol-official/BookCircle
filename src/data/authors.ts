@@ -125,6 +125,8 @@ export const initialAuthors: Author[] = [
     id: 'author-cho-nam-joo',
     slug: 'cho-nam-joo',
     name: 'Cho Nam-Joo',
+    nativeName: '조남주',
+    nativeLanguage: 'ko',
     nationality: 'South Korean',
     countryFlag: '🇰🇷',
     profession: 'Novelist & Scriptwriter',
@@ -164,6 +166,8 @@ export const initialAuthors: Author[] = [
     id: 'author-yuval-noah-harari',
     slug: 'yuval-noah-harari',
     name: 'Yuval Noah Harari',
+    nativeName: 'יובל נח הררי',
+    nativeLanguage: 'he',
     photo: 'https://upload.wikimedia.org/wikipedia/commons/5/58/MKr364751_Yuval_Noah_Harari_%28Frankfurter_Buchmesse_2024%29.jpg',
     nationality: 'Israeli',
     countryFlag: '🇮🇱',
@@ -353,21 +357,261 @@ export const initialAuthors: Author[] = [
     isClaimed: false,
     isVerified: true,
     followersCount: 2840
+  },
+  // ─── Popular Bangladeshi & Bengali Literary Voices ───
+  {
+    id: 'author-humayun-ahmed',
+    slug: 'humayun-ahmed',
+    name: 'Humayun Ahmed',
+    nativeName: 'হুমায়ূন আহমেদ',
+    nativeLanguage: 'bn',
+    nationality: 'Bangladeshi',
+    countryFlag: '🇧🇩',
+    profession: 'Novelist, Playwright & Filmmaker',
+    bio: 'Humayun Ahmed was one of the most beloved and influential modern Bangladeshi writers, dramatists, and filmmakers. Through unforgettable characters like Himu and Misir Ali, his clear, witty, and deeply humane prose shaped generations of Bengali readers.',
+    born: '1948',
+    birthPlace: 'Mohanganj, Netrokona, Bangladesh',
+    literaryAchievements: [
+      'Ekushey Padak (1994)',
+      'Bangla Academy Literary Award (1981)',
+      'Bangladesh National Film Award'
+    ],
+    notableWorks: ['Nondito Noroke', 'Shonkhonil Karagar', 'Himu', 'Deyal', 'Jochona O Jononir Golpo'],
+    isClaimed: false,
+    isVerified: true,
+    followersCount: 4120
+  },
+  {
+    id: 'author-muhammed-zafar-iqbal',
+    slug: 'muhammed-zafar-iqbal',
+    name: 'Muhammed Zafar Iqbal',
+    nativeName: 'মুহম্মদ জাফর ইকবাল',
+    nativeLanguage: 'bn',
+    nationality: 'Bangladeshi',
+    countryFlag: '🇧🇩',
+    profession: 'Science Fiction Author, Physicist & Educator',
+    bio: 'Muhammed Zafar Iqbal is a Bangladeshi author, physicist, and academic widely admired for pioneering Bengali science fiction and beloved young-adult novels that inspire curiosity, science literacy, and social empathy.',
+    born: '1952',
+    birthPlace: 'Sylhet, Bangladesh',
+    literaryAchievements: [
+      'Bangla Academy Literary Award (2004)',
+      'Pioneer of Modern Bengali Science Fiction'
+    ],
+    notableWorks: ['Dipu Number Two', 'Amar Bondhu Rashed', 'Copotronic Sukh Dukho', 'Ami Topu'],
+    isClaimed: false,
+    isVerified: true,
+    followersCount: 2350
+  },
+  {
+    id: 'author-rabindranath-tagore',
+    slug: 'rabindranath-tagore',
+    name: 'Rabindranath Tagore',
+    nativeName: 'রবীন্দ্রনাথ ঠাকুর',
+    nativeLanguage: 'bn',
+    nationality: 'Bengali / Indian',
+    countryFlag: '🇧🇩',
+    profession: 'Poet, Novelist, Playwright & Polymath',
+    bio: 'Rabindranath Tagore reshaped Bengali literature, music, and art in the late 19th and early 20th centuries. In 1913 he became the first non-European laureate to win the Nobel Prize in Literature for "Gitanjali".',
+    born: '1861',
+    birthPlace: 'Jorasanko, Kolkata',
+    literaryAchievements: [
+      'Nobel Prize in Literature (1913)',
+      'Author of Bangladesh and India National Anthems'
+    ],
+    notableWorks: ['Gitanjali', 'Gora', 'Chokher Bali', 'Shesher Kobita', 'Golpoguchho'],
+    isClaimed: false,
+    isVerified: true,
+    followersCount: 3890
+  },
+  {
+    id: 'author-kazi-nazrul-islam',
+    slug: 'kazi-nazrul-islam',
+    name: 'Kazi Nazrul Islam',
+    nativeName: 'কাজী নজরুল ইসলাম',
+    nativeLanguage: 'bn',
+    nationality: 'Bangladeshi',
+    countryFlag: '🇧🇩',
+    profession: 'National Poet of Bangladesh, Essayist & Musician',
+    bio: 'Known as Bidrohi Kobi (The Rebel Poet), Kazi Nazrul Islam is Bangladesh’s national poet whose fearless verse, short stories, and thousands of Nazrul Geeti songs championed equality, anti-colonial resistance, and spiritual humanism.',
+    born: '1899',
+    birthPlace: 'Churulia, Bengal',
+    literaryAchievements: [
+      'National Poet of Bangladesh',
+      'Ekushey Padak (1976)'
+    ],
+    notableWorks: ['Agnibeena', 'Bidrohi', 'Bisher Banshi', 'Mrityukshuda'],
+    isClaimed: false,
+    isVerified: true,
+    followersCount: 2940
+  },
+  {
+    id: 'author-jahanara-imam',
+    slug: 'jahanara-imam',
+    name: 'Jahanara Imam',
+    nativeName: 'জাহানারা ইমাম',
+    nativeLanguage: 'bn',
+    nationality: 'Bangladeshi',
+    countryFlag: '🇧🇩',
+    profession: 'Writer, Educator & Civic Activist',
+    bio: 'Jahanara Imam was a Bangladeshi writer and educator revered as Shaheed Janani. Her classic Liberation War diary "Ekattorer Dingulee" stands as one of the most moving historical memoirs in Bengali literature.',
+    born: '1929',
+    birthPlace: 'Sundarpur, Murshidabad',
+    literaryAchievements: [
+      'Bangla Academy Literary Award (1991)',
+      'Independence Award (1997)'
+    ],
+    notableWorks: ['Ekattorer Dingulee', 'Gajikochhop', 'Onyo Jibon'],
+    isClaimed: false,
+    isVerified: true,
+    followersCount: 1580
+  },
+  {
+    id: 'author-sarat-chandra-chattopadhyay',
+    slug: 'sarat-chandra-chattopadhyay',
+    name: 'Sarat Chandra Chattopadhyay',
+    nativeName: 'শরৎচন্দ্র চট্টোপাধ্যায়',
+    nativeLanguage: 'bn',
+    nationality: 'Bengali / Indian',
+    countryFlag: '🇮🇳',
+    profession: 'Novelist & Short Story Writer',
+    bio: 'Sarat Chandra Chattopadhyay was one of the most widely translated and read Bengali novelists of the early twentieth century, celebrated for compassionate portraits of everyday village and family life.',
+    born: '1876',
+    birthPlace: 'Debanandapur, Hooghly',
+    literaryAchievements: [
+      'Jagattarini Gold Medal (University of Calcutta, 1923)',
+      'D.Litt., University of Dhaka (1936)'
+    ],
+    notableWorks: ['Devdas', 'Srikanta', 'Pather Dabi', 'Parineeta'],
+    isClaimed: false,
+    isVerified: true,
+    followersCount: 2140
+  },
+  {
+    id: 'author-bibhutibhushan-bandyopadhyay',
+    slug: 'bibhutibhushan-bandyopadhyay',
+    name: 'Bibhutibhushan Bandyopadhyay',
+    nativeName: 'বিভূতিভূষণ বন্দ্যোপাধ্যায়',
+    nativeLanguage: 'bn',
+    nationality: 'Bengali / Indian',
+    countryFlag: '🇮🇳',
+    profession: 'Novelist & Short Story Writer',
+    bio: 'Bibhutibhushan Bandyopadhyay was an acclaimed Bengali novelist whose lyrical storytelling about rural Bengal—most famously the "Apu" novels—inspired Satyajit Ray’s landmark Apu Trilogy.',
+    born: '1894',
+    birthPlace: 'Muraripur, Bengal',
+    literaryAchievements: [
+      'Rabindra Puraskar (1951)'
+    ],
+    notableWorks: ['Pather Panchali', 'Aparajito', 'Aranyak', 'Chander Pahar'],
+    isClaimed: false,
+    isVerified: true,
+    followersCount: 1890
   }
 ];
 
 /**
- * Normalizes author names into URL-safe slugs.
- * E.g. "Arundhati Roy" -> "arundhati-roy", "Viktor E. Frankl" -> "viktor-e-frankl"
+ * Unicode NFC normalization + whitespace/case normalization so keyboard differences
+ * (e.g. Bangla precomposed vs decomposed characters) always compare cleanly.
+ */
+export function normalizeAuthorText(value?: string): string {
+  if (!value) return '';
+  return value.normalize('NFC').replace(/\s+/g, ' ').trim().toLowerCase();
+}
+
+/**
+ * Deterministic non-empty hash fallback for unlisted non-Latin names so distinct
+ * authors in Bangla/Chinese/Arabic never collide on an empty "" slug.
+ */
+function hashUnicodeName(input: string): string {
+  let hash = 2166136261;
+  for (let i = 0; i < input.length; i++) {
+    hash ^= input.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return (hash >>> 0).toString(36);
+}
+
+/**
+ * Normalizes author names into URL-safe ASCII slugs.
+ * Resolves known bilingual authors (Bangla/native or English) to their unified English slug,
+ * and avoids returning an empty string for unlisted non-Latin scripts.
  */
 export function generateAuthorSlug(name: string): string {
-  if (!name) return 'unknown-author';
-  return name
-    .toLowerCase()
-    .trim()
+  if (!name || !name.trim()) return 'unknown-author';
+
+  const normalizedInput = normalizeAuthorText(name);
+  const directKnown = initialAuthors.find(
+    (a) =>
+      normalizeAuthorText(a.name) === normalizedInput ||
+      (a.nativeName && normalizeAuthorText(a.nativeName) === normalizedInput) ||
+      (a.penName && normalizeAuthorText(a.penName) === normalizedInput) ||
+      a.slug.toLowerCase() === normalizedInput
+  );
+  if (directKnown) return directKnown.slug;
+
+  const asciiSlug = normalizedInput
     .replace(/&/g, 'and')
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '');
+
+  if (asciiSlug) return asciiSlug;
+  return `u-${hashUnicodeName(normalizedInput)}`;
+}
+
+/**
+ * Checks whether an Author record matches a raw name, nativeName, penName, id, or slug.
+ */
+export function matchesAuthorIdentifier(author: Author, identifier: string): boolean {
+  const normTarget = normalizeAuthorText(identifier);
+  if (!normTarget) return false;
+
+  if (
+    normalizeAuthorText(author.id) === normTarget ||
+    normalizeAuthorText(author.slug) === normTarget ||
+    normalizeAuthorText(author.name) === normTarget ||
+    (author.nativeName && normalizeAuthorText(author.nativeName) === normTarget) ||
+    (author.penName && normalizeAuthorText(author.penName) === normTarget)
+  ) {
+    return true;
+  }
+
+  const targetSlug = generateAuthorSlug(identifier);
+  if (targetSlug && targetSlug !== 'unknown-author' && author.slug.toLowerCase() === targetSlug) {
+    return true;
+  }
+
+  return false;
+}
+
+/**
+ * Checks whether an Author matches a search query in either English or original script.
+ */
+export function authorMatchesSearch(author: Author, query: string): boolean {
+  const q = normalizeAuthorText(query);
+  if (!q) return true;
+
+  return Boolean(
+    normalizeAuthorText(author.name).includes(q) ||
+      (author.nativeName && normalizeAuthorText(author.nativeName).includes(q)) ||
+      (author.penName && normalizeAuthorText(author.penName).includes(q)) ||
+      normalizeAuthorText(author.profession).includes(q) ||
+      normalizeAuthorText(author.nationality).includes(q) ||
+      (author.notableWorks || []).some((w) => normalizeAuthorText(w).includes(q))
+  );
+}
+
+/**
+ * Selective native-name display rule for browse/grid cards:
+ * - Always show Bangla native names cleanly alongside English for Bangladeshi/Bengali authors.
+ * - For other scripts (Korean, Hebrew, Japanese, Chinese), keep cards English-only
+ *   unless the user's current search matches the native name.
+ */
+export function getCardNativeName(author: Pick<Author, 'nativeName' | 'nativeLanguage'>, searchQuery?: string): string | undefined {
+  if (!author.nativeName) return undefined;
+  if (author.nativeLanguage === 'bn') return author.nativeName;
+  if (searchQuery && normalizeAuthorText(author.nativeName).includes(normalizeAuthorText(searchQuery))) {
+    return author.nativeName;
+  }
+  return undefined;
 }
 
 /**
@@ -378,33 +622,31 @@ export function getAllAuthors(): Author[] {
 }
 
 /**
- * Finds an author by their slug identifier.
+ * Finds an author by slug or ID across the supplied (or initial) author list.
  */
-export function getAuthorBySlug(slug: string): Author | undefined {
+export function getAuthorBySlug(slug: string, authorPool: Author[] = initialAuthors): Author | undefined {
   if (!slug) return undefined;
-  const normalized = slug.toLowerCase().trim();
-  return initialAuthors.find(
-    (a) => a.slug === normalized || a.id === normalized || generateAuthorSlug(a.name) === normalized
-  );
+  return authorPool.find((a) => matchesAuthorIdentifier(a, slug));
 }
 
 /**
- * Finds an author by name (case-insensitive fuzzy or exact match).
+ * Finds an author by universal English name, native script name, or pen name (NFC-normalized).
  */
-export function getAuthorByName(name: string): Author | undefined {
+export function getAuthorByName(name: string, authorPool: Author[] = initialAuthors): Author | undefined {
   if (!name) return undefined;
-  const target = name.toLowerCase().trim();
-  return initialAuthors.find(
-    (a) => a.name.toLowerCase().trim() === target || generateAuthorSlug(a.name) === generateAuthorSlug(name)
-  );
+  return authorPool.find((a) => matchesAuthorIdentifier(a, name));
 }
 
 /**
  * Gets or dynamically creates an author profile for an author who may not be in the initial dataset.
- * This guarantees that ANY book in BookCircle with an author name will always have a valid Author Profile.
+ * Guarantees any book author resolves cleanly without empty-slug collisions.
  */
-export function getOrCreateAuthor(name: string, fallbackCountry?: string): Author {
-  const existing = getAuthorByName(name) || getAuthorBySlug(generateAuthorSlug(name));
+export function getOrCreateAuthor(
+  name: string,
+  fallbackCountry?: string,
+  authorPool: Author[] = initialAuthors
+): Author {
+  const existing = getAuthorByName(name, authorPool) || getAuthorBySlug(generateAuthorSlug(name), authorPool);
   if (existing) {
     if (fallbackCountry && !existing.nationality) {
       return { ...existing, nationality: fallbackCountry };
@@ -412,14 +654,15 @@ export function getOrCreateAuthor(name: string, fallbackCountry?: string): Autho
     return existing;
   }
 
-  const slug = generateAuthorSlug(name || 'Unknown Author');
+  const cleanName = (name || 'Unknown Author').normalize('NFC').trim();
+  const slug = generateAuthorSlug(cleanName);
   return {
     id: `author-${slug}`,
     slug,
-    name: name || 'Unknown Author',
+    name: cleanName,
     nationality: fallbackCountry || undefined,
     profession: 'Author',
-    bio: undefined, // Will render graceful placeholder
+    bio: undefined,
     isClaimed: false,
     isVerified: false,
     followersCount: 0
@@ -427,42 +670,50 @@ export function getOrCreateAuthor(name: string, fallbackCountry?: string): Autho
 }
 
 /**
- * Filters a list of books by author name or slug.
+ * Filters community books belonging to an author (matching authorId, English name, or nativeName).
  */
 export function getBooksByAuthor(
   books: Book[],
-  authorIdentifier: string
+  authorIdentifier: string,
+  authorPool: Author[] = initialAuthors
 ): Book[] {
   if (!books || !authorIdentifier) return [];
-  const normalizedSlug = generateAuthorSlug(authorIdentifier);
-  const targetAuthor = getAuthorBySlug(authorIdentifier) || getAuthorByName(authorIdentifier);
-  const canonicalName = targetAuthor ? targetAuthor.name.toLowerCase().trim() : authorIdentifier.toLowerCase().trim();
+  const targetAuthor =
+    getAuthorBySlug(authorIdentifier, authorPool) || getAuthorByName(authorIdentifier, authorPool);
+  const normalizedSlug = targetAuthor ? targetAuthor.slug : generateAuthorSlug(authorIdentifier);
+  const normId = normalizeAuthorText(authorIdentifier);
 
   return books.filter((book) => {
     if (!isPublicDiscoveryBook(book)) return false;
-    if (book.authorId && (book.authorId === authorIdentifier || book.authorId === normalizedSlug)) {
+    if (
+      book.authorId &&
+      (normalizeAuthorText(book.authorId) === normId ||
+        normalizeAuthorText(book.authorId) === normalizeAuthorText(normalizedSlug) ||
+        (targetAuthor && normalizeAuthorText(book.authorId) === normalizeAuthorText(targetAuthor.id)))
+    ) {
       return true;
     }
-    const bookAuthorSlug = generateAuthorSlug(book.author);
-    if (bookAuthorSlug === normalizedSlug) return true;
-    return book.author.toLowerCase().trim() === canonicalName;
+    if (targetAuthor) {
+      return matchesAuthorIdentifier(targetAuthor, book.author);
+    }
+    return generateAuthorSlug(book.author) === normalizedSlug || normalizeAuthorText(book.author) === normId;
   });
 }
 
 /**
- * Returns unique books by an author, deduplicating physical copies by title or catalogId
- * so the Author's bibliography displays distinct published titles in BookCircle.
+ * Returns unique books by an author, deduplicating physical copies by title or catalogId.
  */
 export function getUniqueCatalogBooksByAuthor(
   books: Book[],
-  authorIdentifier: string
+  authorIdentifier: string,
+  authorPool: Author[] = initialAuthors
 ): Book[] {
-  const allAuthorBooks = getBooksByAuthor(books, authorIdentifier);
+  const allAuthorBooks = getBooksByAuthor(books, authorIdentifier, authorPool);
   const seenTitles = new Set<string>();
   const uniqueBooks: Book[] = [];
 
   for (const book of allAuthorBooks) {
-    const key = (book.catalogId || book.title).toLowerCase().trim();
+    const key = normalizeAuthorText(book.catalogId || book.title);
     if (!seenTitles.has(key)) {
       seenTitles.add(key);
       uniqueBooks.push(book);

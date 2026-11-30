@@ -1,5 +1,11 @@
 import type { CatalogBook, CatalogWork, Book } from '../types';
-import { generateAuthorSlug } from './authors';
+import {
+  generateAuthorSlug,
+  getAuthorByName,
+  getAuthorBySlug,
+  matchesAuthorIdentifier,
+  normalizeAuthorText,
+} from './authors';
 import { isPublicDiscoveryBook } from '../utils/bookVisibility';
 
 /**
@@ -721,16 +727,26 @@ export function findCatalogBook(query: string): CatalogBook | undefined {
  */
 export function getCatalogBooksByAuthor(authorIdentifier: string): CatalogBook[] {
   if (!authorIdentifier) return [];
-  const normalizedSlug = generateAuthorSlug(authorIdentifier);
-  const targetName = authorIdentifier.toLowerCase().trim();
+  const targetAuthor = getAuthorBySlug(authorIdentifier) || getAuthorByName(authorIdentifier);
+  const normalizedSlug = targetAuthor ? targetAuthor.slug : generateAuthorSlug(authorIdentifier);
+  const targetName = normalizeAuthorText(authorIdentifier);
 
   return canonicalCatalogBooks.filter((book) => {
-    if (book.authorId && (book.authorId === authorIdentifier || book.authorId === normalizedSlug)) {
+    if (
+      book.authorId &&
+      (normalizeAuthorText(book.authorId) === targetName ||
+        normalizeAuthorText(book.authorId) === normalizeAuthorText(normalizedSlug) ||
+        (targetAuthor && normalizeAuthorText(book.authorId) === normalizeAuthorText(targetAuthor.id)))
+    ) {
       return true;
     }
-    const bookAuthorSlug = generateAuthorSlug(book.author);
-    if (bookAuthorSlug === normalizedSlug) return true;
-    return book.author.toLowerCase().trim() === targetName;
+    if (targetAuthor) {
+      return matchesAuthorIdentifier(targetAuthor, book.author);
+    }
+    return (
+      generateAuthorSlug(book.author) === normalizedSlug ||
+      normalizeAuthorText(book.author) === targetName
+    );
   });
 }
 
@@ -748,15 +764,16 @@ export function getCatalogWorksForAuthor(
   authorIdentifier: string,
   communityCopies: Book[] = []
 ): CatalogWork[] {
-  const normalizedSlug = generateAuthorSlug(authorIdentifier);
-  const targetName = authorIdentifier.toLowerCase().trim();
+  const targetAuthor = getAuthorBySlug(authorIdentifier) || getAuthorByName(authorIdentifier);
+  const normalizedSlug = targetAuthor ? targetAuthor.slug : generateAuthorSlug(authorIdentifier);
+  const targetName = normalizeAuthorText(authorIdentifier);
 
   // 1. Get pre-populated canonical works for this author
   const catalogList = getCatalogBooksByAuthor(authorIdentifier);
   const worksMap = new Map<string, CatalogWork>();
 
   for (const item of catalogList) {
-    const key = item.title.toLowerCase().trim();
+    const key = normalizeAuthorText(item.title);
     worksMap.set(key, {
       id: item.id,
       title: item.title,
@@ -777,19 +794,30 @@ export function getCatalogWorksForAuthor(
   // 2. Scan community copies for any titles by this author (strictly excluding Personal Bookshelf items)
   const authorCopies = communityCopies.filter((copy) => {
     if (!isPublicDiscoveryBook(copy)) return false;
-    if (copy.authorId && (copy.authorId === authorIdentifier || copy.authorId === normalizedSlug)) {
+    if (
+      copy.authorId &&
+      (normalizeAuthorText(copy.authorId) === targetName ||
+        normalizeAuthorText(copy.authorId) === normalizeAuthorText(normalizedSlug) ||
+        (targetAuthor && normalizeAuthorText(copy.authorId) === normalizeAuthorText(targetAuthor.id)))
+    ) {
       return true;
     }
-    if (generateAuthorSlug(copy.author) === normalizedSlug) return true;
-    return copy.author.toLowerCase().trim() === targetName;
+    if (targetAuthor) {
+      return matchesAuthorIdentifier(targetAuthor, copy.author);
+    }
+    return (
+      generateAuthorSlug(copy.author) === normalizedSlug ||
+      normalizeAuthorText(copy.author) === targetName
+    );
   });
 
   // If a community copy's title isn't in worksMap, add it as a catalog work
   for (const copy of authorCopies) {
-    const key = copy.title.toLowerCase().trim();
+    const key = normalizeAuthorText(copy.title);
     if (!worksMap.has(key)) {
+      const asciiTitleSlug = copy.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
       worksMap.set(key, {
-        id: copy.catalogId || copy.title.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+        id: copy.catalogId || asciiTitleSlug || copy.id,
         title: copy.title,
         author: copy.author,
         authorId: copy.authorId || normalizedSlug,
@@ -810,7 +838,7 @@ export function getCatalogWorksForAuthor(
     const matchingCopies = authorCopies.filter(
       (c) =>
         (c.catalogId && c.catalogId === work.id) ||
-        c.title.toLowerCase().trim() === key
+        normalizeAuthorText(c.title) === key
     );
 
     work.totalCopies = matchingCopies.length;
