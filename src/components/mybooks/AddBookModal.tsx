@@ -13,10 +13,12 @@ import {
   ArrowRight01Icon,
   ArrowDown01Icon,
   Image01Icon,
-  Delete02Icon
+  Delete02Icon,
+  SparklesIcon
 } from '@hugeicons/core-free-icons';
 import { canonicalCatalogBooks } from '../../data/canonicalCatalog';
 import { dbService, resolveBookCatalogId } from '../../services/dbService';
+import { requestBookAssist, type BookAssistSuggestion } from '../../services/bookAssistService';
 import { compressImageFile } from '../../utils/imageUtils';
 import { useAuth } from '../../context/AuthContext';
 import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
@@ -189,6 +191,11 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
   // Feedback & Validation Errors
   const [formError, setFormError] = useState<string | null>(null);
 
+  // Explicit Gemini Smart Fill State
+  const [isAiLoading, setIsAiLoading] = useState(false);
+  const [aiSuggestion, setAiSuggestion] = useState<BookAssistSuggestion | null>(null);
+  const [aiNotice, setAiNotice] = useState<string | null>(null);
+
   useBodyScrollLock(isOpen);
 
   // Escape key handler
@@ -203,12 +210,14 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen]);
 
-  // Click outside autocomplete dropdown handler
+  // Click outside autocomplete / smart-fill dropdown handler
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       const target = e.target as Node;
       if (autocompleteRef.current && !autocompleteRef.current.contains(target)) {
         setIsTitleFocused(false);
+        setAiSuggestion(null);
+        setAiNotice(null);
       }
     };
     document.addEventListener('mousedown', handleClickOutside);
@@ -259,6 +268,9 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
     setProfessionalField('');
     setCommunityMatches([]);
     setFormError(null);
+    setIsAiLoading(false);
+    setAiSuggestion(null);
+    setAiNotice(null);
     setShowReadingStatusPrompt(false);
     setSubmittedBookInfo(null);
     setReadingStatusError(null);
@@ -385,11 +397,89 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
     }
 
     setIsTitleFocused(false);
+    setAiSuggestion(null);
+    setAiNotice(null);
     setFormError(null);
   };
 
   const handleClearCatalogMatch = () => {
     setMatchedCatalogId(null);
+  };
+
+  const handleRequestSmartFill = async () => {
+    const cleanTitle = title.trim();
+    if (cleanTitle.length < 3 || isAiLoading) return;
+
+    setIsTitleFocused(false);
+    setAiNotice(null);
+    setAiSuggestion(null);
+
+    // Zero-cost local exact catalog match shortcut before hitting Gemini
+    const exactLocalMatch = catalogSuggestions.find(
+      (item) => item.title.trim().toLowerCase() === cleanTitle.toLowerCase(),
+    );
+    if (exactLocalMatch) {
+      setAiSuggestion({
+        correctedTitle: exactLocalMatch.title,
+        suggestedAuthor: exactLocalMatch.author,
+        suggestedCategory: exactLocalMatch.category,
+        suggestedSubject: exactLocalMatch.subject || '',
+        confidence: 'high',
+        note: 'Found an exact match in BookCircle catalog.',
+      });
+      return;
+    }
+
+    setIsAiLoading(true);
+    try {
+      const suggestion = await requestBookAssist({
+        title: cleanTitle,
+        author: author.trim() || undefined,
+        classification: classification || 'general',
+        generalType: classification === 'general' ? generalType : undefined,
+        educationLevel: classification === 'academic' ? educationLevel : undefined,
+      });
+
+      const hasUsefulSuggestion =
+        suggestion.correctedTitle.toLowerCase() !== cleanTitle.toLowerCase() ||
+        Boolean(suggestion.suggestedAuthor && suggestion.suggestedAuthor.toLowerCase() !== author.trim().toLowerCase()) ||
+        (classification === 'general' && suggestion.suggestedCategory !== category) ||
+        (classification === 'academic' && Boolean(suggestion.suggestedSubject));
+
+      if (!hasUsefulSuggestion && suggestion.confidence === 'low') {
+        setAiNotice(
+          suggestion.note || "Couldn't confidently identify this title — feel free to fill details manually.",
+        );
+      } else {
+        setAiSuggestion(suggestion);
+      }
+    } catch (err: unknown) {
+      const msg =
+        err instanceof Error
+          ? err.message
+          : 'Could not check title right now. You can enter the details manually.';
+      setAiNotice(msg);
+    } finally {
+      setIsAiLoading(false);
+    }
+  };
+
+  const handleApplySmartFill = () => {
+    if (!aiSuggestion) return;
+    if (aiSuggestion.correctedTitle) {
+      setTitle(aiSuggestion.correctedTitle);
+    }
+    if (aiSuggestion.suggestedAuthor) {
+      setAuthor(aiSuggestion.suggestedAuthor);
+    }
+    if (classification === 'general') {
+      setCategory(aiSuggestion.suggestedCategory);
+    } else if (classification === 'academic' && aiSuggestion.suggestedSubject && !academicSubject.trim()) {
+      setAcademicSubject(aiSuggestion.suggestedSubject);
+    }
+    setAiSuggestion(null);
+    setAiNotice(null);
+    setFormError(null);
   };
 
   // Image Upload Handling
@@ -613,6 +703,146 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
   };
 
   if (!isOpen) return null;
+
+  const renderSmartFillTrigger = () => {
+    if (matchedCatalogId) return null;
+    const hasMinLength = title.trim().length >= 3;
+    const canTrigger = hasMinLength && !isAiLoading;
+    return (
+      <button
+        type="button"
+        onClick={handleRequestSmartFill}
+        disabled={!canTrigger}
+        title={
+          !hasMinLength
+            ? 'Type at least 3 characters of the title to use Smart Fill'
+            : 'Fix title typos and suggest author & category with Gemini AI'
+        }
+        className={`absolute right-1.5 top-1/2 -translate-y-1/2 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition-all duration-150 ${
+          isAiLoading
+            ? 'bg-brand/85 text-white shadow-xs cursor-wait'
+            : hasMinLength
+            ? 'bg-brand hover:bg-brand-dark text-white shadow-xs active:scale-[0.97] cursor-pointer'
+            : 'bg-white border border-slate-200/90 text-ink-muted opacity-80 cursor-not-allowed'
+        }`}
+      >
+        <HugeiconsIcon icon={SparklesIcon} size={12} />
+        <span>{isAiLoading ? 'Checking...' : 'Smart Fill'}</span>
+      </button>
+    );
+  };
+
+  const renderSmartFillFeedback = () => {
+    if (aiNotice) {
+      return (
+        <div
+          role="status"
+          className="absolute z-40 left-0 right-0 mt-1.5 p-3 rounded-2xl bg-surface-card border border-surface-border shadow-2xl flex items-center justify-between gap-3 text-xs text-ink-secondary animate-in fade-in slide-in-from-top-1 duration-150"
+        >
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="w-6 h-6 rounded-lg bg-brand-50 text-brand flex items-center justify-center flex-shrink-0">
+              <HugeiconsIcon icon={SparklesIcon} size={13} />
+            </span>
+            <span className="leading-snug">{aiNotice}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setAiNotice(null)}
+            className="px-2.5 py-1 rounded-lg text-ink-muted hover:text-ink-primary hover:bg-surface-subtle font-semibold flex-shrink-0 cursor-pointer"
+          >
+            Dismiss
+          </button>
+        </div>
+      );
+    }
+
+    if (!aiSuggestion) return null;
+
+    const titleChanged =
+      aiSuggestion.correctedTitle.trim().toLowerCase() !== title.trim().toLowerCase();
+
+    return (
+      <div className="absolute z-40 left-0 right-0 mt-1.5 bg-surface-card rounded-2xl border border-brand-200 shadow-2xl overflow-hidden animate-in fade-in slide-in-from-top-1 duration-150">
+        <div className="px-3.5 py-2.5 bg-brand-50/90 border-b border-brand-100 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-brand">
+            <HugeiconsIcon icon={SparklesIcon} size={13} />
+            <span>Smart Fill Suggestion</span>
+          </div>
+          <span className="text-[11px] font-medium text-ink-muted truncate">
+            {aiSuggestion.note}
+          </span>
+        </div>
+
+        <div className="p-3.5 space-y-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs bg-surface-subtle rounded-xl p-3 border border-surface-border">
+            <div className="sm:col-span-2">
+              <span className="text-[10px] font-semibold uppercase tracking-wider text-ink-muted block">
+                Title
+              </span>
+              <p className="font-serif text-sm font-semibold text-ink-primary mt-0.5">
+                {titleChanged && (
+                  <span className="font-sans text-xs line-through text-ink-muted font-normal mr-2">
+                    {title.trim()}
+                  </span>
+                )}
+                {aiSuggestion.correctedTitle}
+              </p>
+            </div>
+
+            {aiSuggestion.suggestedAuthor && (
+              <div>
+                <span className="text-[10px] font-semibold uppercase tracking-wider text-ink-muted block">
+                  {classification === 'academic' ? 'Author / Editor' : 'Author'}
+                </span>
+                <p className="font-semibold text-ink-primary truncate mt-0.5">
+                  {aiSuggestion.suggestedAuthor}
+                </p>
+              </div>
+            )}
+
+            {classification === 'general' ? (
+              <div>
+                <span className="text-[10px] font-semibold uppercase tracking-wider text-ink-muted block">
+                  Category
+                </span>
+                <p className="font-semibold text-ink-primary mt-0.5">
+                  {aiSuggestion.suggestedCategory}
+                </p>
+              </div>
+            ) : (
+              aiSuggestion.suggestedSubject && (
+                <div>
+                  <span className="text-[10px] font-semibold uppercase tracking-wider text-ink-muted block">
+                    Subject
+                  </span>
+                  <p className="font-semibold text-ink-primary truncate mt-0.5">
+                    {aiSuggestion.suggestedSubject}
+                  </p>
+                </div>
+              )
+            )}
+          </div>
+
+          <div className="flex items-center justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setAiSuggestion(null)}
+              className="px-3.5 py-2 rounded-xl text-xs font-semibold text-ink-secondary hover:bg-surface-subtle transition cursor-pointer"
+            >
+              Dismiss
+            </button>
+            <button
+              type="button"
+              onClick={handleApplySmartFill}
+              className="px-4 py-2 rounded-xl bg-brand hover:bg-brand-dark text-white text-xs font-semibold shadow-sm transition active:scale-[0.98] cursor-pointer"
+            >
+              Apply Details
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  };
 
   const renderConditionField = (selectId: string) => (
     <div>
@@ -1051,12 +1281,17 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
                           onChange={(e) => {
                             setTitle(e.target.value);
                             setIsTitleFocused(true);
+                            if (aiSuggestion) setAiSuggestion(null);
+                            if (aiNotice) setAiNotice(null);
                             if (formError) setFormError(null);
                           }}
                           onFocus={() => setIsTitleFocused(true)}
                           placeholder="Type title (e.g. The God of Small Things, Pachinko...)"
-                          className="w-full pl-9 pr-4 py-2.5 bg-surface-subtle rounded-xl border border-surface-border text-xs sm:text-sm text-ink-primary placeholder-ink-muted focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand shadow-sm"
+                          className={`w-full pl-9 py-2.5 bg-surface-subtle rounded-xl border border-surface-border text-xs sm:text-sm text-ink-primary placeholder-ink-muted focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand shadow-sm ${
+                            matchedCatalogId ? 'pr-4' : 'pr-[108px]'
+                          }`}
                         />
+                        {renderSmartFillTrigger()}
                       </div>
 
                       {/* Autocomplete Suggestions Dropdown */}
@@ -1094,6 +1329,8 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
                           ))}
                         </div>
                       )}
+
+                      {renderSmartFillFeedback()}
                     </div>
 
                     {/* Author Fields Based on Copy Type */}
@@ -1385,12 +1622,17 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
                           onChange={(e) => {
                             setTitle(e.target.value);
                             setIsTitleFocused(true);
+                            if (aiSuggestion) setAiSuggestion(null);
+                            if (aiNotice) setAiNotice(null);
                             if (formError) setFormError(null);
                           }}
                           onFocus={() => setIsTitleFocused(true)}
                           placeholder="Textbook title (e.g. Higher Secondary Physics, Thomas Calculus...)"
-                          className="w-full pl-9 pr-4 py-2.5 bg-surface-subtle rounded-xl border border-surface-border text-xs sm:text-sm text-ink-primary placeholder-ink-muted focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand shadow-sm"
+                          className={`w-full pl-9 py-2.5 bg-surface-subtle rounded-xl border border-surface-border text-xs sm:text-sm text-ink-primary placeholder-ink-muted focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand shadow-sm ${
+                            matchedCatalogId ? 'pr-4' : 'pr-[108px]'
+                          }`}
                         />
+                        {renderSmartFillTrigger()}
                       </div>
 
                       {/* Autocomplete Suggestions Dropdown */}
@@ -1428,6 +1670,8 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
                           ))}
                         </div>
                       )}
+
+                      {renderSmartFillFeedback()}
                     </div>
 
                     {/* Author / Editor Name */}
