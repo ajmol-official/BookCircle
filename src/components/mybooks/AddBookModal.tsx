@@ -70,6 +70,12 @@ const CONDITION_OPTIONS = [
 
 const AVAILABILITY_OPTIONS = [
   {
+    id: 'personal' as const,
+    label: 'Personal Bookshelf',
+    desc: 'Visible on your profile · hidden from search & nearby',
+    icon: Bookmark02Icon
+  },
+  {
     id: 'lending' as const,
     label: 'For Lending',
     desc: 'Keep ownership, lend out for 30 days',
@@ -80,12 +86,6 @@ const AVAILABILITY_OPTIONS = [
     label: 'For Donation',
     desc: 'Free gift to keep for loving readers',
     icon: GiftIcon
-  },
-  {
-    id: 'personal' as const,
-    label: 'Personal Bookshelf',
-    desc: 'Visible on your profile · hidden from search & nearby',
-    icon: Bookmark02Icon
   }
 ] as const;
 
@@ -159,7 +159,7 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
   const [category, setCategory] = useState<'General' | 'Fiction' | 'Non-fiction' | 'Science' | 'History' | 'Poetry'>('General');
   const [edition, setEdition] = useState('');
   const [condition, setCondition] = useState<string>('');
-  const [availability, setAvailability] = useState<'lending' | 'donation' | 'personal'>('lending');
+  const [availability, setAvailability] = useState<'lending' | 'donation' | 'personal'>('personal');
   const [coverUrl, setCoverUrl] = useState('');
   const [isCustomUploaded, setIsCustomUploaded] = useState(false);
   const [matchedCatalogId, setMatchedCatalogId] = useState<string | null>(null);
@@ -256,7 +256,7 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
     setCategory('General');
     setEdition('');
     setCondition('');
-    setAvailability('lending');
+    setAvailability('personal');
     setCoverUrl('');
     setIsCustomUploaded(false);
     setMatchedCatalogId(null);
@@ -1523,8 +1523,15 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
                         type="submit"
                         className={FOOTER_PRIMARY_BTN_CLASS}
                       >
-                        <HugeiconsIcon icon={BookOpen01Icon} size={16} />
-                        <span>List Book to Circle</span>
+                        <HugeiconsIcon
+                          icon={availability === 'personal' ? Bookmark02Icon : BookOpen01Icon}
+                          size={16}
+                        />
+                        <span>
+                          {availability === 'personal'
+                            ? 'Add to Personal Bookshelf'
+                            : 'List Book to Circle'}
+                        </span>
                       </button>
                     </div>
                   </form>
