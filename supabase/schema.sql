@@ -567,6 +567,44 @@ create policy "Users can view their own messages" on public.messages
   for select using (auth.uid() = sender_id or auth.uid() = receiver_id);
 create policy "Authenticated users can send messages" on public.messages
   for insert with check (auth.uid() = sender_id);
+create policy "Receivers can mark their messages as read" on public.messages
+  for update using (auth.uid() = receiver_id) with check (auth.uid() = receiver_id);
+
+create index if not exists idx_messages_receiver_unread
+  on public.messages (receiver_id, sender_id)
+  where is_read = false;
+
+create or replace function public.enforce_message_read_only_update()
+returns trigger as $$
+begin
+  if new.id is distinct from old.id
+     or new.sender_id is distinct from old.sender_id
+     or new.receiver_id is distinct from old.receiver_id
+     or new.content is distinct from old.content
+     or new.created_at is distinct from old.created_at then
+    raise exception '403 Forbidden: Only is_read can be updated on messages.';
+  end if;
+  return new;
+end;
+$$ language plpgsql security definer;
+
+drop trigger if exists tr_enforce_message_read_only_update on public.messages;
+create trigger tr_enforce_message_read_only_update
+  before update on public.messages
+  for each row execute procedure public.enforce_message_read_only_update();
+
+do $$
+begin
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime')
+     and not exists (
+       select 1 from pg_publication_tables
+       where pubname = 'supabase_realtime'
+         and schemaname = 'public'
+         and tablename = 'messages'
+     ) then
+    alter publication supabase_realtime add table public.messages;
+  end if;
+end $$;
 
 -- Wishlist: Users can view and manage their own
 create policy "Users can view own wishlist" on public.wishlists for select using (auth.uid() = user_id);

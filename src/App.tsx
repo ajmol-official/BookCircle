@@ -872,7 +872,7 @@ const BookCircleMain: React.FC = () => {
 
     // 2. Unread Chat Messages
     (conversations || []).forEach((c) => {
-      if (c.unreadCount && c.unreadCount > 0) {
+      if (c.status !== 'declined' && c.unreadCount && c.unreadCount > 0) {
         const notifId = `msg-${c.id}-${c.lastMessageTime || ''}`;
         list.push({
           id: notifId,

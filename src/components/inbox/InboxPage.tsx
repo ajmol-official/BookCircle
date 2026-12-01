@@ -84,8 +84,17 @@ export const InboxPage: React.FC<InboxPageProps> = ({ initialOwnerName }) => {
   });
 
   const [mobileView, setMobileView] = useState<'list' | 'chat'>(initialOwnerName ? 'chat' : 'list');
+  const [isDesktop, setIsDesktop] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 1024 : true
+  );
   const [filter, setFilter] = useState<'all' | 'accepted' | 'pending'>('all');
   const [searchQuery, setSearchQuery] = useState('');
+
+  useEffect(() => {
+    const handleResize = () => setIsDesktop(window.innerWidth >= 1024);
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
 
   // Keep selectedConvId valid as conversations load or update
   useEffect(() => {
@@ -112,12 +121,14 @@ export const InboxPage: React.FC<InboxPageProps> = ({ initialOwnerName }) => {
   const pendingCount = visibleConversations.filter((c) => c.status === 'pending').length;
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
-  // Mark as read when selected
+  const selectedUnreadCount = currentConv?.unreadCount || 0;
+
+  // Mark as read when the conversation is actively open and visible
   useEffect(() => {
-    if (selectedConvId) {
+    if (selectedConvId && selectedUnreadCount > 0 && (isDesktop || mobileView === 'chat')) {
       markAsRead(selectedConvId);
     }
-  }, [selectedConvId, markAsRead]);
+  }, [selectedConvId, selectedUnreadCount, isDesktop, mobileView, markAsRead]);
 
   const filteredConversations = visibleConversations.filter((c) => {
     if (filter === 'accepted' && c.status !== 'accepted') return false;
@@ -292,7 +303,7 @@ export const InboxPage: React.FC<InboxPageProps> = ({ initialOwnerName }) => {
                     </div>
 
                     {/* Unread badge */}
-                    {conv.unreadCount && conv.unreadCount > 0 && !isSelected && (
+                    {(conv.unreadCount || 0) > 0 && (!isSelected || (!isDesktop && mobileView === 'list')) && (
                       <span className="w-4 h-4 rounded-full bg-brand text-white text-[9px] font-bold flex items-center justify-center flex-shrink-0 mt-1">
                         {conv.unreadCount}
                       </span>

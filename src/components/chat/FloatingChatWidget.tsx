@@ -61,6 +61,7 @@ export const FloatingChatWidget: React.FC = () => {
     drafts,
     setDraft,
     sendMessage,
+    markAsRead,
     minimizeFloatingChat,
     expandFloatingChat,
     closeFloatingChat,
@@ -101,6 +102,26 @@ export const FloatingChatWidget: React.FC = () => {
 
   // If user is currently on the full /messages page, do not display duplicate floating chat
   const isFullMessagesPage = location.pathname === '/messages';
+  const activeUnreadCount = activeConversation?.unreadCount || 0;
+
+  // Automatically mark incoming messages read while this chat widget is expanded and visible
+  useEffect(() => {
+    if (
+      !isFullMessagesPage &&
+      activeFloatingChat?.state === 'expanded' &&
+      activeConversation?.id &&
+      activeUnreadCount > 0
+    ) {
+      markAsRead(activeConversation.id);
+    }
+  }, [
+    isFullMessagesPage,
+    activeFloatingChat?.state,
+    activeConversation?.id,
+    activeUnreadCount,
+    markAsRead,
+  ]);
+
   if (isFullMessagesPage || !activeFloatingChat || !activeConversation) {
     return null;
   }

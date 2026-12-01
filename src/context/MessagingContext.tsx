@@ -306,6 +306,16 @@ export const MessagingProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   const profileCacheRef = useRef<Map<string, { id: string; full_name: string; avatar_url: string }>>(new Map());
   const lastMsgSyncRef = useRef<number>(0);
+  const conversationsRef = useRef<Conversation[]>(conversations);
+  const optimisticallyReadMsgIdsRef = useRef<Set<string>>(new Set());
+
+  useEffect(() => {
+    conversationsRef.current = conversations;
+  }, [conversations]);
+
+  useEffect(() => {
+    optimisticallyReadMsgIdsRef.current.clear();
+  }, [currentUser?.id]);
 
   // Synchronize remote messages from Supabase for authenticated users
   const syncRemoteMessages = useCallback(async () => {
@@ -359,6 +369,17 @@ export const MessagingProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           const profile = profileMap.get(otherId);
           const otherName = profile?.full_name || 'Community Reader';
           const otherAvatar = cleanAvatarUrl(profile?.avatar_url);
+
+          let remoteUnreadCount = 0;
+          for (const m of mList) {
+            if (m.receiver_id === currentUserId) {
+              if (m.is_read) {
+                optimisticallyReadMsgIdsRef.current.delete(m.id);
+              } else if (!optimisticallyReadMsgIdsRef.current.has(m.id)) {
+                remoteUnreadCount += 1;
+              }
+            }
+          }
 
           const formattedMessages: ChatMessage[] = mList.map((m) => {
             const isMe = m.sender_id === currentUserId;
@@ -426,6 +447,7 @@ export const MessagingProvider: React.FC<{ children: React.ReactNode }> = ({ chi
               status: nextStatus,
               lastMessage: lastM?.text || existingConv.lastMessage,
               lastMessageTime: lastM?.time || existingConv.lastMessageTime,
+              unreadCount: nextStatus === 'declined' ? 0 : remoteUnreadCount,
               messages: merged,
             };
           } else {
@@ -454,7 +476,7 @@ export const MessagingProvider: React.FC<{ children: React.ReactNode }> = ({ chi
               status: initialStatus,
               lastMessage: lastM?.text || 'Conversation opened',
               lastMessageTime: lastM?.time || 'Just now',
-              unreadCount: 0,
+              unreadCount: initialStatus === 'declined' ? 0 : remoteUnreadCount,
               messages: formattedMessages,
             };
             updated = [newConv, ...updated];
@@ -516,17 +538,47 @@ export const MessagingProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     return conversations.find((c) => c.id === activeFloatingChat.convId) || null;
   }, [activeFloatingChat, conversations]);
 
-  // Mark a conversation as read
-  const markAsRead = useCallback((convId: string) => {
-    setConversations((prev) =>
-      prev.map((c) => {
-        if (c.id === convId && (c.unreadCount || 0) > 0) {
-          return { ...c, unreadCount: 0 };
+  // Mark a conversation as read locally and persist is_read = true in Supabase
+  const markAsRead = useCallback(
+    (convId: string) => {
+      const targetConv = conversationsRef.current.find((c) => c.id === convId);
+      if (!targetConv || (targetConv.unreadCount || 0) <= 0) return;
+
+      for (const msg of targetConv.messages || []) {
+        if (msg.sender === 'other' && isRealUuid(msg.id)) {
+          optimisticallyReadMsgIdsRef.current.add(msg.id);
         }
-        return c;
-      })
-    );
-  }, []);
+      }
+
+      setConversations((prev) =>
+        prev.map((c) => {
+          if (c.id === convId && (c.unreadCount || 0) > 0) {
+            return { ...c, unreadCount: 0 };
+          }
+          return c;
+        })
+      );
+
+      if (
+        isSupabaseConfigured() &&
+        isRealUuid(currentUser?.id) &&
+        isRealUuid(targetConv.participantId)
+      ) {
+        supabase
+          .from('messages')
+          .update({ is_read: true })
+          .eq('sender_id', targetConv.participantId!)
+          .eq('receiver_id', currentUser!.id)
+          .eq('is_read', false)
+          .then(({ error }) => {
+            if (error) {
+              console.warn('Could not persist message read state to Supabase:', error);
+            }
+          });
+      }
+    },
+    [currentUser]
+  );
 
   // Set draft for conversation
   const setDraft = useCallback((convId: string, draft: string) => {
@@ -594,12 +646,15 @@ export const MessagingProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     // When expanding conversation, refresh messages from Supabase
     syncRemoteMessages();
 
+    if (activeFloatingChat?.convId) {
+      markAsRead(activeFloatingChat.convId);
+    }
+
     setActiveFloatingChat((prev) => {
       if (!prev) return null;
-      markAsRead(prev.convId);
       return { ...prev, state: 'expanded' };
     });
-  }, [markAsRead, syncRemoteMessages]);
+  }, [activeFloatingChat, markAsRead, syncRemoteMessages]);
 
   const closeFloatingChat = useCallback(() => {
     setActiveFloatingChat(null);
