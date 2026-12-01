@@ -302,7 +302,7 @@ export const ReturnWizardModal: React.FC<ReturnWizardModalProps> = ({
                     }`}
                   >
                     <HugeiconsIcon icon={Clock01Icon} size={13} />
-                    <span>Custom Time</span>
+                    <span>Pick Time</span>
                   </button>
                 </div>
 

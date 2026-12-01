@@ -78,7 +78,7 @@ export const CustomTimePopup: React.FC<CustomTimePopupProps> = ({
                 id={`${inputId}-title`}
                 className="font-serif text-base font-semibold text-slate-900 leading-tight"
               >
-                Custom Meetup Time
+                Pick Meetup Time
               </h4>
               <p className="text-[11px] text-slate-500 mt-0.5">
                 Pick any convenient time.
@@ -89,7 +89,7 @@ export const CustomTimePopup: React.FC<CustomTimePopupProps> = ({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close custom time picker"
+            aria-label="Close time picker"
             className="p-1.5 rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition"
           >
             <HugeiconsIcon icon={Cancel01Icon} size={16} />

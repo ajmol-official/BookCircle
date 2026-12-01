@@ -295,8 +295,8 @@ export const MeetupDateTimeStep: React.FC<MeetupDateTimeStepProps> = ({
             aria-checked={isCustomTime}
             aria-label={
               isCustomTime && customFormattedTime
-                ? `Custom time ${customFormattedTime}, click to change`
-                : 'Custom Time'
+                ? `Picked time ${customFormattedTime}, click to change`
+                : 'Pick Time'
             }
             onClick={onOpenCustomTime}
             className={`group flex-shrink-0 min-w-[92px] sm:min-w-0 min-h-[38px] px-2 py-2 rounded-lg border text-xs font-semibold transition flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 ${
@@ -317,7 +317,7 @@ export const MeetupDateTimeStep: React.FC<MeetupDateTimeStepProps> = ({
                 isCustomTime ? 'text-white' : `transition-colors ${theme.optionMainHover}`
               }
             >
-              {isCustomTime && customFormattedTime ? customFormattedTime : 'Custom'}
+              {isCustomTime && customFormattedTime ? customFormattedTime : 'Pick Time'}
             </span>
           </button>
 
