@@ -1626,6 +1626,7 @@ const BookCircleMain: React.FC = () => {
         initialOwnerName={selectedBorrowBook?.ownerName}
         targetOwnerId={selectedBorrowBook?.ownerId}
         onClose={() => setSelectedBorrowBook(null)}
+        onSelectOwner={handleSelectOwner}
         onRequestSubmitted={handleBorrowSubmitted}
       />
 
@@ -1636,6 +1637,7 @@ const BookCircleMain: React.FC = () => {
         initialOwnerName={selectedClaimBook?.ownerName}
         targetOwnerId={selectedClaimBook?.ownerId}
         onClose={() => setSelectedClaimBook(null)}
+        onSelectOwner={handleSelectOwner}
         onClaimSubmitted={handleClaimSubmitted}
       />
 

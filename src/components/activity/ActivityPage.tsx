@@ -1725,7 +1725,7 @@ const ActivityPageContent: React.FC<ActivityPageProps> = ({
             role="dialog"
             aria-modal="true"
             aria-labelledby="rating-modal-title"
-            className="w-full max-w-md bg-white rounded-3xl p-6 sm:p-8 shadow-2xl border border-slate-200 animate-in zoom-in-95 duration-200"
+            className="w-full max-w-md bg-white rounded-2xl p-6 sm:p-8 shadow-2xl border border-slate-200 animate-in zoom-in-95 duration-200"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="w-12 h-12 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center mb-4">
@@ -1832,7 +1832,7 @@ const ActivityPageContent: React.FC<ActivityPageProps> = ({
             role="dialog"
             aria-modal="true"
             aria-labelledby="dispute-modal-title"
-            className="w-full max-w-md bg-white rounded-3xl p-6 sm:p-8 shadow-2xl border border-slate-200 animate-in zoom-in-95 duration-200"
+            className="w-full max-w-md bg-white rounded-2xl p-6 sm:p-8 shadow-2xl border border-slate-200 animate-in zoom-in-95 duration-200"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="w-12 h-12 rounded-full bg-amber-100 text-amber-800 flex items-center justify-center mb-4">
@@ -1961,7 +1961,7 @@ const ActivityPageContent: React.FC<ActivityPageProps> = ({
             role="dialog"
             aria-modal="true"
             aria-labelledby="decline-modal-title"
-            className="w-full max-w-md bg-white rounded-3xl p-6 sm:p-7 shadow-2xl border border-slate-200 animate-in zoom-in-95 duration-200"
+            className="w-full max-w-md bg-white rounded-2xl p-6 sm:p-7 shadow-2xl border border-slate-200 animate-in zoom-in-95 duration-200"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Top Close Button & Icon */}
@@ -2062,7 +2062,7 @@ const ActivityPageContent: React.FC<ActivityPageProps> = ({
             role="dialog"
             aria-modal="true"
             aria-labelledby="action-confirm-title"
-            className="w-full max-w-md bg-white rounded-3xl p-6 sm:p-7 shadow-2xl border border-slate-200 animate-in zoom-in-95 duration-200"
+            className="w-full max-w-md bg-white rounded-2xl p-6 sm:p-7 shadow-2xl border border-slate-200 animate-in zoom-in-95 duration-200"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Top Close Button & Icon */}
@@ -2174,7 +2174,7 @@ const ActivityPageContent: React.FC<ActivityPageProps> = ({
             role="alertdialog"
             aria-modal="true"
             aria-labelledby="error-modal-title"
-            className="w-full max-w-md bg-white rounded-3xl p-6 sm:p-7 shadow-2xl border border-slate-200 animate-in zoom-in-95 duration-200 text-center"
+            className="w-full max-w-md bg-white rounded-2xl p-6 sm:p-7 shadow-2xl border border-slate-200 animate-in zoom-in-95 duration-200 text-center"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="w-12 h-12 rounded-full bg-red-100 text-red-700 flex items-center justify-center mx-auto mb-4">

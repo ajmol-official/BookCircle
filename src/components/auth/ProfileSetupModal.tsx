@@ -98,7 +98,7 @@ export const ProfileSetupModal: React.FC = () => {
             initial="hidden"
             animate="visible"
             exit="exit"
-            className="relative w-full max-w-lg bg-white rounded-3xl p-6 sm:p-8 shadow-2xl border border-slate-200/90 max-h-[90vh] overflow-y-auto z-10"
+            className="relative w-full max-w-lg bg-white rounded-2xl p-6 sm:p-8 shadow-2xl border border-slate-200/90 max-h-[90vh] overflow-y-auto z-10"
             onClick={(e) => e.stopPropagation()}
             role="dialog"
             aria-modal="true"

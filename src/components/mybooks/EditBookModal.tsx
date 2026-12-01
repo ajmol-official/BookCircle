@@ -92,7 +92,7 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({
         role="dialog"
         aria-modal="true"
         aria-labelledby="edit-book-title"
-        className="relative w-full max-w-lg bg-white rounded-3xl p-6 sm:p-8 shadow-2xl border border-slate-200 animate-in zoom-in-95 duration-200"
+        className="relative w-full max-w-lg bg-white rounded-2xl p-6 sm:p-8 shadow-2xl border border-slate-200 animate-in zoom-in-95 duration-200"
         onClick={(e) => e.stopPropagation()}
       >
         <button

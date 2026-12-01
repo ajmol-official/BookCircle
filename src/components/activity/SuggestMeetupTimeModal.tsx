@@ -110,7 +110,7 @@ export const SuggestMeetupTimeModal: React.FC<SuggestMeetupTimeModalProps> = ({
         role="dialog"
         aria-modal="true"
         aria-labelledby="counter-proposal-modal-title"
-        className="w-full max-w-lg bg-white rounded-3xl p-6 sm:p-7 shadow-2xl border border-slate-200 animate-in zoom-in-95 duration-200 max-h-[90vh] overflow-y-auto"
+        className="w-full max-w-lg bg-white rounded-2xl p-6 sm:p-7 shadow-2xl border border-slate-200 animate-in zoom-in-95 duration-200 max-h-[90vh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top Header */}

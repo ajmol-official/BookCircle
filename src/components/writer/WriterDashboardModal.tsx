@@ -159,7 +159,7 @@ export const WriterDashboardModal: React.FC<WriterDashboardModalProps> = ({
         role="dialog"
         aria-modal="true"
         aria-labelledby="writer-dashboard-title"
-        className="relative w-full max-w-3xl bg-white rounded-3xl p-6 sm:p-8 shadow-2xl border border-slate-200/90 my-8 overflow-hidden animate-in zoom-in-95 duration-200"
+        className="relative w-full max-w-3xl bg-white rounded-2xl p-6 sm:p-8 shadow-2xl border border-slate-200/90 my-8 overflow-hidden animate-in zoom-in-95 duration-200"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top Decorative Brand Gradient Bar */}

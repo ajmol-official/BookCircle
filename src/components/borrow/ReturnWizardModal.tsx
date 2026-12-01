@@ -132,7 +132,7 @@ export const ReturnWizardModal: React.FC<ReturnWizardModalProps> = ({
         role="dialog"
         aria-modal="true"
         aria-label="Schedule Return Handover"
-        className="relative w-full max-w-xl bg-white rounded-3xl shadow-2xl border border-slate-200 flex flex-col max-h-[92vh] sm:max-h-[88vh] overflow-hidden animate-in zoom-in-95 duration-200"
+        className="relative w-full max-w-xl bg-white rounded-2xl shadow-2xl border border-slate-200 flex flex-col max-h-[92vh] sm:max-h-[88vh] overflow-hidden animate-in zoom-in-95 duration-200"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Fixed Header */}

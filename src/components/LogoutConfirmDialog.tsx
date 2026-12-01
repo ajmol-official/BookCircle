@@ -41,7 +41,7 @@ export const LogoutConfirmDialog: React.FC<LogoutConfirmDialogProps> = ({
         role="alertdialog"
         aria-modal="true"
         aria-labelledby="logout-dialog-title"
-        className="relative w-full max-w-sm bg-white rounded-3xl p-6 sm:p-8 shadow-2xl border border-slate-200/80 animate-in zoom-in-95 duration-200"
+        className="relative w-full max-w-sm bg-white rounded-2xl p-6 sm:p-8 shadow-2xl border border-slate-200/80 animate-in zoom-in-95 duration-200"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Close */}

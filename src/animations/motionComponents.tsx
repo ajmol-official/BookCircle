@@ -45,7 +45,7 @@ export const AnimatedModal: React.FC<AnimatedModalProps> = ({
             animate="visible"
             exit="exit"
             onClick={(e) => e.stopPropagation()}
-            className={`relative w-full ${maxWidthClass} bg-white rounded-3xl p-6 sm:p-8 shadow-2xl border border-slate-200 my-8 z-10 ${className}`}
+            className={`relative w-full ${maxWidthClass} bg-white rounded-2xl p-6 sm:p-8 shadow-2xl border border-slate-200 my-8 z-10 ${className}`}
           >
             {children}
           </motion.div>

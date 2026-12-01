@@ -11,10 +11,11 @@ interface OwnerSummaryStripProps {
   ownerDistance?: string;
   ownerTrust?: string;
   variant?: 'borrow' | 'gift';
+  onOwnerClick?: () => void;
 }
 
 /**
- * Compact owner attribution footer shown inside the pinned book summary card on Steps 2 and 3.
+ * Compact owner attribution footer shown inside the pinned book summary card.
  */
 export const OwnerSummaryStrip: React.FC<OwnerSummaryStripProps> = ({
   verb,
@@ -23,6 +24,7 @@ export const OwnerSummaryStrip: React.FC<OwnerSummaryStripProps> = ({
   ownerDistance,
   ownerTrust,
   variant = 'borrow',
+  onOwnerClick,
 }) => {
   const sanitizedAvatar = cleanAvatarUrl(ownerAvatar);
   const [failedAvatarUrl, setFailedAvatarUrl] = useState<string | null>(null);
@@ -58,7 +60,22 @@ export const OwnerSummaryStrip: React.FC<OwnerSummaryStripProps> = ({
 
         <p className="text-[11px] sm:text-xs text-slate-600 truncate">
           <span>{verb} </span>
-          <span className="font-semibold text-slate-900">{ownerName}</span>
+          {onOwnerClick ? (
+            <button
+              type="button"
+              onClick={onOwnerClick}
+              title={`View ${ownerName}'s profile & shelf`}
+              className={`font-semibold text-slate-900 underline-offset-2 hover:underline cursor-pointer focus-visible:outline-none focus-visible:ring-1 rounded ${
+                isGift
+                  ? 'hover:text-emerald-700 focus-visible:ring-emerald-600/40'
+                  : 'hover:text-brand focus-visible:ring-brand/40'
+              }`}
+            >
+              {ownerName}
+            </button>
+          ) : (
+            <span className="font-semibold text-slate-900">{ownerName}</span>
+          )}
         </p>
       </div>
 

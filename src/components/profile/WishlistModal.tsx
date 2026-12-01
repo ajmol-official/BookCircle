@@ -82,7 +82,7 @@ export const WishlistModal: React.FC<WishlistModalProps> = ({
             onClick={(e) => e.stopPropagation()}
             role="dialog"
             aria-modal="true"
-            className="relative w-full max-w-2xl bg-white rounded-3xl p-6 sm:p-8 shadow-2xl border border-slate-200/90 max-h-[88vh] flex flex-col z-10 overflow-hidden"
+            className="relative w-full max-w-2xl bg-white rounded-2xl p-6 sm:p-8 shadow-2xl border border-slate-200/90 max-h-[88vh] flex flex-col z-10 overflow-hidden"
           >
             {/* Top Gradient Accent */}
             <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-rose-500 via-amber-400 to-brand" />

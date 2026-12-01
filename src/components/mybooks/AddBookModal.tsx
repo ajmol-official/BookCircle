@@ -1446,7 +1446,7 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
         role="dialog"
         aria-modal="true"
         aria-labelledby="add-book-dialog-title"
-        className={`${MODAL_CARD_BASE_CLASS} ${MODAL_SIZE_CLASS.lg} border-surface-border ${MODAL_PADDING_X.lg} pt-6 pb-6 sm:pt-7 sm:pb-7 overflow-y-auto`}
+        className={`${MODAL_CARD_BASE_CLASS} ${MODAL_SIZE_CLASS.lg} border-surface-border ${MODAL_PADDING_X.lg} py-6 sm:py-10 overflow-y-auto`}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Hidden File Input for Image Upload */}
@@ -1461,7 +1461,7 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
         {/* Close Button */}
         <button
           onClick={handleModalClose}
-          className={`absolute top-4 right-4 sm:top-5 sm:right-5 z-10 ${MODAL_CLOSE_BTN_CLASS}`}
+          className={`absolute top-4 right-4 sm:top-6 sm:right-6 z-10 ${MODAL_CLOSE_BTN_CLASS}`}
           aria-label="Close modal"
         >
           <HugeiconsIcon icon={Cancel01Icon} size={20} />

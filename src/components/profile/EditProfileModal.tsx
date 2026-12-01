@@ -194,7 +194,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
         role="dialog"
         aria-modal="true"
         aria-labelledby="edit-profile-title"
-        className="relative w-full max-w-xl max-h-[90vh] bg-white rounded-3xl p-6 sm:p-8 shadow-2xl border border-slate-200 flex flex-col overflow-hidden animate-in zoom-in-95 duration-200"
+        className="relative w-full max-w-xl max-h-[90vh] bg-white rounded-2xl p-6 sm:p-8 shadow-2xl border border-slate-200 flex flex-col overflow-hidden animate-in zoom-in-95 duration-200"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top Accent Bar */}

@@ -9,11 +9,7 @@ import {
   ArrowLeft01Icon,
   ArrowRight02Icon,
   CheckmarkCircle02Icon,
-  CircleIcon,
-  Location01Icon,
-  StarIcon,
   SentIcon,
-  Clock01Icon,
 } from '@hugeicons/core-free-icons';
 import type { Book } from '../../types';
 import { BaseModal } from '../common/BaseModal';
@@ -21,9 +17,13 @@ import {
   MODAL_FOOTER_PRIMARY_BTN_CLASS,
   MODAL_FOOTER_SECONDARY_BTN_CLASS,
 } from '../common/modalStyles';
-import { OwnerSummaryStrip } from './OwnerSummaryStrip';
 import { CustomTimePopup } from './CustomTimePopup';
-import { formatDistanceLabel } from '../../utils/distanceUtils';
+import {
+  ExchangeSummaryHeader,
+  MeetupConfirmStep,
+  MeetupDateTimeStep,
+  MeetupLocationStep,
+} from './ExchangeFlowSteps';
 
 export interface OwnerOption {
   id: string;
@@ -52,9 +52,12 @@ export interface BorrowWizardModalProps {
   targetOwnerName?: string;
   targetOwnerId?: string;
   onClose: () => void;
+  onSelectOwner?: (ownerName: string) => void;
   onRequestSubmitted?: (details: BorrowHandoverDetails) => void;
   onBorrowRequested?: (details: BorrowHandoverDetails) => void;
 }
+
+const TIME_SLOTS = ['10:00 AM', '11:30 AM', '2:00 PM', '5:30 PM'];
 
 const getDefaultBorrowNote = (ownerName?: string) =>
   `Hi ${ownerName || 'there'}, I'd love to borrow this book. Looking forward to meeting you and exchanging books!`;
@@ -66,103 +69,75 @@ export const BorrowWizardModal: React.FC<BorrowWizardModalProps> = ({
   targetOwnerName,
   targetOwnerId,
   onClose,
+  onSelectOwner,
   onRequestSubmitted,
   onBorrowRequested,
 }) => {
   const activeTargetName = initialOwnerName || targetOwnerName;
   const activeTargetId = targetOwnerId || book?.ownerId || 'owner-target';
-  const [step, setStep] = useState<1 | 2 | 3>(1);
 
-  // Dynamic simulated owners for this book
-  const owners: OwnerOption[] = useMemo(() => {
-    const list: OwnerOption[] = [
-      {
-        id: activeTargetId,
-        name: activeTargetName || book?.ownerName || 'Aisha Patel',
-        avatar: book?.ownerAvatar || '',
-        distance: book?.distance || '0.4 km away',
-        memberSince: '2023',
-        lendsCount: 42,
-        trust: book?.ownerTrust || 'Tier 5 · Verified',
-        note: 'Prefers meeting at local cafes',
-      },
-      {
-        id: 'owner-amira',
-        name: 'Amira Khan',
-        avatar: '',
-        distance: '1.8 km away',
-        memberSince: '2023',
-        lendsCount: 19,
-        trust: '4.7 (Good)',
-        note: 'Available on weekday evenings',
-      },
-      {
-        id: 'owner-diego',
-        name: 'Diego Ramirez',
-        avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&q=80&w=150',
-        distance: '2.9 km away',
-        memberSince: '2024',
-        lendsCount: 31,
-        trust: '4.9 (Top Lender)',
-        note: 'Has clean hardcover edition',
-      },
-    ];
-
-    const unique = list.filter(
-      (item, index, self) =>
-        index === self.findIndex((t) => t.name.toLowerCase() === item.name.toLowerCase())
-    );
-    return unique;
-  }, [activeTargetName, book]);
-
-  const [selectedOwner, setSelectedOwner] = useState(owners[0]);
-  const [borrowNote, setBorrowNote] = useState(() =>
-    getDefaultBorrowNote(owners[0]?.name)
+  const selectedOwner: OwnerOption = useMemo(
+    () => ({
+      id: activeTargetId,
+      name: activeTargetName || book?.ownerName || 'Neighbor',
+      avatar: book?.ownerAvatar || '',
+      distance: book?.distance || 'Nearby',
+      memberSince: '2025',
+      lendsCount: 0,
+      trust: book?.ownerTrust || 'Verified Neighbor',
+    }),
+    [activeTargetId, activeTargetName, book]
   );
-  const [isNoteCustomized, setIsNoteCustomized] = useState(false);
 
-  useEffect(() => {
-    if (owners[0]) {
-      setSelectedOwner(owners[0]);
-      setBorrowNote(getDefaultBorrowNote(owners[0]?.name));
-      setIsNoteCustomized(false);
-    }
-    setStep(1);
-    setIsSuccess(false);
-    setIsCustomTime(false);
-    setIsCustomTimePopupOpen(false);
-    setCustomTimeRaw('16:00');
-  }, [book, activeTargetName, owners, isOpen]);
-
-  // Step 2: Date, Time & Meetup Spot
+  // Flow steps: 1 = Time & Date, 2 = Location, 3 = Confirm (Owner Selection removed)
+  const [step, setStep] = useState<1 | 2 | 3>(1);
   const dates = useMemo(() => getUpcomingHandoverDates(), []);
-  const [selectedDate, setSelectedDate] = useState(() => dates[1]?.val || dates[0]?.val || 'Tomorrow');
+  const spots = DEFAULT_PUBLIC_MEETUP_SPOTS;
 
-  const timeSlots = ['9:00 AM', '10:00 AM', '11:30 AM', '2:00 PM', '5:30 PM'];
-  const [selectedTime, setSelectedTime] = useState('10:00 AM');
+  const [selectedDate, setSelectedDate] = useState('');
+  const [selectedTime, setSelectedTime] = useState('');
   const [isCustomTime, setIsCustomTime] = useState(false);
   const [isCustomTimePopupOpen, setIsCustomTimePopupOpen] = useState(false);
   const [customTimeRaw, setCustomTimeRaw] = useState('16:00');
 
-  const spots = DEFAULT_PUBLIC_MEETUP_SPOTS;
-  const [selectedSpot, setSelectedSpot] = useState(spots[0].name);
+  const [selectedSpot, setSelectedSpot] = useState('');
   const [customSpot, setCustomSpot] = useState('');
+  const [isCustomSpotFocused, setIsCustomSpotFocused] = useState(false);
 
-  // Step 3 Confirmation state
+  const [borrowNote, setBorrowNote] = useState(() =>
+    getDefaultBorrowNote(selectedOwner.name)
+  );
   const [isSuccess, setIsSuccess] = useState(false);
+
+  // Reset all selections when opening for a book/owner (nothing preselected for Date, Time, or Location)
+  useEffect(() => {
+    if (!isOpen) return;
+    setStep(1);
+    setIsSuccess(false);
+    setSelectedDate('');
+    setSelectedTime('');
+    setIsCustomTime(false);
+    setIsCustomTimePopupOpen(false);
+    setCustomTimeRaw('16:00');
+    setSelectedSpot('');
+    setCustomSpot('');
+    setIsCustomSpotFocused(false);
+    setBorrowNote(getDefaultBorrowNote(selectedOwner.name));
+  }, [isOpen, book?.id, selectedOwner.name]);
 
   if (!isOpen || !book) return null;
 
   const customFormattedTime = customTimeRaw ? formatTime24To12(customTimeRaw) : '';
   const effectiveTime = isCustomTime ? customFormattedTime : selectedTime;
-  const isTimeValid = Boolean(effectiveTime);
-  const isLocationValid = Boolean(customSpot.trim() || selectedSpot);
+  const effectiveSpot = customSpot.trim() || selectedSpot;
+
+  const isStep1Valid = Boolean(selectedDate && effectiveTime);
+  const isStep2Valid = Boolean(effectiveSpot);
 
   const handleFinalSubmit = () => {
     setIsSuccess(true);
     setTimeout(() => {
-      const fallbackNote = getDefaultBorrowNote(selectedOwner?.name);
-      const effectiveNote = borrowNote.trim() || fallbackNote;
+      const effectiveNote = borrowNote.trim() || getDefaultBorrowNote(selectedOwner.name);
       const resolvedOwner: OwnerOption = {
         ...selectedOwner,
         id:
@@ -175,7 +150,7 @@ export const BorrowWizardModal: React.FC<BorrowWizardModalProps> = ({
         owner: resolvedOwner,
         date: selectedDate,
         time: effectiveTime,
-        spot: customSpot.trim() || selectedSpot,
+        spot: effectiveSpot,
         note: effectiveNote,
       };
       if (onRequestSubmitted) {
@@ -189,101 +164,29 @@ export const BorrowWizardModal: React.FC<BorrowWizardModalProps> = ({
     }, 2000);
   };
 
+  const eyebrowContent = (
+    <span className="text-[11px] font-bold uppercase tracking-wider text-brand bg-brand/10 px-2.5 py-0.5 rounded-full">
+      Borrow Request
+    </span>
+  );
+
+  const handleOwnerProfileClick = onSelectOwner
+    ? () => {
+        onClose();
+        onSelectOwner(selectedOwner.name);
+      }
+    : undefined;
+
   const headerContent = (
-    <>
-      {/* Step Progress Tracker */}
-      <div className="flex items-center justify-between max-w-sm mx-auto mb-3 px-2 pr-8 sm:pr-2">
-        {/* Step 1 */}
-        <div className="flex items-center gap-1.5 sm:gap-2">
-          <div
-            className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold transition-all ${
-              step >= 1 ? 'bg-brand text-white ring-4 ring-brand/10' : 'bg-slate-100 text-slate-400'
-            }`}
-          >
-            1
-          </div>
-          <span className={`text-[11px] sm:text-xs font-semibold ${step >= 1 ? 'text-slate-900' : 'text-slate-400'}`}>
-            Owner
-          </span>
-        </div>
-
-        <div className={`flex-1 h-[2px] mx-2 ${step >= 2 ? 'bg-brand' : 'bg-slate-200'}`} />
-
-        {/* Step 2 */}
-        <div className="flex items-center gap-1.5 sm:gap-2">
-          <div
-            className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold transition-all ${
-              step >= 2 ? 'bg-brand text-white ring-4 ring-brand/10' : 'bg-slate-100 text-slate-400'
-            }`}
-          >
-            2
-          </div>
-          <span className={`text-[11px] sm:text-xs font-semibold ${step >= 2 ? 'text-slate-900' : 'text-slate-400'}`}>
-            Meetup
-          </span>
-        </div>
-
-        <div className={`flex-1 h-[2px] mx-2 ${step >= 3 ? 'bg-brand' : 'bg-slate-200'}`} />
-
-        {/* Step 3 */}
-        <div className="flex items-center gap-1.5 sm:gap-2">
-          <div
-            className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold transition-all ${
-              step === 3 ? 'bg-brand text-white ring-4 ring-brand/10' : 'bg-slate-100 text-slate-400'
-            }`}
-          >
-            3
-          </div>
-          <span className={`text-[11px] sm:text-xs font-semibold ${step === 3 ? 'text-slate-900' : 'text-slate-400'}`}>
-            Confirm
-          </span>
-        </div>
-      </div>
-
-      {/* Book Mini-Card Summary Header */}
-      <div className="p-3 rounded-2xl bg-cream border border-slate-200/80">
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            <img
-              src={book.coverImage}
-              alt={book.title}
-              className="w-10 h-14 object-cover rounded-lg shadow-sm flex-shrink-0"
-            />
-            <div className="min-w-0">
-              <h4 className="font-serif text-sm sm:text-base font-semibold text-slate-800 truncate">
-                {book.title}
-              </h4>
-              <p className="text-xs text-slate-500 font-medium truncate">by {book.author}</p>
-              <div className="flex items-center gap-1.5 text-xs text-amber-500 mt-0.5">
-                <HugeiconsIcon icon={StarIcon} size={13} className="fill-amber-400 text-amber-500" />
-                <span className="font-bold text-slate-700">{book.rating}</span>
-                <span className="text-slate-500 text-[11px]">({book.reviewsCount} reviews)</span>
-              </div>
-            </div>
-          </div>
-
-          <div className="hidden sm:block text-right flex-shrink-0">
-            <span className="px-2.5 py-1 rounded-md text-[11px] font-semibold bg-emerald-100 text-emerald-800">
-              30-day loan
-            </span>
-            <p className="text-[11px] text-slate-500 mt-1">
-              {formatDistanceLabel(step >= 2 ? selectedOwner.distance : book.distance)}
-            </p>
-          </div>
-        </div>
-
-        {step >= 2 && (
-          <OwnerSummaryStrip
-            verb="Borrowing from"
-            ownerName={selectedOwner.name}
-            ownerAvatar={selectedOwner.avatar}
-            ownerDistance={selectedOwner.distance}
-            ownerTrust={selectedOwner.trust}
-            variant="borrow"
-          />
-        )}
-      </div>
-    </>
+    <ExchangeSummaryHeader
+      book={book}
+      ownerName={selectedOwner.name}
+      ownerAvatar={selectedOwner.avatar}
+      ownerDistance={selectedOwner.distance}
+      ownerTrust={selectedOwner.trust}
+      variant="borrow"
+      onSelectOwner={handleOwnerProfileClick}
+    />
   );
 
   const footerContent = !isSuccess ? (
@@ -300,10 +203,11 @@ export const BorrowWizardModal: React.FC<BorrowWizardModalProps> = ({
 
           <button
             type="button"
+            disabled={!isStep1Valid}
             onClick={() => setStep(2)}
             className={MODAL_FOOTER_PRIMARY_BTN_CLASS}
           >
-            <span>Continue to meetup</span>
+            <span>Continue to Location</span>
             <HugeiconsIcon icon={ArrowRight02Icon} size={16} />
           </button>
         </>
@@ -317,16 +221,16 @@ export const BorrowWizardModal: React.FC<BorrowWizardModalProps> = ({
             className={MODAL_FOOTER_SECONDARY_BTN_CLASS}
           >
             <HugeiconsIcon icon={ArrowLeft01Icon} size={16} />
-            <span>Back to owner</span>
+            <span>Back</span>
           </button>
 
           <button
             type="button"
-            disabled={!isTimeValid || !isLocationValid}
+            disabled={!isStep2Valid}
             onClick={() => setStep(3)}
             className={MODAL_FOOTER_PRIMARY_BTN_CLASS}
           >
-            <span>Review Request</span>
+            <span>Continue to Review</span>
             <HugeiconsIcon icon={ArrowRight02Icon} size={16} />
           </button>
         </>
@@ -349,7 +253,7 @@ export const BorrowWizardModal: React.FC<BorrowWizardModalProps> = ({
             className={MODAL_FOOTER_PRIMARY_BTN_CLASS}
           >
             <HugeiconsIcon icon={SentIcon} size={16} />
-            <span>Confirm & Send Request</span>
+            <span>Confirm &amp; Send Request</span>
           </button>
         </>
       )}
@@ -364,329 +268,105 @@ export const BorrowWizardModal: React.FC<BorrowWizardModalProps> = ({
       ariaLabel="Request to Borrow Book"
       closeOnEscape={!isCustomTimePopupOpen}
       closeOnBackdropClick={false}
+      headerEyebrow={eyebrowContent}
       header={headerContent}
       footer={footerContent}
     >
-          {/* STEP 1: CHOOSE OWNER */}
-          {step === 1 && (
-            <div className="space-y-4 animate-in fade-in">
-              <div>
-                <h3 className="font-serif text-lg sm:text-xl font-semibold text-slate-800">
-                  Select a neighbor to borrow from
-                </h3>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  Choose a verified reader with this book available for loan in your area.
-                </p>
-              </div>
+      {step === 1 && (
+        <MeetupDateTimeStep
+          variant="borrow"
+          ownerName={selectedOwner.name}
+          dates={dates}
+          selectedDate={selectedDate}
+          onSelectDate={setSelectedDate}
+          timeSlots={TIME_SLOTS}
+          selectedTime={selectedTime}
+          isCustomTime={isCustomTime}
+          customFormattedTime={customFormattedTime}
+          onSelectPresetTime={(t) => {
+            setSelectedTime(t);
+            setIsCustomTime(false);
+          }}
+          onOpenCustomTime={() => setIsCustomTimePopupOpen(true)}
+        />
+      )}
 
-              <div className="space-y-2.5">
-                {owners.map((owner) => {
-                  const isSelected = selectedOwner.id === owner.id;
-                  return (
-                    <div
-                      key={owner.id}
-                      onClick={() => {
-                        setSelectedOwner(owner);
-                        if (!isNoteCustomized) {
-                          setBorrowNote(getDefaultBorrowNote(owner.name));
-                        }
-                      }}
-                      className={`p-3 sm:p-3.5 rounded-2xl border transition-all cursor-pointer flex items-center justify-between gap-3 ${isSelected
-                        ? 'border-brand bg-brand/5 ring-1 ring-brand'
-                        : 'border-slate-200 bg-white hover:bg-slate-50'
-                        }`}
-                    >
-                      <div className="flex items-center gap-3 min-w-0">
-                        <img
-                          src={owner.avatar}
-                          alt={owner.name}
-                          className="w-10 h-10 rounded-full object-cover ring-2 ring-slate-100 flex-shrink-0"
-                        />
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <h4 className="font-serif text-sm font-semibold text-slate-800 truncate">{owner.name}</h4>
-                            <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-emerald-50 text-emerald-700">
-                              {owner.trust}
-                            </span>
-                          </div>
-                          <p className="text-[11px] text-slate-500 mt-0.5 truncate">
-                            {owner.distance} · {owner.lendsCount} completed lends
-                          </p>
-                          {owner.note && (
-                            <p className="text-[11px] text-brand/80 italic mt-0.5 truncate">“{owner.note}”</p>
-                          )}
-                        </div>
-                      </div>
+      {step === 2 && (
+        <MeetupLocationStep
+          variant="borrow"
+          ownerName={selectedOwner.name}
+          spots={spots}
+          selectedSpot={selectedSpot}
+          customSpot={customSpot}
+          isCustomFocused={isCustomSpotFocused}
+          onSelectSpot={(spotName) => {
+            setSelectedSpot(spotName);
+            setCustomSpot('');
+          }}
+          onChangeCustomSpot={(val) => {
+            setCustomSpot(val);
+            if (val.trim()) setSelectedSpot('');
+          }}
+          onCustomFocusChange={(focused) => {
+            setIsCustomSpotFocused(focused);
+            if (focused) setSelectedSpot('');
+          }}
+        />
+      )}
 
-                      <div className="text-brand flex-shrink-0">
-                        {isSelected ? (
-                          <HugeiconsIcon icon={CheckmarkCircle02Icon} size={20} className="text-brand" />
-                        ) : (
-                          <HugeiconsIcon icon={CircleIcon} size={20} className="text-slate-300" />
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
+      {step === 3 && (
+        <>
+          {isSuccess ? (
+            <div className="py-10 text-center animate-in fade-in">
+              <div className="w-14 h-14 rounded-full bg-emerald-100 text-emerald-700 mx-auto flex items-center justify-center mb-3">
+                <HugeiconsIcon icon={CheckmarkCircle02Icon} size={30} />
               </div>
+              <h3 className="font-serif text-xl sm:text-2xl font-semibold text-slate-800">
+                Request Sent Successfully!
+              </h3>
+              <p className="text-xs sm:text-sm text-slate-500 mt-2 max-w-md mx-auto">
+                {selectedOwner.name} has been notified for{' '}
+                <span className="font-semibold text-slate-800">“{book.title}”</span> at{' '}
+                <span className="font-semibold text-slate-800">{effectiveSpot}</span> on{' '}
+                <span className="font-semibold text-slate-800">
+                  {selectedDate} at {effectiveTime}
+                </span>
+                .
+              </p>
             </div>
+          ) : (
+            <MeetupConfirmStep
+              variant="borrow"
+              ownerName={selectedOwner.name}
+              ownerAvatar={selectedOwner.avatar}
+              selectedDate={selectedDate}
+              effectiveTime={effectiveTime}
+              effectiveSpot={effectiveSpot}
+              note={borrowNote}
+              defaultNote={getDefaultBorrowNote(selectedOwner.name)}
+              noteLabel={`Note to ${selectedOwner.name}`}
+              notePlaceholder={`Write a friendly note to ${selectedOwner.name}...`}
+              noteInputId="borrow-note-textarea"
+              onNoteChange={setBorrowNote}
+            />
           )}
+        </>
+      )}
 
-          {/* STEP 2: SET MEETUP */}
-          {step === 2 && (
-            <div className="space-y-5 animate-in fade-in">
-              <div>
-                <h3 className="font-serif text-lg sm:text-xl font-semibold text-slate-800">
-                  Set the meetup
-                </h3>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  Coordinate a safe, convenient public place with {selectedOwner.name}.
-                </p>
-              </div>
-
-              {/* Date selection cards */}
-              <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-2">
-                  Select Date
-                </label>
-                <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
-                  {dates.map((d) => {
-                    const val = `${d.day} ${d.date}`;
-                    const isSelected = selectedDate === val;
-                    return (
-                      <button
-                        key={val}
-                        type="button"
-                        onClick={() => setSelectedDate(val)}
-                        className={`p-2 rounded-xl border text-center transition ${isSelected
-                          ? 'border-brand bg-brand text-white shadow-sm'
-                          : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-700'
-                          }`}
-                      >
-                        <p className={`text-[10px] sm:text-[11px] font-medium ${isSelected ? 'text-white/80' : 'text-slate-400'}`}>
-                          {d.day}
-                        </p>
-                        <p className="text-xs sm:text-sm font-bold mt-0.5">{d.date}</p>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Time selection chips + Custom Time popup */}
-              <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-2">
-                  Select Time
-                </label>
-
-                <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
-                  {timeSlots.map((t) => {
-                    const isSelected = !isCustomTime && selectedTime === t;
-                    return (
-                      <button
-                        key={t}
-                        type="button"
-                        onClick={() => {
-                          setSelectedTime(t);
-                          setIsCustomTime(false);
-                        }}
-                        className={`min-h-[36px] px-2 py-1.5 rounded-xl border text-xs font-semibold transition flex items-center justify-center whitespace-nowrap ${
-                          isSelected
-                            ? 'border-brand bg-brand text-white shadow-sm'
-                            : isCustomTime
-                            ? 'border-slate-200 bg-white hover:bg-slate-50 text-slate-500'
-                            : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-700'
-                        }`}
-                      >
-                        {t}
-                      </button>
-                    );
-                  })}
-
-                  <button
-                    type="button"
-                    onClick={() => setIsCustomTimePopupOpen(true)}
-                    aria-label={isCustomTime && customFormattedTime ? `Custom time ${customFormattedTime}, click to change` : 'Custom Time'}
-                    className={`min-h-[36px] px-2 py-1.5 rounded-xl border text-xs font-semibold transition flex items-center justify-center gap-1 whitespace-nowrap ${
-                      isCustomTime
-                        ? 'border-brand bg-brand text-white shadow-sm'
-                        : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-700'
-                    }`}
-                  >
-                    <HugeiconsIcon icon={Clock01Icon} size={12} />
-                    <span>{isCustomTime && customFormattedTime ? customFormattedTime : 'Custom'}</span>
-                  </button>
-                </div>
-
-                {isCustomTimePopupOpen && (
-                  <CustomTimePopup
-                    initialTime={customTimeRaw}
-                    inputId="borrow-custom-time"
-                    variant="borrow"
-                    onApply={(rawTime) => {
-                      setCustomTimeRaw(rawTime);
-                      setIsCustomTime(true);
-                      setIsCustomTimePopupOpen(false);
-                    }}
-                    onClose={() => setIsCustomTimePopupOpen(false)}
-                  />
-                )}
-              </div>
-
-              {/* Predefined Public Meetup Spots (2 practical spots) */}
-              <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-2">
-                  Public Meetup Location
-                </label>
-                <div className="space-y-2">
-                  {spots.map((spot) => {
-                    const isSelected = selectedSpot === spot.name && !customSpot.trim();
-                    return (
-                      <div
-                        key={spot.id}
-                        onClick={() => {
-                          setSelectedSpot(spot.name);
-                          setCustomSpot('');
-                        }}
-                        className={`p-3 rounded-xl border transition cursor-pointer flex items-center justify-between gap-3 ${isSelected
-                          ? 'border-brand bg-brand/5 ring-1 ring-brand'
-                          : 'border-slate-200 bg-white hover:bg-slate-50'
-                          }`}
-                      >
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <div className="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center flex-shrink-0">
-                            <HugeiconsIcon icon={Location01Icon} size={15} />
-                          </div>
-                          <div className="min-w-0">
-                            <p className="text-xs sm:text-sm font-semibold text-slate-800 truncate">{spot.name}</p>
-                            <p className="text-[11px] text-slate-400 mt-0.5 truncate">{spot.distanceText}</p>
-                          </div>
-                        </div>
-
-                        <div className="text-brand flex-shrink-0">
-                          {isSelected ? (
-                            <HugeiconsIcon icon={CheckmarkCircle02Icon} size={18} className="text-brand" />
-                          ) : (
-                            <HugeiconsIcon icon={CircleIcon} size={18} className="text-slate-300" />
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-
-                {/* Custom Location input */}
-                <div className="mt-2.5">
-                  <input
-                    type="text"
-                    value={customSpot}
-                    onChange={(e) => setCustomSpot(e.target.value)}
-                    placeholder="Or type a custom meetup location..."
-                    className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand shadow-sm"
-                  />
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* STEP 3: REVIEW & CONFIRM */}
-          {step === 3 && (
-            <div className="space-y-5 animate-in fade-in">
-              {isSuccess ? (
-                <div className="py-10 text-center animate-in fade-in">
-                  <div className="w-14 h-14 rounded-full bg-emerald-100 text-emerald-700 mx-auto flex items-center justify-center mb-3">
-                    <HugeiconsIcon icon={CheckmarkCircle02Icon} size={30} />
-                  </div>
-                  <h3 className="font-serif text-xl sm:text-2xl font-semibold text-slate-800">
-                    Request Sent Successfully!
-                  </h3>
-                  <p className="text-xs sm:text-sm text-slate-500 mt-2 max-w-md mx-auto">
-                    {selectedOwner.name} has been notified for <span className="font-semibold text-slate-800">“{book.title}”</span> at{' '}
-                    <span className="font-semibold text-slate-800">{customSpot.trim() || selectedSpot}</span> on{' '}
-                    <span className="font-semibold text-slate-800">
-                      {selectedDate} at {effectiveTime}
-                    </span>.
-                  </p>
-                </div>
-              ) : (
-                <>
-                  <div>
-                    <h3 className="font-serif text-lg sm:text-xl font-semibold text-slate-800">
-                      Review & Confirm Request
-                    </h3>
-                    <p className="text-xs text-slate-500 mt-0.5">
-                      Double check your meetup details before sending to {selectedOwner.name}.
-                    </p>
-                  </div>
-
-                  <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3 text-xs sm:text-sm">
-                    {/* Lender */}
-                    <div className="flex items-center justify-between pb-2.5 border-b border-slate-200/80">
-                      <span className="text-slate-400 font-semibold uppercase tracking-wider text-[10px] sm:text-[11px]">
-                        Lender
-                      </span>
-                      <div className="flex items-center gap-2 font-semibold text-slate-800">
-                        <img src={selectedOwner.avatar} alt={selectedOwner.name} className="w-5 h-5 rounded-full object-cover" />
-                        <span>{selectedOwner.name}</span>
-                      </div>
-                    </div>
-
-                    {/* Date & Time */}
-                    <div className="flex items-center justify-between pb-2.5 border-b border-slate-200/80">
-                      <span className="text-slate-400 font-semibold uppercase tracking-wider text-[10px] sm:text-[11px]">
-                        Proposed Time
-                      </span>
-                      <span className="font-semibold text-slate-800">
-                        {selectedDate} @ {effectiveTime}
-                      </span>
-                    </div>
-
-                    {/* Location */}
-                    <div className="flex items-center justify-between pb-2.5 border-b border-slate-200/80">
-                      <span className="text-slate-400 font-semibold uppercase tracking-wider text-[10px] sm:text-[11px]">
-                        Meetup Location
-                      </span>
-                      <span className="font-semibold text-slate-800 text-right max-w-xs truncate">
-                        {customSpot.trim() || selectedSpot}
-                      </span>
-                    </div>
-
-                    {/* Terms */}
-                    <div className="flex items-center justify-between pb-2.5 border-b border-slate-200/80">
-                      <span className="text-slate-400 font-semibold uppercase tracking-wider text-[10px] sm:text-[11px]">
-                        Borrow Terms
-                      </span>
-                      <span className="font-semibold text-emerald-700 text-xs">30-day loan period · Free exchange</span>
-                    </div>
-
-                    {/* Note to Owner (Editable) */}
-                    <div>
-                      <div className="flex items-center justify-between mb-1.5">
-                        <label
-                          htmlFor="borrow-note-textarea"
-                          className="text-slate-500 font-semibold uppercase tracking-wider text-[10px] sm:text-[11px]"
-                        >
-                          Note to {selectedOwner.name}
-                        </label>
-                        <span className="text-[11px] text-slate-400 font-medium">Editable</span>
-                      </div>
-                      <textarea
-                        id="borrow-note-textarea"
-                        rows={3}
-                        value={borrowNote}
-                        onChange={(e) => {
-                          setBorrowNote(e.target.value);
-                          setIsNoteCustomized(true);
-                        }}
-                        placeholder={`Write a friendly note to ${selectedOwner.name}...`}
-                        className="w-full text-xs sm:text-sm p-3 rounded-xl border border-slate-200 bg-white focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand placeholder:text-slate-400 resize-none transition shadow-2xs leading-relaxed"
-                      />
-                    </div>
-                  </div>
-                </>
-              )}
-            </div>
-          )}
+      {isCustomTimePopupOpen && (
+        <CustomTimePopup
+          initialTime={customTimeRaw}
+          inputId="borrow-custom-time"
+          variant="borrow"
+          onApply={(rawTime) => {
+            setCustomTimeRaw(rawTime);
+            setIsCustomTime(true);
+            setSelectedTime('');
+            setIsCustomTimePopupOpen(false);
+          }}
+          onClose={() => setIsCustomTimePopupOpen(false)}
+        />
+      )}
     </BaseModal>
   );
 };

@@ -90,7 +90,7 @@ export const ReviewModal: React.FC<ReviewModalProps> = ({
         role="dialog"
         aria-modal="true"
         aria-label={`Review ${bookTitle}`}
-        className="relative w-full max-w-lg bg-white rounded-3xl p-6 sm:p-8 shadow-2xl border border-slate-200 animate-in zoom-in-95 duration-200"
+        className="relative w-full max-w-lg bg-white rounded-2xl p-6 sm:p-8 shadow-2xl border border-slate-200 animate-in zoom-in-95 duration-200"
         onClick={(e) => e.stopPropagation()}
       >
         <button
