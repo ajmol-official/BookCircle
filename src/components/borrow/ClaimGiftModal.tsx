@@ -20,6 +20,9 @@ import {
 } from '@hugeicons/core-free-icons';
 import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
 import type { Book } from '../../types';
+import { OwnerSummaryStrip } from './OwnerSummaryStrip';
+import { CustomTimePopup } from './CustomTimePopup';
+import { formatDistanceLabel } from '../../utils/distanceUtils';
 
 export interface OwnerOption {
   id: string;
@@ -101,6 +104,7 @@ export const ClaimGiftModal: React.FC<ClaimGiftModalProps> = ({
     setStep(1);
     setIsSuccess(false);
     setIsCustomTime(false);
+    setIsCustomTimePopupOpen(false);
     setCustomTimeRaw('16:00');
   }, [book, activeTargetName, owners, isOpen]);
 
@@ -111,6 +115,7 @@ export const ClaimGiftModal: React.FC<ClaimGiftModalProps> = ({
   const timeSlots = ['9:00 AM', '10:00 AM', '11:30 AM', '2:00 PM', '5:30 PM'];
   const [selectedTime, setSelectedTime] = useState('10:00 AM');
   const [isCustomTime, setIsCustomTime] = useState(false);
+  const [isCustomTimePopupOpen, setIsCustomTimePopupOpen] = useState(false);
   const [customTimeRaw, setCustomTimeRaw] = useState('16:00');
 
   const spots = DEFAULT_PUBLIC_MEETUP_SPOTS;
@@ -161,7 +166,7 @@ export const ClaimGiftModal: React.FC<ClaimGiftModalProps> = ({
         onClick={(e) => e.stopPropagation()}
       >
         {/* Fixed Header */}
-        <div className="flex-shrink-0 px-5 sm:px-6 pt-5 pb-3.5 border-b border-slate-100 bg-white relative">
+        <div className="flex-shrink-0 px-5 sm:px-6 pt-5 pb-3 bg-white relative">
           {/* Close Button */}
           <button
             onClick={onClose}
@@ -176,11 +181,10 @@ export const ClaimGiftModal: React.FC<ClaimGiftModalProps> = ({
             {/* Step 1 */}
             <div className="flex items-center gap-1.5 sm:gap-2">
               <div
-                className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold transition-all ${
-                  step >= 1
-                    ? 'bg-emerald-600 text-white ring-4 ring-emerald-100'
-                    : 'bg-slate-100 text-slate-400'
-                }`}
+                className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold transition-all ${step >= 1
+                  ? 'bg-emerald-600 text-white ring-4 ring-emerald-100'
+                  : 'bg-slate-100 text-slate-400'
+                  }`}
               >
                 1
               </div>
@@ -190,19 +194,17 @@ export const ClaimGiftModal: React.FC<ClaimGiftModalProps> = ({
             </div>
 
             <div
-              className={`flex-1 h-[2px] mx-2 transition-colors ${
-                step >= 2 ? 'bg-emerald-600' : 'bg-slate-200'
-              }`}
+              className={`flex-1 h-[2px] mx-2 transition-colors ${step >= 2 ? 'bg-emerald-600' : 'bg-slate-200'
+                }`}
             />
 
             {/* Step 2 */}
             <div className="flex items-center gap-1.5 sm:gap-2">
               <div
-                className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold transition-all ${
-                  step >= 2
-                    ? 'bg-emerald-600 text-white ring-4 ring-emerald-100'
-                    : 'bg-slate-100 text-slate-400'
-                }`}
+                className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold transition-all ${step >= 2
+                  ? 'bg-emerald-600 text-white ring-4 ring-emerald-100'
+                  : 'bg-slate-100 text-slate-400'
+                  }`}
               >
                 2
               </div>
@@ -212,19 +214,17 @@ export const ClaimGiftModal: React.FC<ClaimGiftModalProps> = ({
             </div>
 
             <div
-              className={`flex-1 h-[2px] mx-2 transition-colors ${
-                step >= 3 ? 'bg-emerald-600' : 'bg-slate-200'
-              }`}
+              className={`flex-1 h-[2px] mx-2 transition-colors ${step >= 3 ? 'bg-emerald-600' : 'bg-slate-200'
+                }`}
             />
 
             {/* Step 3 */}
             <div className="flex items-center gap-1.5 sm:gap-2">
               <div
-                className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold transition-all ${
-                  step === 3
-                    ? 'bg-emerald-600 text-white ring-4 ring-emerald-100'
-                    : 'bg-slate-100 text-slate-400'
-                }`}
+                className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold transition-all ${step === 3
+                  ? 'bg-emerald-600 text-white ring-4 ring-emerald-100'
+                  : 'bg-slate-100 text-slate-400'
+                  }`}
               >
                 3
               </div>
@@ -235,44 +235,59 @@ export const ClaimGiftModal: React.FC<ClaimGiftModalProps> = ({
           </div>
 
           {/* Free Gift Book Summary Banner */}
-          <div className="p-3 rounded-2xl bg-gradient-to-r from-emerald-50 via-teal-50/50 to-emerald-50 border border-emerald-200/80 flex items-center justify-between gap-3">
-            <div className="flex items-center gap-3 min-w-0">
-              <img
-                src={book.coverImage}
-                alt={book.title}
-                className="w-10 h-14 object-cover rounded-lg shadow-sm flex-shrink-0"
-              />
-              <div className="min-w-0">
-                <div className="flex items-center gap-1.5 mb-0.5">
-                  <span className="px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[9px] sm:text-[10px] font-bold tracking-wide uppercase flex items-center gap-1 shadow-2xs">
-                    <HugeiconsIcon icon={GiftIcon} size={11} />
-                    <span>Free Community Gift</span>
-                  </span>
+          <div className="p-3 rounded-2xl bg-gradient-to-r from-emerald-50 via-teal-50/50 to-emerald-50 border border-emerald-200/80">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <img
+                  src={book.coverImage}
+                  alt={book.title}
+                  className="w-10 h-14 object-cover rounded-lg shadow-sm flex-shrink-0"
+                />
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5 mb-0.5">
+                    <span className="px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[9px] sm:text-[10px] font-bold tracking-wide uppercase flex items-center gap-1 shadow-2xs">
+                      <HugeiconsIcon icon={GiftIcon} size={11} />
+                      <span>Free Community Gift</span>
+                    </span>
+                  </div>
+                  <h4 className="font-serif text-sm sm:text-base font-semibold text-slate-900 truncate">
+                    {book.title}
+                  </h4>
+                  <p className="text-xs text-slate-500 font-medium truncate">by {book.author}</p>
+                  <div className="flex items-center gap-1.5 text-xs text-amber-500 mt-0.5">
+                    <HugeiconsIcon icon={StarIcon} size={13} className="fill-amber-400 text-amber-500" />
+                    <span className="font-bold text-slate-700">{book.rating}</span>
+                    <span className="text-slate-400 text-[11px]">({book.reviewsCount} reviews)</span>
+                  </div>
                 </div>
-                <h4 className="font-serif text-sm sm:text-base font-semibold text-slate-900 truncate">
-                  {book.title}
-                </h4>
-                <p className="text-xs text-slate-500 font-medium truncate">by {book.author}</p>
-                <div className="flex items-center gap-1.5 text-xs text-amber-500 mt-0.5">
-                  <HugeiconsIcon icon={StarIcon} size={13} className="fill-amber-400 text-amber-500" />
-                  <span className="font-bold text-slate-700">{book.rating}</span>
-                  <span className="text-slate-400 text-[11px]">({book.reviewsCount} reviews)</span>
-                </div>
+              </div>
+
+              <div className="hidden sm:block text-right flex-shrink-0">
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-bold bg-emerald-100 text-emerald-900 border border-emerald-300">
+                  <HugeiconsIcon icon={SparklesIcon} size={12} className="text-emerald-700" />
+                  <span>Keep forever</span>
+                </span>
+                <p className="text-[11px] text-slate-500 mt-1">
+                  {formatDistanceLabel(step >= 2 ? selectedOwner.distance : book.distance)}
+                </p>
               </div>
             </div>
 
-            <div className="hidden sm:block text-right flex-shrink-0">
-              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-bold bg-emerald-100 text-emerald-900 border border-emerald-300">
-                <HugeiconsIcon icon={SparklesIcon} size={12} className="text-emerald-700" />
-                <span>Keep forever</span>
-              </span>
-              <p className="text-[11px] text-slate-500 mt-1">{book.distance} away</p>
-            </div>
+            {step >= 2 && (
+              <OwnerSummaryStrip
+                verb="Claiming from"
+                ownerName={selectedOwner.name}
+                ownerAvatar={selectedOwner.avatar}
+                ownerDistance={selectedOwner.distance}
+                ownerTrust={selectedOwner.trust}
+                variant="gift"
+              />
+            )}
           </div>
         </div>
 
         {/* Scrollable Modal Body */}
-        <div className="flex-1 overflow-y-auto px-5 sm:px-6 py-4 space-y-5 overscroll-contain">
+        <div className="flex-1 overflow-y-auto px-5 sm:px-6 pt-3 pb-4 space-y-5 overscroll-contain">
           {/* STEP 1: GIFT DETAILS */}
           {step === 1 && (
             <div className="space-y-4 animate-in fade-in">
@@ -354,11 +369,10 @@ export const ClaimGiftModal: React.FC<ClaimGiftModalProps> = ({
                         key={val}
                         type="button"
                         onClick={() => setSelectedDate(val)}
-                        className={`p-2 rounded-xl border text-center transition ${
-                          isSelected
-                            ? 'border-emerald-600 bg-emerald-600 text-white shadow-sm'
-                            : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-700'
-                        }`}
+                        className={`p-2 rounded-xl border text-center transition ${isSelected
+                          ? 'border-emerald-600 bg-emerald-600 text-white shadow-sm'
+                          : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-700'
+                          }`}
                       >
                         <p className={`text-[10px] sm:text-[11px] font-medium ${isSelected ? 'text-white/80' : 'text-slate-400'}`}>
                           {d.day}
@@ -370,20 +384,13 @@ export const ClaimGiftModal: React.FC<ClaimGiftModalProps> = ({
                 </div>
               </div>
 
-              {/* Time selection chips + Custom Time input */}
+              {/* Time selection chips + Custom Time popup */}
               <div>
-                <div className="flex items-center justify-between mb-2">
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600">
-                    Pickup Time
-                  </label>
-                  {isCustomTime && effectiveTime && (
-                    <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md">
-                      Selected: {effectiveTime}
-                    </span>
-                  )}
-                </div>
+                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-2">
+                  Pickup Time
+                </label>
 
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
                   {timeSlots.map((t) => {
                     const isSelected = !isCustomTime && selectedTime === t;
                     return (
@@ -394,10 +401,12 @@ export const ClaimGiftModal: React.FC<ClaimGiftModalProps> = ({
                           setSelectedTime(t);
                           setIsCustomTime(false);
                         }}
-                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+                        className={`min-h-[36px] px-2 py-1.5 rounded-xl border text-xs font-semibold transition flex items-center justify-center whitespace-nowrap ${
                           isSelected
-                            ? 'bg-emerald-600 text-white shadow-sm'
-                            : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
+                            ? 'border-emerald-600 bg-emerald-600 text-white shadow-sm'
+                            : isCustomTime
+                            ? 'border-slate-200 bg-white hover:bg-slate-50 text-slate-500'
+                            : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-700'
                         }`}
                       >
                         {t}
@@ -407,47 +416,31 @@ export const ClaimGiftModal: React.FC<ClaimGiftModalProps> = ({
 
                   <button
                     type="button"
-                    onClick={() => setIsCustomTime(true)}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 ${
+                    onClick={() => setIsCustomTimePopupOpen(true)}
+                    aria-label={isCustomTime && customFormattedTime ? `Custom time ${customFormattedTime}, click to change` : 'Custom Time'}
+                    className={`min-h-[36px] px-2 py-1.5 rounded-xl border text-xs font-semibold transition flex items-center justify-center gap-1 whitespace-nowrap ${
                       isCustomTime
-                        ? 'bg-emerald-600 text-white shadow-sm ring-2 ring-emerald-600/20'
-                        : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
+                        ? 'border-emerald-600 bg-emerald-600 text-white shadow-sm'
+                        : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-700'
                     }`}
                   >
-                    <HugeiconsIcon icon={Clock01Icon} size={13} />
-                    <span>Custom Time</span>
+                    <HugeiconsIcon icon={Clock01Icon} size={12} />
+                    <span>{isCustomTime && customFormattedTime ? customFormattedTime : 'Custom'}</span>
                   </button>
                 </div>
 
-                {isCustomTime && (
-                  <div className="mt-2.5 p-3 rounded-xl bg-slate-50 border border-slate-200/90 animate-in fade-in duration-150">
-                    <div className="flex items-center gap-3">
-                      <label htmlFor="claim-custom-time" className="text-xs font-medium text-slate-600 flex-shrink-0 flex items-center gap-1.5">
-                        <HugeiconsIcon icon={Clock01Icon} size={14} className="text-emerald-700" />
-                        <span>Enter meeting time:</span>
-                      </label>
-                      <div className="relative flex-1 max-w-[150px]">
-                        <input
-                          id="claim-custom-time"
-                          type="time"
-                          value={customTimeRaw}
-                          onChange={(e) => setCustomTimeRaw(e.target.value)}
-                          className="w-full px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs sm:text-sm font-semibold text-slate-800 focus:outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 shadow-sm"
-                          required
-                        />
-                      </div>
-                      {customFormattedTime && (
-                        <span className="text-xs font-bold text-emerald-800 bg-emerald-100/90 border border-emerald-300 px-2.5 py-1 rounded-lg">
-                          {customFormattedTime}
-                        </span>
-                      )}
-                    </div>
-                    {!customTimeRaw && (
-                      <p className="text-[11px] text-amber-600 mt-1.5 font-medium">
-                        Please specify a valid meeting time.
-                      </p>
-                    )}
-                  </div>
+                {isCustomTimePopupOpen && (
+                  <CustomTimePopup
+                    initialTime={customTimeRaw}
+                    inputId="claim-custom-time"
+                    variant="gift"
+                    onApply={(rawTime) => {
+                      setCustomTimeRaw(rawTime);
+                      setIsCustomTime(true);
+                      setIsCustomTimePopupOpen(false);
+                    }}
+                    onClose={() => setIsCustomTimePopupOpen(false)}
+                  />
                 )}
               </div>
 
@@ -466,11 +459,10 @@ export const ClaimGiftModal: React.FC<ClaimGiftModalProps> = ({
                           setSelectedSpot(spot.name);
                           setCustomSpot('');
                         }}
-                        className={`p-3 rounded-xl border transition cursor-pointer flex items-center justify-between gap-3 ${
-                          isSelected
-                            ? 'border-emerald-600 bg-emerald-50/70 ring-1 ring-emerald-600'
-                            : 'border-slate-200 bg-white hover:bg-slate-50'
-                        }`}
+                        className={`p-3 rounded-xl border transition cursor-pointer flex items-center justify-between gap-3 ${isSelected
+                          ? 'border-emerald-600 bg-emerald-50/70 ring-1 ring-emerald-600'
+                          : 'border-slate-200 bg-white hover:bg-slate-50'
+                          }`}
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
                           <div className="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-800 flex items-center justify-center flex-shrink-0">
