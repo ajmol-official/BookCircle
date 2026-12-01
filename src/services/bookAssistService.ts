@@ -28,7 +28,27 @@ export interface BookAssistSuggestion {
   note: string;
 }
 
+const MAX_CACHE_ENTRIES = 50;
+const bookAssistSessionCache = new Map<string, BookAssistSuggestion>();
+
+const buildCacheKey = (payload: BookAssistPayload): string => {
+  const norm = (v?: string) => (v || '').normalize('NFC').trim().toLowerCase();
+  return JSON.stringify([
+    payload.classification || 'general',
+    payload.generalType || 'original',
+    payload.educationLevel || '',
+    norm(payload.title),
+    norm(payload.author),
+  ]);
+};
+
 export async function requestBookAssist(payload: BookAssistPayload): Promise<BookAssistSuggestion> {
+  const cacheKey = buildCacheKey(payload);
+  const cached = bookAssistSessionCache.get(cacheKey);
+  if (cached) {
+    return cached;
+  }
+
   const { data } = await supabase.auth.getSession();
   const accessToken = data?.session?.access_token;
 
@@ -63,6 +83,12 @@ export async function requestBookAssist(payload: BookAssistPayload): Promise<Boo
   if (!body || !('correctedTitle' in body)) {
     throw new Error('Unexpected response from book assistant.');
   }
+
+  if (bookAssistSessionCache.size >= MAX_CACHE_ENTRIES) {
+    const oldestKey = bookAssistSessionCache.keys().next().value;
+    if (oldestKey) bookAssistSessionCache.delete(oldestKey);
+  }
+  bookAssistSessionCache.set(cacheKey, body);
 
   return body;
 }

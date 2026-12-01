@@ -183,13 +183,19 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
   // Catalog Matching & Autocomplete State
   const [isTitleFocused, setIsTitleFocused] = useState(false);
   const [communityMatches, setCommunityMatches] = useState<CatalogMatchItem[]>([]);
+  const [activeCatalogIndex, setActiveCatalogIndex] = useState(-1);
   const titleInputRef = useRef<HTMLInputElement>(null);
   const autocompleteRef = useRef<HTMLDivElement>(null);
+  const catalogListRef = useRef<HTMLDivElement>(null);
+  const smartFillBtnRef = useRef<HTMLButtonElement>(null);
 
   // Bilingual Author Selection & Autocomplete State
   const [selectedAuthorId, setSelectedAuthorId] = useState<string | null>(null);
   const [isAuthorFocused, setIsAuthorFocused] = useState(false);
+  const [activeAuthorIndex, setActiveAuthorIndex] = useState(-1);
+  const authorInputRef = useRef<HTMLInputElement>(null);
   const authorAutocompleteRef = useRef<HTMLDivElement>(null);
+  const authorListRef = useRef<HTMLDivElement>(null);
 
   // Drag and drop state
   const [isDragging, setIsDragging] = useState(false);
@@ -211,17 +217,39 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
 
   useBodyScrollLock(isOpen);
 
-  // Escape key handler
+  // Layered Escape key handler (closes active dropdown/popover before closing modal)
   useEffect(() => {
     if (!isOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        handleModalClose();
+      if (e.key !== 'Escape') return;
+
+      if (aiSuggestion || aiNotice) {
+        e.preventDefault();
+        setAiSuggestion(null);
+        setAiNotice(null);
+        titleInputRef.current?.focus();
+        return;
       }
+
+      if (isTitleFocused) {
+        e.preventDefault();
+        setIsTitleFocused(false);
+        setActiveCatalogIndex(-1);
+        return;
+      }
+
+      if (isAuthorFocused) {
+        e.preventDefault();
+        setIsAuthorFocused(false);
+        setActiveAuthorIndex(-1);
+        return;
+      }
+
+      handleModalClose();
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen]);
+  }, [isOpen, aiSuggestion, aiNotice, isTitleFocused, isAuthorFocused]);
 
   // Click outside autocomplete / smart-fill dropdown handler
   useEffect(() => {
@@ -229,11 +257,13 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
       const target = e.target as Node;
       if (autocompleteRef.current && !autocompleteRef.current.contains(target)) {
         setIsTitleFocused(false);
+        setActiveCatalogIndex(-1);
         setAiSuggestion(null);
         setAiNotice(null);
       }
       if (authorAutocompleteRef.current && !authorAutocompleteRef.current.contains(target)) {
         setIsAuthorFocused(false);
+        setActiveAuthorIndex(-1);
       }
     };
     document.addEventListener('mousedown', handleClickOutside);
@@ -272,7 +302,10 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
     setTitle('');
     setAuthor('');
     setSelectedAuthorId(null);
+    setIsTitleFocused(false);
+    setActiveCatalogIndex(-1);
     setIsAuthorFocused(false);
+    setActiveAuthorIndex(-1);
     setTranslator('');
     setTranslationLanguage('');
     setCategory('General');
@@ -412,8 +445,26 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
     setAuthor(selectedName);
     setSelectedAuthorId(selectedId);
     setIsAuthorFocused(false);
+    setActiveAuthorIndex(-1);
     setFormError(null);
   };
+
+  // Keep highlighted combobox option scrolled into view
+  useEffect(() => {
+    if (activeCatalogIndex < 0 || !catalogListRef.current) return;
+    const el = catalogListRef.current.querySelector<HTMLElement>(
+      `[data-option-index="${activeCatalogIndex}"]`
+    );
+    el?.scrollIntoView({ block: 'nearest' });
+  }, [activeCatalogIndex]);
+
+  useEffect(() => {
+    if (activeAuthorIndex < 0 || !authorListRef.current) return;
+    const el = authorListRef.current.querySelector<HTMLElement>(
+      `[data-option-index="${activeAuthorIndex}"]`
+    );
+    el?.scrollIntoView({ block: 'nearest' });
+  }, [activeAuthorIndex]);
 
   // Handle selecting a catalog suggestion
   const handleSelectCatalogMatch = (match: CatalogMatchItem) => {
@@ -443,9 +494,95 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
     }
 
     setIsTitleFocused(false);
+    setActiveCatalogIndex(-1);
     setAiSuggestion(null);
     setAiNotice(null);
     setFormError(null);
+  };
+
+  const handleTitleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    const hasOpenList = isTitleFocused && catalogSuggestions.length > 0;
+
+    if (e.key === 'ArrowDown') {
+      if (catalogSuggestions.length === 0) return;
+      e.preventDefault();
+      setIsTitleFocused(true);
+      setActiveCatalogIndex((prev) => (prev < catalogSuggestions.length - 1 ? prev + 1 : 0));
+      return;
+    }
+
+    if (e.key === 'ArrowUp') {
+      if (!hasOpenList) return;
+      e.preventDefault();
+      setActiveCatalogIndex((prev) => (prev > 0 ? prev - 1 : catalogSuggestions.length - 1));
+      return;
+    }
+
+    if (e.key === 'Escape') {
+      if (aiSuggestion || aiNotice || isTitleFocused) {
+        e.preventDefault();
+        e.stopPropagation();
+        setIsTitleFocused(false);
+        setActiveCatalogIndex(-1);
+        setAiSuggestion(null);
+        setAiNotice(null);
+      }
+      return;
+    }
+
+    if (e.key === 'Enter') {
+      // Never submit Step 1 directly from Title input
+      e.preventDefault();
+
+      // 1. User highlighted a suggestion via Arrow keys -> select it with zero API cost
+      if (hasOpenList && activeCatalogIndex >= 0 && catalogSuggestions[activeCatalogIndex]) {
+        handleSelectCatalogMatch(catalogSuggestions[activeCatalogIndex]);
+        return;
+      }
+
+      // 2. Otherwise dismiss suggestion list and guide user to Auto Fill (without auto-firing API)
+      setIsTitleFocused(false);
+      setActiveCatalogIndex(-1);
+
+      if (!matchedCatalogId && title.trim().length >= 3 && !isAiLoading && smartFillBtnRef.current) {
+        smartFillBtnRef.current.focus();
+      } else {
+        authorInputRef.current?.focus();
+      }
+    }
+  };
+
+  const handleAuthorKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    const hasOpenList = isAuthorFocused && authorSuggestions.length > 0;
+
+    if (e.key === 'ArrowDown') {
+      if (authorSuggestions.length === 0) return;
+      e.preventDefault();
+      setIsAuthorFocused(true);
+      setActiveAuthorIndex((prev) => (prev < authorSuggestions.length - 1 ? prev + 1 : 0));
+      return;
+    }
+
+    if (e.key === 'ArrowUp') {
+      if (!hasOpenList) return;
+      e.preventDefault();
+      setActiveAuthorIndex((prev) => (prev > 0 ? prev - 1 : authorSuggestions.length - 1));
+      return;
+    }
+
+    if (e.key === 'Escape' && isAuthorFocused) {
+      e.preventDefault();
+      e.stopPropagation();
+      setIsAuthorFocused(false);
+      setActiveAuthorIndex(-1);
+      return;
+    }
+
+    if (e.key === 'Enter' && hasOpenList && activeAuthorIndex >= 0 && authorSuggestions[activeAuthorIndex]) {
+      e.preventDefault();
+      const chosen = authorSuggestions[activeAuthorIndex];
+      handleSelectAuthorSuggestion(chosen.id, chosen.name);
+    }
   };
 
   const handleClearCatalogMatch = () => {
@@ -781,15 +918,17 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
     const canTrigger = hasMinLength && !isAiLoading;
     return (
       <button
+        ref={smartFillBtnRef}
         type="button"
         onClick={handleRequestSmartFill}
         disabled={!canTrigger}
+        aria-label="Auto Fill book details from title"
         title={
           !hasMinLength
             ? 'Type at least 3 characters of the title to use Auto Fill'
-            : 'Auto-fill author, category, and spelling from this title'
+            : 'Press Enter or Tab to Auto Fill author, category, and spelling'
         }
-        className={`absolute right-1.5 top-1/2 -translate-y-1/2 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition-all duration-150 ${
+        className={`absolute right-1.5 top-1/2 -translate-y-1/2 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/60 focus-visible:ring-offset-1 ${
           isAiLoading
             ? 'bg-brand/85 text-white shadow-xs cursor-wait'
             : hasMinLength
@@ -920,79 +1059,266 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
     );
   };
 
-  const renderAuthorAutocompleteField = (label: string, placeholder: string) => (
-    <div ref={authorAutocompleteRef} className="relative">
-      <div className="flex items-center justify-between gap-2 mb-1.5">
-        <label className="text-xs font-semibold uppercase tracking-wider text-ink-secondary">
-          {label} <span className="text-red-500">*</span>
-        </label>
-        {linkedAuthor && (
-          <span className="text-[11px] text-emerald-700 font-semibold flex items-center gap-1 truncate max-w-[65%]">
-            <HugeiconsIcon icon={CheckmarkCircle02Icon} size={13} className="flex-shrink-0" />
-            <span className="truncate">
-              {linkedAuthor.nativeName
-                ? `${linkedAuthor.name} · ${linkedAuthor.nativeName}`
-                : 'Linked Author'}
-            </span>
-          </span>
-        )}
-      </div>
-      <input
-        type="text"
-        required
-        value={author}
-        onChange={(e) => {
-          setAuthor(e.target.value);
-          setSelectedAuthorId(null);
-          setIsAuthorFocused(true);
-          if (formError) setFormError(null);
-        }}
-        onFocus={() => setIsAuthorFocused(true)}
-        placeholder={placeholder}
-        className="w-full px-3.5 py-2.5 bg-surface-subtle rounded-xl border border-surface-border text-xs sm:text-sm text-ink-primary placeholder-ink-muted focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand shadow-sm"
-      />
+  const renderTitleAutocompleteField = (
+    fieldLabel: string,
+    placeholder: string,
+    suggestionsHeading: string,
+    isAcademicTrack: boolean,
+  ) => {
+    const showDropdown = isTitleFocused && catalogSuggestions.length > 0;
+    const listboxId = isAcademicTrack ? 'academic-title-listbox' : 'general-title-listbox';
 
-      {isAuthorFocused && authorSuggestions.length > 0 && (
-        <div className="absolute z-30 left-0 right-0 mt-1.5 bg-surface-card rounded-2xl border border-surface-border shadow-2xl max-h-52 overflow-y-auto divide-y divide-surface-border">
-          <div className="px-3 py-2 bg-surface-subtle text-[10px] font-bold uppercase tracking-wider text-ink-muted flex items-center justify-between">
-            <span>MATCHING WRITERS (ENGLISH / BANGLA)</span>
-            <span>{authorSuggestions.length} found</span>
+    return (
+      <div ref={autocompleteRef} className="relative">
+        <div className="flex items-center justify-between mb-1.5">
+          <label className="text-xs font-semibold uppercase tracking-wider text-ink-secondary">
+            {fieldLabel} <span className="text-red-500">*</span>
+          </label>
+          {matchedCatalogId && (
+            <span className="text-[11px] text-emerald-700 font-semibold flex items-center gap-1">
+              <HugeiconsIcon icon={CheckmarkCircle02Icon} size={13} />
+              <span>Matched to Catalog</span>
+              <button
+                type="button"
+                onClick={handleClearCatalogMatch}
+                className="text-ink-muted hover:text-red-500 ml-1 underline cursor-pointer"
+              >
+                Clear
+              </button>
+            </span>
+          )}
+        </div>
+
+        <div className="relative">
+          <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-ink-muted">
+            <HugeiconsIcon icon={Search01Icon} size={16} />
           </div>
-          {authorSuggestions.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => handleSelectAuthorSuggestion(item.id, item.name)}
-              className="w-full px-3 py-2.5 text-left hover:bg-brand/5 flex items-center justify-between gap-3 transition cursor-pointer"
-            >
-              <div className="min-w-0 flex-1">
-                <p className="font-serif text-xs sm:text-sm font-semibold text-ink-primary truncate">
-                  {item.name}
-                  {item.nativeName && (
-                    <span className="font-sans text-xs font-medium text-ink-secondary ml-1.5">
-                      · {item.nativeName}
+          <input
+            ref={titleInputRef}
+            type="text"
+            role="combobox"
+            aria-autocomplete="list"
+            aria-expanded={showDropdown}
+            aria-controls={showDropdown ? listboxId : undefined}
+            aria-activedescendant={
+              showDropdown && activeCatalogIndex >= 0
+                ? `${listboxId}-option-${activeCatalogIndex}`
+                : undefined
+            }
+            required
+            value={title}
+            onChange={(e) => {
+              const nextVal = e.target.value;
+              setTitle(nextVal);
+              setIsTitleFocused(true);
+              setActiveCatalogIndex(-1);
+              if (matchedCatalogId) setMatchedCatalogId(null);
+              if (aiSuggestion) setAiSuggestion(null);
+              if (aiNotice) setAiNotice(null);
+              if (formError) setFormError(null);
+            }}
+            onFocus={() => setIsTitleFocused(true)}
+            onKeyDown={handleTitleKeyDown}
+            placeholder={placeholder}
+            className={`w-full pl-9 py-2.5 bg-surface-subtle rounded-xl border border-surface-border text-xs sm:text-sm text-ink-primary placeholder-ink-muted focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand shadow-sm ${
+              matchedCatalogId ? 'pr-4' : 'pr-[108px]'
+            }`}
+          />
+          {renderSmartFillTrigger()}
+        </div>
+
+        {/* Autocomplete Suggestions Dropdown (WAI-ARIA Listbox — excluded from Tab order) */}
+        {showDropdown && (
+          <div
+            ref={catalogListRef}
+            id={listboxId}
+            role="listbox"
+            aria-label={suggestionsHeading}
+            className="absolute z-30 left-0 right-0 mt-1.5 bg-surface-card rounded-2xl border border-surface-border shadow-2xl max-h-56 overflow-y-auto divide-y divide-surface-border"
+          >
+            <div className="p-2.5 bg-surface-subtle text-[10px] font-bold uppercase tracking-wider text-ink-muted flex items-center justify-between">
+              <span>{suggestionsHeading}</span>
+              <span>Use ↑↓ &amp; Enter · {catalogSuggestions.length} found</span>
+            </div>
+            {catalogSuggestions.map((item, idx) => {
+              const isHighlighted = idx === activeCatalogIndex;
+              return (
+                <button
+                  key={`${item.source}-${item.id}`}
+                  id={`${listboxId}-option-${idx}`}
+                  data-option-index={idx}
+                  role="option"
+                  aria-selected={isHighlighted}
+                  tabIndex={-1}
+                  type="button"
+                  onMouseEnter={() => setActiveCatalogIndex(idx)}
+                  onClick={() => handleSelectCatalogMatch(item)}
+                  className={`w-full p-2.5 text-left flex items-center gap-3 transition cursor-pointer ${
+                    isHighlighted
+                      ? 'bg-brand/10 ring-1 ring-inset ring-brand/40'
+                      : 'hover:bg-brand/5'
+                  }`}
+                >
+                  <img
+                    src={item.coverImage}
+                    alt={item.title}
+                    className="w-8 h-11 object-cover rounded shadow-sm flex-shrink-0 border border-surface-border"
+                  />
+                  <div className="flex-1 min-w-0">
+                    <p className="font-serif text-xs sm:text-sm font-semibold text-ink-primary truncate">
+                      {item.title}
+                    </p>
+                    <p className="text-[11px] text-ink-muted truncate">
+                      by {item.author}
+                      {!isAcademicTrack && item.translator && ` · Translated by ${item.translator}`}
+                      {isAcademicTrack && item.educationLevel && ` · ${item.educationLevel}`}
+                    </p>
+                  </div>
+                  {isHighlighted ? (
+                    <span className="text-[10px] bg-brand text-white px-2 py-0.5 rounded-md font-semibold flex-shrink-0">
+                      Enter ↵
+                    </span>
+                  ) : (
+                    <span
+                      className={`text-[10px] px-2 py-0.5 rounded-full font-medium flex-shrink-0 ${
+                        isAcademicTrack
+                          ? 'bg-amber-50 text-amber-800 border border-amber-200'
+                          : 'bg-brand/10 text-brand'
+                      }`}
+                    >
+                      {isAcademicTrack
+                        ? 'Academic'
+                        : item.source === 'canonical'
+                        ? 'Canonical'
+                        : 'Community'}
                     </span>
                   )}
-                </p>
-                <p className="text-[11px] text-ink-muted truncate">
-                  {item.countryFlag && <span className="mr-1">{item.countryFlag}</span>}
-                  {item.profession || item.nationality || 'Author'}
-                  {item.notableWorks && item.notableWorks.length > 0
-                    ? ` · ${item.notableWorks.slice(0, 2).join(', ')}`
-                    : ''}
-                </p>
-              </div>
-              {item.isVerified && (
-                <span className="text-[10px] bg-brand/10 text-brand px-2 py-0.5 rounded-full font-semibold flex-shrink-0">
-                  Verified
-                </span>
-              )}
-            </button>
-          ))}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {renderSmartFillFeedback()}
+      </div>
+    );
+  };
+
+  const renderAuthorAutocompleteField = (label: string, placeholder: string) => {
+    const showDropdown = isAuthorFocused && authorSuggestions.length > 0;
+    const listboxId = 'author-combobox-listbox';
+
+    return (
+      <div ref={authorAutocompleteRef} className="relative">
+        <div className="flex items-center justify-between gap-2 mb-1.5">
+          <label className="text-xs font-semibold uppercase tracking-wider text-ink-secondary">
+            {label} <span className="text-red-500">*</span>
+          </label>
+          {linkedAuthor && (
+            <span className="text-[11px] text-emerald-700 font-semibold flex items-center gap-1 truncate max-w-[65%]">
+              <HugeiconsIcon icon={CheckmarkCircle02Icon} size={13} className="flex-shrink-0" />
+              <span className="truncate">
+                {linkedAuthor.nativeName
+                  ? `${linkedAuthor.name} · ${linkedAuthor.nativeName}`
+                  : 'Linked Author'}
+              </span>
+            </span>
+          )}
         </div>
-      )}
-    </div>
-  );
+        <input
+          ref={authorInputRef}
+          type="text"
+          role="combobox"
+          aria-autocomplete="list"
+          aria-expanded={showDropdown}
+          aria-controls={showDropdown ? listboxId : undefined}
+          aria-activedescendant={
+            showDropdown && activeAuthorIndex >= 0
+              ? `${listboxId}-option-${activeAuthorIndex}`
+              : undefined
+          }
+          required
+          value={author}
+          onChange={(e) => {
+            setAuthor(e.target.value);
+            setSelectedAuthorId(null);
+            setIsAuthorFocused(true);
+            setActiveAuthorIndex(-1);
+            if (formError) setFormError(null);
+          }}
+          onFocus={() => setIsAuthorFocused(true)}
+          onKeyDown={handleAuthorKeyDown}
+          placeholder={placeholder}
+          className="w-full px-3.5 py-2.5 bg-surface-subtle rounded-xl border border-surface-border text-xs sm:text-sm text-ink-primary placeholder-ink-muted focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand shadow-sm"
+        />
+
+        {showDropdown && (
+          <div
+            ref={authorListRef}
+            id={listboxId}
+            role="listbox"
+            aria-label="Matching Writers"
+            className="absolute z-30 left-0 right-0 mt-1.5 bg-surface-card rounded-2xl border border-surface-border shadow-2xl max-h-52 overflow-y-auto divide-y divide-surface-border"
+          >
+            <div className="px-3 py-2 bg-surface-subtle text-[10px] font-bold uppercase tracking-wider text-ink-muted flex items-center justify-between">
+              <span>MATCHING WRITERS (ENGLISH / BANGLA)</span>
+              <span>{authorSuggestions.length} found</span>
+            </div>
+            {authorSuggestions.map((item, idx) => {
+              const isHighlighted = idx === activeAuthorIndex;
+              return (
+                <button
+                  key={item.id}
+                  id={`${listboxId}-option-${idx}`}
+                  data-option-index={idx}
+                  role="option"
+                  aria-selected={isHighlighted}
+                  tabIndex={-1}
+                  type="button"
+                  onMouseEnter={() => setActiveAuthorIndex(idx)}
+                  onClick={() => handleSelectAuthorSuggestion(item.id, item.name)}
+                  className={`w-full px-3 py-2.5 text-left flex items-center justify-between gap-3 transition cursor-pointer ${
+                    isHighlighted
+                      ? 'bg-brand/10 ring-1 ring-inset ring-brand/40'
+                      : 'hover:bg-brand/5'
+                  }`}
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="font-serif text-xs sm:text-sm font-semibold text-ink-primary truncate">
+                      {item.name}
+                      {item.nativeName && (
+                        <span className="font-sans text-xs font-medium text-ink-secondary ml-1.5">
+                          · {item.nativeName}
+                        </span>
+                      )}
+                    </p>
+                    <p className="text-[11px] text-ink-muted truncate">
+                      {item.countryFlag && <span className="mr-1">{item.countryFlag}</span>}
+                      {item.profession || item.nationality || 'Author'}
+                      {item.notableWorks && item.notableWorks.length > 0
+                        ? ` · ${item.notableWorks.slice(0, 2).join(', ')}`
+                        : ''}
+                    </p>
+                  </div>
+                  {isHighlighted ? (
+                    <span className="text-[10px] bg-brand text-white px-2 py-0.5 rounded-md font-semibold flex-shrink-0">
+                      Enter ↵
+                    </span>
+                  ) : (
+                    item.isVerified && (
+                      <span className="text-[10px] bg-brand/10 text-brand px-2 py-0.5 rounded-full font-semibold flex-shrink-0">
+                        Verified
+                      </span>
+                    )
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    );
+  };
 
   const renderConditionField = (selectId: string) => (
     <div>
@@ -1398,90 +1724,13 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
                       </div>
                     </div>
 
-                    {/* Book Title Input with Real-Time Autocomplete Matching */}
-                    <div ref={autocompleteRef} className="relative">
-                      <div className="flex items-center justify-between mb-1.5">
-                        <label className="text-xs font-semibold uppercase tracking-wider text-ink-secondary">
-                          Book Title <span className="text-red-500">*</span>
-                        </label>
-                        {matchedCatalogId && (
-                          <span className="text-[11px] text-emerald-700 font-semibold flex items-center gap-1">
-                            <HugeiconsIcon icon={CheckmarkCircle02Icon} size={13} />
-                            <span>Matched to Catalog</span>
-                            <button
-                              type="button"
-                              onClick={handleClearCatalogMatch}
-                              className="text-ink-muted hover:text-red-500 ml-1 underline cursor-pointer"
-                            >
-                              Clear
-                            </button>
-                          </span>
-                        )}
-                      </div>
-
-                      <div className="relative">
-                        <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-ink-muted">
-                          <HugeiconsIcon icon={Search01Icon} size={16} />
-                        </div>
-                        <input
-                          ref={titleInputRef}
-                          type="text"
-                          required
-                          value={title}
-                          onChange={(e) => {
-                            setTitle(e.target.value);
-                            setIsTitleFocused(true);
-                            if (aiSuggestion) setAiSuggestion(null);
-                            if (aiNotice) setAiNotice(null);
-                            if (formError) setFormError(null);
-                          }}
-                          onFocus={() => setIsTitleFocused(true)}
-                          placeholder="Type title (e.g. The God of Small Things, Pachinko...)"
-                          className={`w-full pl-9 py-2.5 bg-surface-subtle rounded-xl border border-surface-border text-xs sm:text-sm text-ink-primary placeholder-ink-muted focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand shadow-sm ${
-                            matchedCatalogId ? 'pr-4' : 'pr-[108px]'
-                          }`}
-                        />
-                        {renderSmartFillTrigger()}
-                      </div>
-
-                      {/* Autocomplete Suggestions Dropdown */}
-                      {isTitleFocused && catalogSuggestions.length > 0 && (
-                        <div className="absolute z-30 left-0 right-0 mt-1.5 bg-surface-card rounded-2xl border border-surface-border shadow-2xl max-h-56 overflow-y-auto divide-y divide-surface-border">
-                          <div className="p-2.5 bg-surface-subtle text-[10px] font-bold uppercase tracking-wider text-ink-muted flex items-center justify-between">
-                            <span>MATCHING BOOKCIRCLE CATALOG TITLES</span>
-                            <span>{catalogSuggestions.length} found</span>
-                          </div>
-                          {catalogSuggestions.map((item) => (
-                            <button
-                              key={`${item.source}-${item.id}`}
-                              type="button"
-                              onClick={() => handleSelectCatalogMatch(item)}
-                              className="w-full p-2.5 text-left hover:bg-brand/5 flex items-center gap-3 transition cursor-pointer"
-                            >
-                              <img
-                                src={item.coverImage}
-                                alt={item.title}
-                                className="w-8 h-11 object-cover rounded shadow-sm flex-shrink-0 border border-surface-border"
-                              />
-                              <div className="flex-1 min-w-0">
-                                <p className="font-serif text-xs sm:text-sm font-semibold text-ink-primary truncate">
-                                  {item.title}
-                                </p>
-                                <p className="text-[11px] text-ink-muted truncate">
-                                  by {item.author}
-                                  {item.translator && ` · Translated by ${item.translator}`}
-                                </p>
-                              </div>
-                              <span className="text-[10px] bg-brand/10 text-brand px-2 py-0.5 rounded-full font-medium flex-shrink-0">
-                                {item.source === 'canonical' ? 'Canonical' : 'Community'}
-                              </span>
-                            </button>
-                          ))}
-                        </div>
-                      )}
-
-                      {renderSmartFillFeedback()}
-                    </div>
+                    {/* Book Title Input with Keyboard Combobox & Auto Fill */}
+                    {renderTitleAutocompleteField(
+                      'Book Title',
+                      'Type title (e.g. The God of Small Things, হিমু...)',
+                      'MATCHING BOOKCIRCLE CATALOG TITLES',
+                      false
+                    )}
 
                     {/* Author Fields Based on Copy Type */}
                     {generalType === 'original' ? (
@@ -1728,90 +1977,13 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
                       </div>
                     </div>
 
-                    {/* Book Title with Catalog Autocomplete */}
-                    <div ref={autocompleteRef} className="relative">
-                      <div className="flex items-center justify-between mb-1.5">
-                        <label className="text-xs font-semibold uppercase tracking-wider text-ink-secondary">
-                          Textbook Title <span className="text-red-500">*</span>
-                        </label>
-                        {matchedCatalogId && (
-                          <span className="text-[11px] text-emerald-700 font-semibold flex items-center gap-1">
-                            <HugeiconsIcon icon={CheckmarkCircle02Icon} size={13} />
-                            <span>Matched to Catalog</span>
-                            <button
-                              type="button"
-                              onClick={handleClearCatalogMatch}
-                              className="text-ink-muted hover:text-red-500 ml-1 underline cursor-pointer"
-                            >
-                              Clear
-                            </button>
-                          </span>
-                        )}
-                      </div>
-
-                      <div className="relative">
-                        <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-ink-muted">
-                          <HugeiconsIcon icon={Search01Icon} size={16} />
-                        </div>
-                        <input
-                          ref={titleInputRef}
-                          type="text"
-                          required
-                          value={title}
-                          onChange={(e) => {
-                            setTitle(e.target.value);
-                            setIsTitleFocused(true);
-                            if (aiSuggestion) setAiSuggestion(null);
-                            if (aiNotice) setAiNotice(null);
-                            if (formError) setFormError(null);
-                          }}
-                          onFocus={() => setIsTitleFocused(true)}
-                          placeholder="Textbook title (e.g. Higher Secondary Physics, Thomas Calculus...)"
-                          className={`w-full pl-9 py-2.5 bg-surface-subtle rounded-xl border border-surface-border text-xs sm:text-sm text-ink-primary placeholder-ink-muted focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand shadow-sm ${
-                            matchedCatalogId ? 'pr-4' : 'pr-[108px]'
-                          }`}
-                        />
-                        {renderSmartFillTrigger()}
-                      </div>
-
-                      {/* Autocomplete Suggestions Dropdown */}
-                      {isTitleFocused && catalogSuggestions.length > 0 && (
-                        <div className="absolute z-30 left-0 right-0 mt-1.5 bg-surface-card rounded-2xl border border-surface-border shadow-2xl max-h-56 overflow-y-auto divide-y divide-surface-border">
-                          <div className="p-2.5 bg-surface-subtle text-[10px] font-bold uppercase tracking-wider text-ink-muted flex items-center justify-between">
-                            <span>MATCHING ACADEMIC TEXTBOOKS</span>
-                            <span>{catalogSuggestions.length} found</span>
-                          </div>
-                          {catalogSuggestions.map((item) => (
-                            <button
-                              key={`${item.source}-${item.id}`}
-                              type="button"
-                              onClick={() => handleSelectCatalogMatch(item)}
-                              className="w-full p-2.5 text-left hover:bg-brand/5 flex items-center gap-3 transition cursor-pointer"
-                            >
-                              <img
-                                src={item.coverImage}
-                                alt={item.title}
-                                className="w-8 h-11 object-cover rounded shadow-sm flex-shrink-0 border border-surface-border"
-                              />
-                              <div className="flex-1 min-w-0">
-                                <p className="font-serif text-xs sm:text-sm font-semibold text-ink-primary truncate">
-                                  {item.title}
-                                </p>
-                                <p className="text-[11px] text-ink-muted truncate">
-                                  by {item.author}
-                                  {item.educationLevel && ` · ${item.educationLevel}`}
-                                </p>
-                              </div>
-                              <span className="text-[10px] bg-amber-50 text-amber-800 px-2 py-0.5 rounded-full font-medium flex-shrink-0 border border-amber-200">
-                                Academic
-                              </span>
-                            </button>
-                          ))}
-                        </div>
-                      )}
-
-                      {renderSmartFillFeedback()}
-                    </div>
+                    {/* Book Title with Keyboard Combobox & Auto Fill */}
+                    {renderTitleAutocompleteField(
+                      'Textbook Title',
+                      'Textbook title (e.g. Higher Secondary Physics, Thomas Calculus...)',
+                      'MATCHING ACADEMIC TEXTBOOKS',
+                      true
+                    )}
 
                     {/* Author / Editor Name */}
                     {renderAuthorAutocompleteField(
