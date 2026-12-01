@@ -28,6 +28,16 @@ import { compressImageFile } from '../../utils/imageUtils';
 import { useAuth } from '../../context/AuthContext';
 import { useWriter } from '../../context/WriterContext';
 import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
+import {
+  MODAL_BACKDROP_CLASS,
+  MODAL_CARD_BASE_CLASS,
+  MODAL_CLOSE_BTN_CLASS,
+  MODAL_FOOTER_EMERALD_BTN_CLASS as FOOTER_DONATION_BTN_CLASS,
+  MODAL_FOOTER_PRIMARY_BTN_CLASS as FOOTER_PRIMARY_BTN_CLASS,
+  MODAL_FOOTER_SECONDARY_BTN_CLASS as FOOTER_SECONDARY_BTN_CLASS,
+  MODAL_PADDING_X,
+  MODAL_SIZE_CLASS,
+} from '../common/modalStyles';
 import type {
   BookClassification,
   GeneralBookType,
@@ -104,15 +114,6 @@ const CATEGORY_OPTIONS: Array<'General' | 'Fiction' | 'Non-fiction' | 'Science' 
   'History',
   'Poetry',
 ];
-
-const FOOTER_SECONDARY_BTN_CLASS =
-  'min-h-[44px] px-4 sm:px-5 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 hover:border-slate-300 text-slate-700 text-xs sm:text-sm font-semibold transition active:scale-[0.98] inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer';
-
-const FOOTER_PRIMARY_BTN_CLASS =
-  'min-h-[44px] px-5 sm:px-6 py-2.5 rounded-xl bg-brand hover:bg-brand-dark text-white text-xs sm:text-sm font-semibold shadow-sm transition active:scale-[0.98] inline-flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer';
-
-const FOOTER_DONATION_BTN_CLASS =
-  'min-h-[44px] px-5 sm:px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition active:scale-[0.98] inline-flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer';
 
 const isPlaceholderCoverUrl = (url?: string): boolean => {
   if (!url) return true;
@@ -1440,12 +1441,12 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
   );
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 md:p-6 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200">
+    <div className={MODAL_BACKDROP_CLASS}>
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="add-book-dialog-title"
-        className="relative w-full max-w-[704px] bg-white rounded-3xl p-6 sm:p-8 md:p-10 shadow-2xl border border-slate-200 animate-in zoom-in-95 duration-200 max-h-[92vh] overflow-y-auto"
+        className={`${MODAL_CARD_BASE_CLASS} ${MODAL_SIZE_CLASS.lg} border-surface-border ${MODAL_PADDING_X.lg} pt-6 pb-6 sm:pt-7 sm:pb-7 overflow-y-auto`}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Hidden File Input for Image Upload */}
@@ -1460,7 +1461,7 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
         {/* Close Button */}
         <button
           onClick={handleModalClose}
-          className="absolute top-5 right-5 sm:top-6 sm:right-6 p-2 rounded-full text-ink-muted hover:text-ink-primary hover:bg-surface-subtle transition cursor-pointer touch-target-44"
+          className={`absolute top-4 right-4 sm:top-5 sm:right-5 z-10 ${MODAL_CLOSE_BTN_CLASS}`}
           aria-label="Close modal"
         >
           <HugeiconsIcon icon={Cancel01Icon} size={20} />

@@ -6,7 +6,6 @@ import {
 } from '../../utils/dateUtils';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
-  Cancel01Icon,
   ArrowLeft01Icon,
   ArrowRight02Icon,
   CheckmarkCircle02Icon,
@@ -18,8 +17,12 @@ import {
   SparklesIcon,
   Clock01Icon,
 } from '@hugeicons/core-free-icons';
-import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
 import type { Book } from '../../types';
+import { BaseModal } from '../common/BaseModal';
+import {
+  MODAL_FOOTER_EMERALD_BTN_CLASS,
+  MODAL_FOOTER_SECONDARY_BTN_CLASS,
+} from '../common/modalStyles';
 import { OwnerSummaryStrip } from './OwnerSummaryStrip';
 import { CustomTimePopup } from './CustomTimePopup';
 import { formatDistanceLabel } from '../../utils/distanceUtils';
@@ -92,8 +95,6 @@ export const ClaimGiftModal: React.FC<ClaimGiftModalProps> = ({
     'Thank you so much for offering this book as a community gift! I will read and cherish it, and pass the kindness forward.'
   );
 
-  useBodyScrollLock(isOpen);
-
   useEffect(() => {
     if (owners[0]) {
       setSelectedOwner(owners[0]);
@@ -156,138 +157,207 @@ export const ClaimGiftModal: React.FC<ClaimGiftModalProps> = ({
     }, 2000);
   };
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200">
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label="Claim Free Community Gift"
-        className="relative w-full max-w-xl bg-white rounded-3xl shadow-2xl border border-emerald-100 flex flex-col max-h-[92vh] sm:max-h-[88vh] overflow-hidden animate-in zoom-in-95 duration-200"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Fixed Header */}
-        <div className="flex-shrink-0 px-5 sm:px-6 pt-5 pb-3 bg-white relative">
-          {/* Close Button */}
-          <button
-            onClick={onClose}
-            className="absolute top-3.5 right-3.5 p-2.5 min-w-[40px] min-h-[40px] flex items-center justify-center rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition z-10"
-            aria-label="Close"
+  const headerContent = (
+    <>
+      {/* Step Progress Tracker */}
+      <div className="flex items-center justify-between max-w-sm mx-auto mb-3 px-2 pr-8 sm:pr-2">
+        {/* Step 1 */}
+        <div className="flex items-center gap-1.5 sm:gap-2">
+          <div
+            className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold transition-all ${
+              step >= 1
+                ? 'bg-emerald-600 text-white ring-4 ring-emerald-100'
+                : 'bg-slate-100 text-slate-400'
+            }`}
           >
-            <HugeiconsIcon icon={Cancel01Icon} size={18} />
-          </button>
+            1
+          </div>
+          <span className={`text-[11px] sm:text-xs font-semibold ${step >= 1 ? 'text-slate-900' : 'text-slate-400'}`}>
+            Gift Details
+          </span>
+        </div>
 
-          {/* Step Progress Tracker */}
-          <div className="flex items-center justify-between max-w-sm mx-auto mb-3 px-2 pr-6 sm:pr-2">
-            {/* Step 1 */}
-            <div className="flex items-center gap-1.5 sm:gap-2">
-              <div
-                className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold transition-all ${step >= 1
-                  ? 'bg-emerald-600 text-white ring-4 ring-emerald-100'
-                  : 'bg-slate-100 text-slate-400'
-                  }`}
-              >
-                1
-              </div>
-              <span className={`text-[11px] sm:text-xs font-semibold ${step >= 1 ? 'text-slate-900' : 'text-slate-400'}`}>
-                Gift Details
-              </span>
-            </div>
+        <div
+          className={`flex-1 h-[2px] mx-2 transition-colors ${
+            step >= 2 ? 'bg-emerald-600' : 'bg-slate-200'
+          }`}
+        />
 
-            <div
-              className={`flex-1 h-[2px] mx-2 transition-colors ${step >= 2 ? 'bg-emerald-600' : 'bg-slate-200'
-                }`}
+        {/* Step 2 */}
+        <div className="flex items-center gap-1.5 sm:gap-2">
+          <div
+            className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold transition-all ${
+              step >= 2
+                ? 'bg-emerald-600 text-white ring-4 ring-emerald-100'
+                : 'bg-slate-100 text-slate-400'
+            }`}
+          >
+            2
+          </div>
+          <span className={`text-[11px] sm:text-xs font-semibold ${step >= 2 ? 'text-slate-900' : 'text-slate-400'}`}>
+            Pickup Spot
+          </span>
+        </div>
+
+        <div
+          className={`flex-1 h-[2px] mx-2 transition-colors ${
+            step >= 3 ? 'bg-emerald-600' : 'bg-slate-200'
+          }`}
+        />
+
+        {/* Step 3 */}
+        <div className="flex items-center gap-1.5 sm:gap-2">
+          <div
+            className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold transition-all ${
+              step === 3
+                ? 'bg-emerald-600 text-white ring-4 ring-emerald-100'
+                : 'bg-slate-100 text-slate-400'
+            }`}
+          >
+            3
+          </div>
+          <span className={`text-[11px] sm:text-xs font-semibold ${step === 3 ? 'text-slate-900' : 'text-slate-400'}`}>
+            Confirm Gift
+          </span>
+        </div>
+      </div>
+
+      {/* Free Gift Book Summary Banner */}
+      <div className="p-3 rounded-2xl bg-gradient-to-r from-emerald-50 via-teal-50/50 to-emerald-50 border border-emerald-200/80">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <img
+              src={book.coverImage}
+              alt={book.title}
+              className="w-10 h-14 object-cover rounded-lg shadow-sm flex-shrink-0"
             />
-
-            {/* Step 2 */}
-            <div className="flex items-center gap-1.5 sm:gap-2">
-              <div
-                className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold transition-all ${step >= 2
-                  ? 'bg-emerald-600 text-white ring-4 ring-emerald-100'
-                  : 'bg-slate-100 text-slate-400'
-                  }`}
-              >
-                2
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5 mb-0.5">
+                <span className="px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[9px] sm:text-[10px] font-bold tracking-wide uppercase flex items-center gap-1 shadow-2xs">
+                  <HugeiconsIcon icon={GiftIcon} size={11} />
+                  <span>Free Community Gift</span>
+                </span>
               </div>
-              <span className={`text-[11px] sm:text-xs font-semibold ${step >= 2 ? 'text-slate-900' : 'text-slate-400'}`}>
-                Pickup Spot
-              </span>
-            </div>
-
-            <div
-              className={`flex-1 h-[2px] mx-2 transition-colors ${step >= 3 ? 'bg-emerald-600' : 'bg-slate-200'
-                }`}
-            />
-
-            {/* Step 3 */}
-            <div className="flex items-center gap-1.5 sm:gap-2">
-              <div
-                className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold transition-all ${step === 3
-                  ? 'bg-emerald-600 text-white ring-4 ring-emerald-100'
-                  : 'bg-slate-100 text-slate-400'
-                  }`}
-              >
-                3
+              <h4 className="font-serif text-sm sm:text-base font-semibold text-slate-900 truncate">
+                {book.title}
+              </h4>
+              <p className="text-xs text-slate-500 font-medium truncate">by {book.author}</p>
+              <div className="flex items-center gap-1.5 text-xs text-amber-500 mt-0.5">
+                <HugeiconsIcon icon={StarIcon} size={13} className="fill-amber-400 text-amber-500" />
+                <span className="font-bold text-slate-700">{book.rating}</span>
+                <span className="text-slate-400 text-[11px]">({book.reviewsCount} reviews)</span>
               </div>
-              <span className={`text-[11px] sm:text-xs font-semibold ${step === 3 ? 'text-slate-900' : 'text-slate-400'}`}>
-                Confirm Gift
-              </span>
             </div>
           </div>
 
-          {/* Free Gift Book Summary Banner */}
-          <div className="p-3 rounded-2xl bg-gradient-to-r from-emerald-50 via-teal-50/50 to-emerald-50 border border-emerald-200/80">
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-3 min-w-0">
-                <img
-                  src={book.coverImage}
-                  alt={book.title}
-                  className="w-10 h-14 object-cover rounded-lg shadow-sm flex-shrink-0"
-                />
-                <div className="min-w-0">
-                  <div className="flex items-center gap-1.5 mb-0.5">
-                    <span className="px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[9px] sm:text-[10px] font-bold tracking-wide uppercase flex items-center gap-1 shadow-2xs">
-                      <HugeiconsIcon icon={GiftIcon} size={11} />
-                      <span>Free Community Gift</span>
-                    </span>
-                  </div>
-                  <h4 className="font-serif text-sm sm:text-base font-semibold text-slate-900 truncate">
-                    {book.title}
-                  </h4>
-                  <p className="text-xs text-slate-500 font-medium truncate">by {book.author}</p>
-                  <div className="flex items-center gap-1.5 text-xs text-amber-500 mt-0.5">
-                    <HugeiconsIcon icon={StarIcon} size={13} className="fill-amber-400 text-amber-500" />
-                    <span className="font-bold text-slate-700">{book.rating}</span>
-                    <span className="text-slate-400 text-[11px]">({book.reviewsCount} reviews)</span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="hidden sm:block text-right flex-shrink-0">
-                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-bold bg-emerald-100 text-emerald-900 border border-emerald-300">
-                  <HugeiconsIcon icon={SparklesIcon} size={12} className="text-emerald-700" />
-                  <span>Keep forever</span>
-                </span>
-                <p className="text-[11px] text-slate-500 mt-1">
-                  {formatDistanceLabel(step >= 2 ? selectedOwner.distance : book.distance)}
-                </p>
-              </div>
-            </div>
-
-            {step >= 2 && (
-              <OwnerSummaryStrip
-                verb="Claiming from"
-                ownerName={selectedOwner.name}
-                ownerAvatar={selectedOwner.avatar}
-                ownerDistance={selectedOwner.distance}
-                ownerTrust={selectedOwner.trust}
-                variant="gift"
-              />
-            )}
+          <div className="hidden sm:block text-right flex-shrink-0">
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-bold bg-emerald-100 text-emerald-900 border border-emerald-300">
+              <HugeiconsIcon icon={SparklesIcon} size={12} className="text-emerald-700" />
+              <span>Keep forever</span>
+            </span>
+            <p className="text-[11px] text-slate-500 mt-1">
+              {formatDistanceLabel(step >= 2 ? selectedOwner.distance : book.distance)}
+            </p>
           </div>
         </div>
 
-        {/* Scrollable Modal Body */}
-        <div className="flex-1 overflow-y-auto px-5 sm:px-6 pt-3 pb-4 space-y-5 overscroll-contain">
+        {step >= 2 && (
+          <OwnerSummaryStrip
+            verb="Claiming from"
+            ownerName={selectedOwner.name}
+            ownerAvatar={selectedOwner.avatar}
+            ownerDistance={selectedOwner.distance}
+            ownerTrust={selectedOwner.trust}
+            variant="gift"
+          />
+        )}
+      </div>
+    </>
+  );
+
+  const footerContent = !isSuccess ? (
+    <>
+      {step === 1 && (
+        <>
+          <button
+            type="button"
+            onClick={onClose}
+            className={MODAL_FOOTER_SECONDARY_BTN_CLASS}
+          >
+            Cancel
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setStep(2)}
+            className={MODAL_FOOTER_EMERALD_BTN_CLASS}
+          >
+            <span>Choose Pickup Time & Place</span>
+            <HugeiconsIcon icon={ArrowRight02Icon} size={16} />
+          </button>
+        </>
+      )}
+
+      {step === 2 && (
+        <>
+          <button
+            type="button"
+            onClick={() => setStep(1)}
+            className={MODAL_FOOTER_SECONDARY_BTN_CLASS}
+          >
+            <HugeiconsIcon icon={ArrowLeft01Icon} size={16} />
+            <span>Back</span>
+          </button>
+
+          <button
+            type="button"
+            disabled={!isTimeValid || !isLocationValid}
+            onClick={() => setStep(3)}
+            className={MODAL_FOOTER_EMERALD_BTN_CLASS}
+          >
+            <span>Review Gift Claim</span>
+            <HugeiconsIcon icon={ArrowRight02Icon} size={16} />
+          </button>
+        </>
+      )}
+
+      {step === 3 && (
+        <>
+          <button
+            type="button"
+            onClick={() => setStep(2)}
+            className={MODAL_FOOTER_SECONDARY_BTN_CLASS}
+          >
+            <HugeiconsIcon icon={ArrowLeft01Icon} size={16} />
+            <span>Back to edit</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleFinalSubmit}
+            className={MODAL_FOOTER_EMERALD_BTN_CLASS}
+          >
+            <HugeiconsIcon icon={SentIcon} size={16} />
+            <span>Confirm & Claim Free Book</span>
+          </button>
+        </>
+      )}
+    </>
+  ) : undefined;
+
+  return (
+    <BaseModal
+      isOpen={isOpen}
+      onClose={onClose}
+      size="md"
+      borderClassName="border-emerald-100"
+      ariaLabel="Claim Free Community Gift"
+      closeAriaLabel="Close"
+      closeOnEscape={!isCustomTimePopupOpen}
+      closeOnBackdropClick={false}
+      header={headerContent}
+      footer={footerContent}
+    >
           {/* STEP 1: GIFT DETAILS */}
           {step === 1 && (
             <div className="space-y-4 animate-in fade-in">
@@ -618,79 +688,6 @@ export const ClaimGiftModal: React.FC<ClaimGiftModalProps> = ({
               )}
             </div>
           )}
-        </div>
-
-        {/* Fixed Sticky Footer Navigation */}
-        {!isSuccess && (
-          <div className="flex-shrink-0 px-5 sm:px-6 py-3.5 bg-slate-50/90 backdrop-blur border-t border-slate-100 flex items-center justify-between gap-3">
-            {step === 1 && (
-              <>
-                <button
-                  type="button"
-                  onClick={onClose}
-                  className="text-xs sm:text-sm font-semibold text-slate-500 hover:text-slate-800 transition px-2 py-1"
-                >
-                  Cancel
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setStep(2)}
-                  className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white text-xs sm:text-sm font-semibold shadow-md transition flex items-center gap-2"
-                >
-                  <span>Choose Pickup Time & Place</span>
-                  <HugeiconsIcon icon={ArrowRight02Icon} size={16} />
-                </button>
-              </>
-            )}
-
-            {step === 2 && (
-              <>
-                <button
-                  type="button"
-                  onClick={() => setStep(1)}
-                  className="flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-slate-500 hover:text-slate-800 transition px-2 py-1"
-                >
-                  <HugeiconsIcon icon={ArrowLeft01Icon} size={16} />
-                  <span>Back</span>
-                </button>
-
-                <button
-                  type="button"
-                  disabled={!isTimeValid || !isLocationValid}
-                  onClick={() => setStep(3)}
-                  className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs sm:text-sm font-semibold shadow-md transition flex items-center gap-2"
-                >
-                  <span>Review Gift Claim</span>
-                  <HugeiconsIcon icon={ArrowRight02Icon} size={16} />
-                </button>
-              </>
-            )}
-
-            {step === 3 && (
-              <>
-                <button
-                  type="button"
-                  onClick={() => setStep(2)}
-                  className="flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-slate-500 hover:text-slate-800 transition px-2 py-1"
-                >
-                  <HugeiconsIcon icon={ArrowLeft01Icon} size={16} />
-                  <span>Back to edit</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={handleFinalSubmit}
-                  className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white text-xs sm:text-sm font-semibold shadow-md transition flex items-center gap-2"
-                >
-                  <HugeiconsIcon icon={SentIcon} size={16} />
-                  <span>Confirm & Claim Free Book</span>
-                </button>
-              </>
-            )}
-          </div>
-        )}
-      </div>
-    </div>
+    </BaseModal>
   );
 };

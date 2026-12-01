@@ -30,6 +30,7 @@ export const CustomTimePopup: React.FC<CustomTimePopupProps> = ({
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.stopPropagation();
+        e.stopImmediatePropagation();
         onClose();
       }
     };
