@@ -2,7 +2,7 @@ import { GoogleGenAI } from '@google/genai';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 
 export type BookAssistCategory =
-  | 'General'
+  | ''
   | 'Fiction'
   | 'Non-fiction'
   | 'Science'
@@ -28,8 +28,7 @@ export interface BookAssistResult {
   note: string;
 }
 
-const ALLOWED_CATEGORIES: readonly BookAssistCategory[] = [
-  'General',
+const ALLOWED_CATEGORIES: readonly Exclude<BookAssistCategory, ''>[] = [
   'Fiction',
   'Non-fiction',
   'Science',
@@ -117,7 +116,7 @@ const sanitizeCategory = (value: unknown): BookAssistCategory => {
     const exact = ALLOWED_CATEGORIES.find((cat) => cat.toLowerCase() === value.trim().toLowerCase());
     if (exact) return exact;
   }
-  return 'General';
+  return '';
 };
 
 const sanitizeConfidence = (value: unknown): 'high' | 'medium' | 'low' => {
@@ -155,7 +154,7 @@ export async function runBookAssist(
       '2. suggestedAuthor: Return the universal English / Romanized author name (e.g. "Humayun Ahmed", "Haruki Murakami", "Paulo Coelho") only if confident. If uncertain, return "". Never invent an author.',
       '3. suggestedAuthorNative: For non-English authors (e.g. Bengali "হুমায়ূন আহমেদ", Japanese "村上春樹"), return the author name in their original script if known; for native-English authors or if unsure, return "".',
       '4. suggestedAuthorLanguage: 2-letter ISO code of suggestedAuthorNative (e.g. "bn", "ja", "zh", "ko", "ar", "hi") or "" if English/unsure.',
-      '5. suggestedCategory: Choose the single best match from: General, Fiction, Non-fiction, Science, History, Poetry. Academic textbooks default to Non-fiction or Science if clearly scientific.',
+      '5. suggestedCategory: Choose the single best parent category from: Fiction, Non-fiction, Science, History, Poetry (or "" if genuinely unsure). Map specific sub-genres to their parent category (e.g. Horror, Thriller, Mystery, Romance, Fantasy, Drama -> Fiction; Biography, Memoir, Self-Help, Philosophy, Essays -> Non-fiction; Physics/Math/Biology/Tech -> Science). Academic textbooks default to Non-fiction or Science if clearly scientific.',
       '6. suggestedSubject: For academic textbooks, suggest a short subject name (e.g. Physics, Calculus, Economics) if clear; otherwise return "".',
       '7. confidence: Use "high" only when you clearly recognize the book, "medium" for likely matches or typo-only cleanup, and "low" when unsure.',
       '8. note: Brief 5-12 word explanation of what was fixed or suggested.',
@@ -173,7 +172,7 @@ export async function runBookAssist(
           suggestedAuthorLanguage: { type: 'string' },
           suggestedCategory: {
             type: 'string',
-            enum: ['General', 'Fiction', 'Non-fiction', 'Science', 'History', 'Poetry'],
+            enum: ['Fiction', 'Non-fiction', 'Science', 'History', 'Poetry', ''],
           },
           suggestedSubject: { type: 'string' },
           confidence: {

@@ -2,7 +2,7 @@ import { supabase } from '../lib/supabase';
 import type { AcademicEducationLevel, BookClassification, GeneralBookType } from '../types';
 
 export type BookAssistCategory =
-  | 'General'
+  | ''
   | 'Fiction'
   | 'Non-fiction'
   | 'Science'

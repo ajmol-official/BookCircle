@@ -606,14 +606,17 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
     const exactLocalMatch = catalogSuggestions.find(
       (item) => normalizeAuthorText(item.title) === normalizeAuthorText(cleanTitle),
     );
-    if (exactLocalMatch) {
+    const localMatchCategory = exactLocalMatch
+      ? normalizeSelectableCategory(exactLocalMatch.category)
+      : '';
+    if (exactLocalMatch && (classification !== 'general' || localMatchCategory)) {
       const matchedDirAuthor = getAuthorByName(exactLocalMatch.author, allAuthors);
       setAiSuggestion({
         correctedTitle: exactLocalMatch.title,
         suggestedAuthor: matchedDirAuthor ? matchedDirAuthor.name : exactLocalMatch.author,
         suggestedAuthorNative: matchedDirAuthor?.nativeName || '',
         suggestedAuthorLanguage: matchedDirAuthor?.nativeLanguage || '',
-        suggestedCategory: exactLocalMatch.category,
+        suggestedCategory: localMatchCategory,
         suggestedSubject: exactLocalMatch.subject || '',
         confidence: 'high',
         note: 'Found an exact match in BookCircle catalog.',
@@ -648,9 +651,26 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
           suggestion.note || "Couldn't confidently identify this title — feel free to fill details manually.",
         );
       } else {
-        setAiSuggestion(suggestion);
+        setAiSuggestion({
+          ...suggestion,
+          suggestedCategory: normalizedSuggestedCategory,
+        });
       }
     } catch (err: unknown) {
+      if (exactLocalMatch) {
+        const matchedDirAuthor = getAuthorByName(exactLocalMatch.author, allAuthors);
+        setAiSuggestion({
+          correctedTitle: exactLocalMatch.title,
+          suggestedAuthor: matchedDirAuthor ? matchedDirAuthor.name : exactLocalMatch.author,
+          suggestedAuthorNative: matchedDirAuthor?.nativeName || '',
+          suggestedAuthorLanguage: matchedDirAuthor?.nativeLanguage || '',
+          suggestedCategory: '',
+          suggestedSubject: exactLocalMatch.subject || '',
+          confidence: 'medium',
+          note: 'Found a match in BookCircle catalog — select genre below.',
+        });
+        return;
+      }
       const msg =
         err instanceof Error
           ? err.message
@@ -1041,9 +1061,15 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
                 <span className="text-[10px] font-semibold uppercase tracking-wider text-ink-muted block">
                   Category
                 </span>
-                <p className="font-semibold text-ink-primary mt-0.5">
-                  {aiSuggestion.suggestedCategory}
-                </p>
+                {aiSuggestion.suggestedCategory ? (
+                  <p className="font-semibold text-ink-primary mt-0.5">
+                    {aiSuggestion.suggestedCategory}
+                  </p>
+                ) : (
+                  <p className="font-normal text-ink-muted italic mt-0.5">
+                    Select genre below
+                  </p>
+                )}
               </div>
             ) : (
               aiSuggestion.suggestedSubject && (
