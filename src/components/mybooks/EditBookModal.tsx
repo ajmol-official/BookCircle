@@ -6,6 +6,7 @@ import {
   TickDouble02Icon,
   BookOpen02Icon,
   Bookmark02Icon,
+  ArrowDown01Icon,
 } from '@hugeicons/core-free-icons';
 import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
 import type { Book, BookCategory, UserReadingStatusValue } from '../../types';
@@ -185,39 +186,51 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1.5">
+              <label htmlFor="edit-book-category" className="block text-sm font-medium text-slate-700 mb-1.5">
                 Category
               </label>
-              <select
-                disabled={isLockedInLoan}
-                value={category}
-                onChange={(e) => setCategory(e.target.value as BookCategory)}
-                className="w-full text-xs px-3.5 py-2.5 rounded-lg border border-slate-200 focus:outline-none focus:border-brand bg-white disabled:bg-slate-50 disabled:text-slate-500 disabled:cursor-not-allowed"
-              >
-                <option value="General">General</option>
-                <option value="Fiction">Fiction</option>
-                <option value="Non-fiction">Non-fiction</option>
-                <option value="Science">Science</option>
-                <option value="History">History</option>
-                <option value="Poetry">Poetry</option>
-              </select>
+              <div className="relative">
+                <select
+                  id="edit-book-category"
+                  disabled={isLockedInLoan}
+                  value={category}
+                  onChange={(e) => setCategory(e.target.value as BookCategory)}
+                  className="w-full appearance-none text-xs sm:text-sm pl-3.5 pr-10 py-2.5 min-h-[42px] rounded-lg border border-slate-200 focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand/20 bg-white text-slate-800 cursor-pointer disabled:bg-slate-50 disabled:text-slate-500 disabled:cursor-not-allowed"
+                >
+                  <option value="General">General</option>
+                  <option value="Fiction">Fiction</option>
+                  <option value="Non-fiction">Non-fiction</option>
+                  <option value="Science">Science</option>
+                  <option value="History">History</option>
+                  <option value="Poetry">Poetry</option>
+                </select>
+                <div className="absolute inset-y-0 right-0 pr-3.5 flex items-center pointer-events-none text-slate-400">
+                  <HugeiconsIcon icon={ArrowDown01Icon} size={16} />
+                </div>
+              </div>
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1.5">
+              <label htmlFor="edit-book-condition" className="block text-sm font-medium text-slate-700 mb-1.5">
                 Condition
               </label>
-              <select
-                disabled={isLockedInLoan}
-                value={condition}
-                onChange={(e) => setCondition(e.target.value as 'Like New' | 'Very Good' | 'Good' | 'Fair')}
-                className="w-full text-xs px-3.5 py-2.5 rounded-lg border border-slate-200 focus:outline-none focus:border-brand bg-white disabled:bg-slate-50 disabled:text-slate-500 disabled:cursor-not-allowed"
-              >
-                <option value="Like New">Like New</option>
-                <option value="Very Good">Very Good</option>
-                <option value="Good">Good</option>
-                <option value="Fair">Fair</option>
-              </select>
+              <div className="relative">
+                <select
+                  id="edit-book-condition"
+                  disabled={isLockedInLoan}
+                  value={condition}
+                  onChange={(e) => setCondition(e.target.value as 'Like New' | 'Very Good' | 'Good' | 'Fair')}
+                  className="w-full appearance-none text-xs sm:text-sm pl-3.5 pr-10 py-2.5 min-h-[42px] rounded-lg border border-slate-200 focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand/20 bg-white text-slate-800 cursor-pointer disabled:bg-slate-50 disabled:text-slate-500 disabled:cursor-not-allowed"
+                >
+                  <option value="Like New">Like New</option>
+                  <option value="Very Good">Very Good</option>
+                  <option value="Good">Good</option>
+                  <option value="Fair">Fair</option>
+                </select>
+                <div className="absolute inset-y-0 right-0 pr-3.5 flex items-center pointer-events-none text-slate-400">
+                  <HugeiconsIcon icon={ArrowDown01Icon} size={16} />
+                </div>
+              </div>
             </div>
           </div>
 
@@ -225,7 +238,11 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({
             <label className="block text-sm font-medium text-slate-700 mb-1.5">
               Reading Status
             </label>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <div
+              role="radiogroup"
+              aria-label="Reading status"
+              className="grid grid-cols-2 sm:grid-cols-4 gap-2"
+            >
               {READING_STATUS_CHOICES.map((choice) => {
                 const isSelected = selectedReadingStatus === choice.value;
                 const Icon = choice.icon;
@@ -233,14 +250,22 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({
                   <button
                     key={choice.label}
                     type="button"
+                    role="radio"
+                    aria-checked={isSelected}
                     onClick={() => setSelectedReadingStatus(choice.value)}
-                    className={`py-2 px-2.5 rounded-lg border text-xs font-medium transition flex items-center justify-center gap-1.5 cursor-pointer ${
+                    className={`h-10 px-2.5 rounded-lg border text-xs font-semibold transition flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 ${
                       isSelected
-                        ? 'bg-brand/10 border-brand text-brand font-semibold'
-                        : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50 hover:border-slate-300'
+                        ? 'border-brand bg-brand text-white shadow-sm'
+                        : 'border-slate-300 bg-white text-slate-700 hover:border-brand'
                     }`}
                   >
-                    {Icon && <HugeiconsIcon icon={Icon} size={13} className="flex-shrink-0" />}
+                    {Icon && (
+                      <HugeiconsIcon
+                        icon={Icon}
+                        size={14}
+                        className={`flex-shrink-0 ${isSelected ? 'text-white' : 'text-slate-500'}`}
+                      />
+                    )}
                     <span>{choice.label}</span>
                   </button>
                 );
@@ -249,30 +274,34 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1.5">
-              Description or Reading Note (Optional)
+            <label htmlFor="edit-book-note" className="block text-sm font-medium text-slate-700 mb-1.5">
+              Personal Note / Copy Description (Optional)
             </label>
             <textarea
+              id="edit-book-note"
               rows={3}
               disabled={isLockedInLoan}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="e.g. Pristine paperback edition with clean pages."
-              className="w-full text-xs p-3 rounded-lg border border-slate-200 focus:outline-none focus:border-brand disabled:bg-slate-50 disabled:text-slate-500 disabled:cursor-not-allowed"
+              placeholder="e.g. Pristine paperback edition with clean pages, or a quick note on why you loved this read."
+              className="w-full text-xs sm:text-sm p-3 rounded-lg border border-slate-200 focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand/20 disabled:bg-slate-50 disabled:text-slate-500 disabled:cursor-not-allowed"
             />
+            <p className="mt-1.5 text-[11px] text-slate-500">
+              Saved to your library record—shown on public listings if shared, and counted toward Active Reader notes.
+            </p>
           </div>
 
           <div className="pt-2 flex items-center justify-end gap-3">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold transition"
+              className="px-4 py-2.5 min-h-[42px] rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-semibold transition cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="px-5 py-2 rounded-lg bg-brand hover:bg-brand-dark text-white text-xs font-semibold shadow-xs transition active:scale-95"
+              className="px-5 py-2.5 min-h-[42px] rounded-lg bg-brand hover:bg-brand-dark text-white text-xs sm:text-sm font-semibold shadow-xs transition active:scale-95 cursor-pointer"
             >
               Save Changes
             </button>

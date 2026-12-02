@@ -1245,6 +1245,25 @@ const BookCircleMain: React.FC = () => {
     }
   };
 
+  const handleUpdateBookDetails = async (updated: {
+    id: string;
+    title: string;
+    author: string;
+    category: BookCategory;
+    condition: 'Like New' | 'Very Good' | 'Good' | 'Fair';
+    description?: string;
+  }) => {
+    setBooksList((prev) =>
+      prev.map((b) => (b.id === updated.id ? { ...b, ...updated } : b))
+    );
+
+    try {
+      await dbService.updateBookDetails(updated.id, updated, currentUser?.id);
+    } catch (e) {
+      console.warn('Could not update book details in database:', e);
+    }
+  };
+
   const handleDeleteBook = async (bookId: string) => {
     // 1. Optimistically remove from local booksList state
     setBooksList((prev) => prev.filter((b) => b.id !== bookId));
@@ -1425,6 +1444,7 @@ const BookCircleMain: React.FC = () => {
                 myBooks={currentUserShelfBooks}
                 onSelectAuthor={handleSelectAuthor}
                 onUpdateBookStatus={handleUpdateBookStatus}
+                onUpdateBookDetails={handleUpdateBookDetails}
                 onDeleteBook={handleDeleteBook}
                 onBookAdded={handleGlobalBookAdded}
                 onNavigateToMessages={(name, bookTitle) => {

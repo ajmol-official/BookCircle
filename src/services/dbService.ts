@@ -452,6 +452,75 @@ export const dbService = {
   },
 
   /**
+   * Update a book's core listing details and personal note while preserving collection privacy tags
+   */
+  async updateBookDetails(
+    bookId: string,
+    updates: {
+      title: string;
+      author: string;
+      category: string;
+      condition: string;
+      description?: string;
+    },
+    userId?: string
+  ): Promise<void> {
+    if (!isSupabaseConfigured()) {
+      return;
+    }
+
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(bookId?.trim() || '')) {
+      return;
+    }
+
+    try {
+      const authUser = (await supabase.auth.getUser()).data.user;
+      const effectiveOwnerId = userId || authUser?.id;
+
+      const { data: existingBook } = await supabase
+        .from('books')
+        .select('description, availability_mode')
+        .eq('id', bookId)
+        .single();
+
+      const rawExistingDesc = existingBook?.description || '';
+      const isPrivate = rawExistingDesc.includes('[PRIVATE_COLLECTION]');
+      const isPersonal =
+        existingBook?.availability_mode === 'personal' ||
+        rawExistingDesc.includes('[PERSONAL_COLLECTION]');
+
+      let nextDescription = cleanDescription(updates.description);
+      if (isPrivate) {
+        nextDescription = `[PRIVATE_COLLECTION] ${nextDescription}`.trim();
+      } else if (isPersonal) {
+        nextDescription = `[PERSONAL_COLLECTION] ${nextDescription}`.trim();
+      }
+
+      let query = supabase
+        .from('books')
+        .update({
+          title: updates.title,
+          author: updates.author,
+          category: updates.category,
+          condition: updates.condition,
+          description: nextDescription,
+        })
+        .eq('id', bookId);
+
+      if (effectiveOwnerId) {
+        query = query.eq('owner_id', effectiveOwnerId);
+      }
+
+      const { error } = await query;
+      if (error) {
+        console.warn('Could not update book details in Supabase:', error);
+      }
+    } catch (err) {
+      console.warn('Could not update book details in Supabase:', err);
+    }
+  },
+
+  /**
    * Update a book's availability status (For Lending, For Donation, Private Collection)
    */
   async updateBookStatus(

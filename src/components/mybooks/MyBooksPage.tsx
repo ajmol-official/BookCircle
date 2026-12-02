@@ -17,42 +17,9 @@ import {
   TickDouble02Icon,
   Alert01Icon,
   ArrowRight01Icon,
+  ArrowDown01Icon,
   CheckmarkCircle02Icon,
 } from '@hugeicons/core-free-icons';
-
-const READING_STATUS_OPTIONS: {
-  value: UserReadingStatusValue;
-  label: string;
-  icon: typeof TickDouble02Icon;
-  iconClass: string;
-  activeRowClass: string;
-  tickClass: string;
-}[] = [
-  {
-    value: 'read',
-    label: 'Read',
-    icon: TickDouble02Icon,
-    iconClass: 'text-slate-600',
-    activeRowClass: 'bg-slate-100 text-slate-900 font-semibold',
-    tickClass: 'text-slate-700',
-  },
-  {
-    value: 'reading',
-    label: 'Reading',
-    icon: BookOpen02Icon,
-    iconClass: 'text-brand',
-    activeRowClass: 'bg-brand/5 text-brand font-semibold',
-    tickClass: 'text-brand',
-  },
-  {
-    value: 'want_to_read',
-    label: 'Not Read',
-    icon: Bookmark02Icon,
-    iconClass: 'text-slate-500',
-    activeRowClass: 'bg-slate-100 text-slate-900 font-semibold',
-    tickClass: 'text-slate-700',
-  },
-];
 import { AddBookModal } from './AddBookModal';
 import { EditBookModal } from './EditBookModal';
 import { GuestShelfShowcase } from './GuestShelfShowcase';
@@ -537,19 +504,25 @@ const MyBooksPageContent: React.FC<MyBooksPageProps> = ({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search your library..."
-              className="w-full text-xs pl-9 pr-3.5 py-2 rounded-xl border border-slate-200 bg-white focus:outline-none focus:border-brand shadow-2xs"
+              className="w-full text-xs pl-9 pr-3.5 py-2 rounded-lg border border-slate-200 bg-white focus:outline-none focus:border-brand shadow-2xs"
             />
           </div>
 
-          <select
-            value={sortBy}
-            onChange={(e) => setSortBy(e.target.value as any)}
-            className="text-xs px-3 py-2 rounded-xl border border-slate-200 bg-white text-slate-700 focus:outline-none focus:border-brand shadow-2xs"
-          >
-            <option value="newest">Sort: Default</option>
-            <option value="title">Sort: Title (A-Z)</option>
-            <option value="author">Sort: Author (A-Z)</option>
-          </select>
+          <div className="relative">
+            <select
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as any)}
+              aria-label="Sort books"
+              className="appearance-none text-xs pl-3 pr-8 py-2 rounded-lg border border-slate-200 bg-white text-slate-700 focus:outline-none focus:border-brand shadow-2xs cursor-pointer"
+            >
+              <option value="newest">Sort: Default</option>
+              <option value="title">Sort: Title (A-Z)</option>
+              <option value="author">Sort: Author (A-Z)</option>
+            </select>
+            <div className="absolute inset-y-0 right-0 pr-2.5 flex items-center pointer-events-none text-slate-400">
+              <HugeiconsIcon icon={ArrowDown01Icon} size={14} />
+            </div>
+          </div>
         </div>
       </div>
 
@@ -595,7 +568,7 @@ const MyBooksPageContent: React.FC<MyBooksPageProps> = ({
                   <img
                     src={book.coverImage}
                     alt={book.title}
-                    className="w-14 h-20 object-cover rounded-xl shadow-xs flex-shrink-0"
+                    className="w-14 h-20 object-cover rounded-lg shadow-xs flex-shrink-0"
                   />
                   <div>
                     <h4 className="font-serif text-base sm:text-lg font-semibold text-slate-800">
@@ -675,11 +648,11 @@ const MyBooksPageContent: React.FC<MyBooksPageProps> = ({
                 </div>
 
                 {/* Right: Actions */}
-                <div className="flex items-center gap-2.5 self-end sm:self-auto relative">
+                <div className="flex items-center gap-2 self-end sm:self-auto relative">
                   {guard.isLocked ? (
                     <button
                       onClick={() => navigate('/activity')}
-                      className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shadow-xs transition"
+                      className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shadow-xs transition cursor-pointer"
                     >
                       <span>View in Activity</span>
                       <HugeiconsIcon icon={ArrowRight01Icon} size={14} />
@@ -690,7 +663,7 @@ const MyBooksPageContent: React.FC<MyBooksPageProps> = ({
                       <button
                         type="button"
                         onClick={() => setActiveMenuBookId(isMenuOpen ? null : book.id)}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 hover:border-slate-300 bg-white text-slate-700 text-xs font-semibold transition hover:bg-slate-50 shadow-2xs"
+                        className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-slate-200 hover:border-slate-300 bg-white text-slate-700 text-xs font-semibold transition hover:bg-slate-50 shadow-2xs cursor-pointer"
                       >
                         <span>Change Status</span>
                         <HugeiconsIcon icon={MoreVerticalIcon} size={14} className="text-slate-500" />
@@ -699,7 +672,7 @@ const MyBooksPageContent: React.FC<MyBooksPageProps> = ({
                       {isMenuOpen && (
                         <div
                           ref={menuRef}
-                          className="absolute right-0 top-full mt-1.5 w-56 bg-white rounded-2xl shadow-xl border border-slate-200 py-1.5 z-30 animate-in fade-in zoom-in-95 duration-150"
+                          className="absolute right-0 top-full mt-1.5 w-52 bg-white rounded-xl shadow-xl border border-slate-200 py-1.5 z-30 animate-in fade-in zoom-in-95 duration-150"
                         >
                           <div className="px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-500">
                             Book Status
@@ -708,7 +681,7 @@ const MyBooksPageContent: React.FC<MyBooksPageProps> = ({
                           <button
                             type="button"
                             onClick={() => handleRequestStatusChange(book, 'lending')}
-                            className={`w-full px-3 py-2 text-left text-xs flex items-center justify-between transition ${
+                            className={`w-full px-3 py-2 text-left text-xs flex items-center justify-between transition cursor-pointer ${
                               book.availabilityMode === 'lending'
                                 ? 'bg-brand/5 text-brand font-semibold'
                                 : 'text-slate-700 hover:bg-slate-50'
@@ -726,7 +699,7 @@ const MyBooksPageContent: React.FC<MyBooksPageProps> = ({
                           <button
                             type="button"
                             onClick={() => handleRequestStatusChange(book, 'donation')}
-                            className={`w-full px-3 py-2 text-left text-xs flex items-center justify-between transition ${
+                            className={`w-full px-3 py-2 text-left text-xs flex items-center justify-between transition cursor-pointer ${
                               book.availabilityMode === 'donation'
                                 ? 'bg-amber-50 text-amber-800 font-semibold'
                                 : 'text-slate-700 hover:bg-slate-50'
@@ -744,7 +717,7 @@ const MyBooksPageContent: React.FC<MyBooksPageProps> = ({
                           <button
                             type="button"
                             onClick={() => handleRequestStatusChange(book, 'personal')}
-                            className={`w-full px-3 py-2 text-left text-xs flex items-center justify-between transition ${
+                            className={`w-full px-3 py-2 text-left text-xs flex items-center justify-between transition cursor-pointer ${
                               book.availabilityMode === 'personal'
                                 ? 'bg-slate-100 text-slate-900 font-semibold'
                                 : 'text-slate-700 hover:bg-slate-50'
@@ -761,63 +734,11 @@ const MyBooksPageContent: React.FC<MyBooksPageProps> = ({
 
                           <div className="border-t border-slate-100 my-1" />
 
-                          <div className="px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                            Reading Status
-                          </div>
-
-                          {READING_STATUS_OPTIONS.map((item) => {
-                            const Icon = item.icon;
-                            const isSelected = currentReadingStatus === item.value;
-                            return (
-                              <button
-                                key={item.value}
-                                type="button"
-                                onClick={() => handleReadingStatusChange(book, item.value)}
-                                className={`w-full px-3 py-2 text-left text-xs flex items-center justify-between transition cursor-pointer ${
-                                  isSelected ? item.activeRowClass : 'text-slate-700 hover:bg-slate-50'
-                                }`}
-                              >
-                                <span className="flex items-center gap-2">
-                                  <HugeiconsIcon icon={Icon} size={14} className={item.iconClass} />
-                                  <span>{item.label}</span>
-                                </span>
-                                {isSelected && (
-                                  <HugeiconsIcon icon={Tick01Icon} size={14} className={item.tickClass} />
-                                )}
-                              </button>
-                            );
-                          })}
-
-                          {currentReadingStatus && (
-                            <button
-                              type="button"
-                              onClick={() => handleReadingStatusChange(book, null)}
-                              className="w-full px-3 py-1.5 text-left text-xs text-slate-500 hover:bg-slate-50 hover:text-slate-700 transition cursor-pointer"
-                            >
-                              Clear Reading Status
-                            </button>
-                          )}
-
-                          <div className="border-t border-slate-100 my-1" />
-
-                          {/* Edit Details */}
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setActiveMenuBookId(null);
-                              setEditingBook(book);
-                            }}
-                            className="w-full px-3 py-2 text-left text-xs text-slate-700 hover:bg-slate-50 flex items-center gap-2 transition"
-                          >
-                            <HugeiconsIcon icon={PencilEdit02Icon} size={14} className="text-slate-500" />
-                            <span>Edit Information</span>
-                          </button>
-
                           {/* Delete Book */}
                           <button
                             type="button"
                             onClick={() => handleRequestDelete(book)}
-                            className="w-full px-3 py-2 text-left text-xs text-red-600 hover:bg-red-50 flex items-center gap-2 transition font-medium"
+                            className="w-full px-3 py-2 text-left text-xs text-red-600 hover:bg-red-50 flex items-center gap-2 transition font-medium cursor-pointer"
                           >
                             <HugeiconsIcon icon={Delete02Icon} size={14} className="text-red-500" />
                             <span>Delete Book</span>
@@ -831,7 +752,7 @@ const MyBooksPageContent: React.FC<MyBooksPageProps> = ({
                   <button
                     type="button"
                     onClick={() => setEditingBook(book)}
-                    className="p-2 min-w-[36px] min-h-[36px] rounded-xl text-slate-500 hover:text-slate-700 hover:bg-slate-100 transition flex items-center justify-center cursor-pointer"
+                    className="w-8 h-8 rounded-lg border border-slate-200 hover:border-slate-300 bg-white hover:bg-slate-50 text-slate-600 hover:text-slate-800 shadow-2xs transition flex items-center justify-center flex-shrink-0 cursor-pointer"
                     title={
                       guard.isLocked
                         ? 'Update reading status (listing details locked during active loan)'
@@ -839,7 +760,7 @@ const MyBooksPageContent: React.FC<MyBooksPageProps> = ({
                     }
                     aria-label="Edit book details"
                   >
-                    <HugeiconsIcon icon={PencilEdit02Icon} size={16} />
+                    <HugeiconsIcon icon={PencilEdit02Icon} size={15} />
                   </button>
                 </div>
               </div>
@@ -961,14 +882,14 @@ const MyBooksPageContent: React.FC<MyBooksPageProps> = ({
               <button
                 type="button"
                 onClick={() => setDeletingBook(null)}
-                className="flex-1 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold text-xs sm:text-sm transition"
+                className="flex-1 py-2.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold text-xs sm:text-sm transition"
               >
                 Cancel
               </button>
               <button
                 type="button"
                 onClick={() => applyDeleteBook(deletingBook.id)}
-                className="flex-1 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 active:scale-[0.98] text-white font-semibold text-xs sm:text-sm shadow-md transition"
+                className="flex-1 py-2.5 rounded-lg bg-red-600 hover:bg-red-700 active:scale-[0.98] text-white font-semibold text-xs sm:text-sm shadow-md transition"
               >
                 Delete Book
               </button>
@@ -1010,14 +931,14 @@ const MyBooksPageContent: React.FC<MyBooksPageProps> = ({
                   setLockedModalNotice(null);
                   navigate('/activity');
                 }}
-                className="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs sm:text-sm transition"
+                className="px-4 py-2.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs sm:text-sm transition"
               >
                 View in Activity
               </button>
               <button
                 type="button"
                 onClick={() => setLockedModalNotice(null)}
-                className="px-4 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold text-xs sm:text-sm transition"
+                className="px-4 py-2.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold text-xs sm:text-sm transition"
               >
                 Understood
               </button>
@@ -1059,7 +980,7 @@ const MyBooksPageContent: React.FC<MyBooksPageProps> = ({
               <button
                 type="button"
                 onClick={() => setPendingCancellationModal(null)}
-                className="px-4 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold text-xs sm:text-sm transition"
+                className="px-4 py-2.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold text-xs sm:text-sm transition"
               >
                 Keep Requests (Cancel)
               </button>
@@ -1079,7 +1000,7 @@ const MyBooksPageContent: React.FC<MyBooksPageProps> = ({
                   }
                   setPendingCancellationModal(null);
                 }}
-                className="px-5 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-semibold text-xs sm:text-sm shadow-sm transition active:scale-95"
+                className="px-5 py-2.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-semibold text-xs sm:text-sm shadow-sm transition active:scale-95"
               >
                 Proceed & Cancel Requests
               </button>
