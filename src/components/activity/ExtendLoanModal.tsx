@@ -140,7 +140,7 @@ export const ExtendLoanModal: React.FC<ExtendLoanModalProps> = ({
         <form onSubmit={handleSubmit} className="space-y-4">
           {/* Extension Duration Selector */}
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-2">
+            <label className="block text-sm font-medium text-slate-700 mb-2">
               Select Extension Duration
             </label>
             <div className="grid grid-cols-3 gap-2.5">
@@ -178,7 +178,7 @@ export const ExtendLoanModal: React.FC<ExtendLoanModalProps> = ({
 
           {/* Note to Owner */}
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+            <label className="block text-sm font-medium text-slate-700 mb-1.5">
               Friendly Note to {loan.ownerName}
             </label>
             <textarea

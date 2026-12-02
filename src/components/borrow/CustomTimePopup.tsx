@@ -101,7 +101,7 @@ export const CustomTimePopup: React.FC<CustomTimePopupProps> = ({
             <div className="flex items-center justify-between mb-1.5">
               <label
                 htmlFor={inputId}
-                className="text-[11px] font-semibold uppercase tracking-wider text-slate-500"
+                className="text-sm font-medium text-slate-700"
               >
                 Meeting Time
               </label>

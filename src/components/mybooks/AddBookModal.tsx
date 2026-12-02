@@ -106,14 +106,18 @@ const AVAILABILITY_OPTIONS = [
   }
 ] as const;
 
-const CATEGORY_OPTIONS: Array<'General' | 'Fiction' | 'Non-fiction' | 'Science' | 'History' | 'Poetry'> = [
-  'General',
+const CATEGORY_OPTIONS = [
   'Fiction',
   'Non-fiction',
   'Science',
   'History',
   'Poetry',
-];
+] as const;
+
+type SelectableCategory = (typeof CATEGORY_OPTIONS)[number];
+
+const normalizeSelectableCategory = (cat?: string): '' | SelectableCategory =>
+  CATEGORY_OPTIONS.includes(cat as SelectableCategory) ? (cat as SelectableCategory) : '';
 
 const isPlaceholderCoverUrl = (url?: string): boolean => {
   if (!url) return true;
@@ -165,7 +169,7 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
   const [author, setAuthor] = useState('');
   const [translator, setTranslator] = useState('');
   const [translationLanguage, setTranslationLanguage] = useState('');
-  const [category, setCategory] = useState<'General' | 'Fiction' | 'Non-fiction' | 'Science' | 'History' | 'Poetry'>('General');
+  const [category, setCategory] = useState<'' | SelectableCategory>('');
   const [edition, setEdition] = useState('');
   const [condition, setCondition] = useState<string>('');
   const [availability, setAvailability] = useState<'lending' | 'donation' | 'personal'>('personal');
@@ -287,7 +291,7 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
       } else {
         setCoverUrl('');
       }
-      if (initialBook.category) setCategory(initialBook.category);
+      if (initialBook.category) setCategory(normalizeSelectableCategory(initialBook.category));
       if (initialBook.catalogId) {
         setMatchedCatalogId(initialBook.catalogId);
       }
@@ -309,7 +313,7 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
     setActiveAuthorIndex(-1);
     setTranslator('');
     setTranslationLanguage('');
-    setCategory('General');
+    setCategory('');
     setEdition('');
     setCondition('');
     setAvailability('personal');
@@ -473,7 +477,7 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
     setTitle(match.title);
     setAuthor(matchedDirAuthor ? matchedDirAuthor.name : match.author);
     setSelectedAuthorId(matchedDirAuthor?.id || null);
-    setCategory(match.category);
+    setCategory(normalizeSelectableCategory(match.category));
     if (match.source === 'community' && match.coverImage && !isPlaceholderCoverUrl(match.coverImage)) {
       setCoverUrl(match.coverImage);
     } else {
@@ -627,13 +631,16 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
         educationLevel: classification === 'academic' ? educationLevel : undefined,
       });
 
+      const normalizedSuggestedCategory = normalizeSelectableCategory(suggestion.suggestedCategory);
       const hasUsefulSuggestion =
         normalizeAuthorText(suggestion.correctedTitle) !== normalizeAuthorText(cleanTitle) ||
         Boolean(
           suggestion.suggestedAuthor &&
             normalizeAuthorText(suggestion.suggestedAuthor) !== normalizeAuthorText(author),
         ) ||
-        (classification === 'general' && suggestion.suggestedCategory !== category) ||
+        (classification === 'general' &&
+          Boolean(normalizedSuggestedCategory) &&
+          normalizedSuggestedCategory !== category) ||
         (classification === 'academic' && Boolean(suggestion.suggestedSubject));
 
       if (!hasUsefulSuggestion && suggestion.confidence === 'low') {
@@ -670,7 +677,10 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
       setSelectedAuthorId(matchedDirAuthor?.id || null);
     }
     if (classification === 'general') {
-      setCategory(aiSuggestion.suggestedCategory);
+      const normalizedSuggestedCategory = normalizeSelectableCategory(aiSuggestion.suggestedCategory);
+      if (normalizedSuggestedCategory) {
+        setCategory(normalizedSuggestedCategory);
+      }
     } else if (classification === 'academic' && aiSuggestion.suggestedSubject && !academicSubject.trim()) {
       setAcademicSubject(aiSuggestion.suggestedSubject);
     }
@@ -704,6 +714,7 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
     if (e.target.files && e.target.files[0]) {
       processImageFile(e.target.files[0]);
     }
+    e.target.value = '';
   };
 
   const handleDragOver = (e: React.DragEvent) => {
@@ -749,6 +760,10 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
         setFormError('Please specify the Translation Language.');
         return;
       }
+    }
+    if (!category) {
+      setFormError('Please select a genre / category.');
+      return;
     }
     setFormError(null);
     setGeneralStep(2);
@@ -818,6 +833,11 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
     const resolvedAuthorId = matchedAuthorForSave?.id || undefined;
 
     if (classification === 'general') {
+      if (!category) {
+        setGeneralStep(1);
+        setFormError('Please select a genre / category.');
+        return;
+      }
       const bookPayload = {
         title: cleanTitleStr,
         author: canonicalAuthorName,
@@ -1072,7 +1092,7 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
     return (
       <div ref={autocompleteRef} className="relative">
         <div className="flex items-center justify-between mb-1.5">
-          <label className="text-xs font-semibold uppercase tracking-wider text-ink-secondary">
+          <label className="text-sm font-medium text-ink-secondary">
             {fieldLabel} <span className="text-red-500">*</span>
           </label>
           {matchedCatalogId && (
@@ -1212,7 +1232,7 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
     return (
       <div ref={authorAutocompleteRef} className="relative">
         <div className="flex items-center justify-between gap-2 mb-1.5">
-          <label className="text-xs font-semibold uppercase tracking-wider text-ink-secondary">
+          <label className="text-sm font-medium text-ink-secondary">
             {label} <span className="text-red-500">*</span>
           </label>
           {linkedAuthor && (
@@ -1325,7 +1345,7 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
     <div>
       <label
         htmlFor={selectId}
-        className="block text-xs font-semibold uppercase tracking-wider text-ink-secondary mb-1.5"
+        className="block text-sm font-medium text-ink-secondary mb-1.5"
       >
         Book Condition <span className="text-red-500">*</span>
       </label>
@@ -1360,12 +1380,12 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
 
   const renderCoverUploadField = (emptyPromptText: string) => (
     <div>
-      <div className="flex items-center justify-between mb-1.5">
-        <label className="text-xs font-semibold uppercase tracking-wider text-ink-secondary">
+      <div className="flex items-center justify-between mb-1.5 min-h-[20px]">
+        <label className="text-sm font-medium text-ink-secondary">
           Upload Cover Image <span className="text-red-500">*</span>
         </label>
         {coverUrl && (
-          <span className="text-[11px] text-emerald-700 font-medium flex items-center gap-1">
+          <span className="text-[11px] text-emerald-700 font-medium flex items-center gap-1 leading-none">
             <HugeiconsIcon icon={CheckmarkCircle02Icon} size={14} />
             Cover photo ready
           </span>
@@ -1373,7 +1393,7 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
       </div>
 
       {coverUrl ? (
-        <div className="p-3.5 min-h-[110px] bg-surface-subtle rounded-2xl border border-slate-200 shadow-sm flex items-center gap-4">
+        <div className="px-3.5 py-3 min-h-[112px] sm:h-[112px] bg-surface-subtle rounded-2xl border border-slate-200 shadow-sm flex items-center gap-4">
           <img
             src={coverUrl}
             alt="Book cover preview"
@@ -1383,10 +1403,10 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
             <p className="text-sm font-semibold text-ink-primary truncate">
               {isCustomUploaded ? 'Custom Photo Uploaded' : 'Cover Loaded from Previous Record'}
             </p>
-            <p className="text-xs text-ink-muted mt-0.5">
+            <p className="text-xs text-ink-muted mt-0.5 truncate">
               {isCustomUploaded
                 ? 'Uploaded from your device'
-                : 'Using existing catalog cover — you can replace it anytime'}
+                : 'Using existing catalog cover — replace anytime'}
             </p>
             <div className="flex items-center gap-2 mt-2">
               <button
@@ -1402,6 +1422,7 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
                 onClick={() => {
                   setCoverUrl('');
                   setIsCustomUploaded(false);
+                  if (fileInputRef.current) fileInputRef.current.value = '';
                 }}
                 className="text-xs font-medium text-red-500 hover:text-red-700 px-2 py-1 flex items-center gap-1 transition cursor-pointer"
               >
@@ -1417,9 +1438,9 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
           onDragOver={handleDragOver}
           onDragLeave={handleDragLeave}
           onDrop={handleDrop}
-          className={`p-3.5 min-h-[110px] bg-surface-subtle rounded-2xl border-2 border-dashed transition-all cursor-pointer flex items-center gap-4 ${
+          className={`px-3.5 py-3 min-h-[112px] sm:h-[112px] bg-surface-subtle rounded-2xl border-2 border-dashed transition-colors cursor-pointer flex items-center gap-4 ${
             isDragging
-              ? 'border-brand bg-brand/5 scale-[1.01]'
+              ? 'border-brand bg-brand/5'
               : 'border-surface-border hover:border-brand/60 hover:bg-surface-card'
           }`}
         >
@@ -1461,7 +1482,7 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
         {/* Close Button */}
         <button
           onClick={handleModalClose}
-          className={`absolute top-4 right-4 sm:top-6 sm:right-6 z-10 ${MODAL_CLOSE_BTN_CLASS}`}
+          className={`absolute top-4 right-4 sm:top-8 sm:right-10 z-10 ${MODAL_CLOSE_BTN_CLASS}`}
           aria-label="Close modal"
         >
           <HugeiconsIcon icon={Cancel01Icon} size={20} />
@@ -1667,7 +1688,7 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
               ───────────────────────────────────────────────────────────── */
               <div>
                 {/* Header & Step Indicator */}
-                <div className="pb-4 border-b border-surface-border mb-5 pr-10">
+                <div className="pb-3.5 border-b border-surface-border mb-4 pr-10">
                   <div className="flex items-center">
                     <span className="text-[11px] font-bold uppercase tracking-wider text-brand bg-brand/10 px-2.5 py-0.5 rounded-full">
                       General Book · Step {generalStep} of 2
@@ -1694,7 +1715,7 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
                   <form onSubmit={handleGeneralStep1Continue} className="space-y-4">
                     {/* Copy Type Selection: Original vs Translated */}
                     <div>
-                      <label className="block text-xs font-semibold uppercase tracking-wider text-ink-secondary mb-1.5">
+                      <label className="block text-sm font-medium text-ink-secondary mb-1.5">
                         Copy Type
                       </label>
                       <div className="grid grid-cols-2 gap-3 text-xs">
@@ -1712,7 +1733,7 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
                             }}
                             className={`p-3 rounded-xl border text-left transition cursor-pointer touch-target-44 ${
                               generalType === item.id
-                                ? 'bg-brand text-white border-brand shadow-sm font-semibold'
+                                ? 'bg-brand text-white border-brand shadow-sm'
                                 : 'bg-surface-subtle hover:bg-surface-card text-ink-secondary border-surface-border'
                             }`}
                           >
@@ -1742,7 +1763,7 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
                       )
                     ) : (
                       /* Translated Copy: Original Author in a single line, Translator + Translation Language in a single line */
-                      <div className="space-y-3.5">
+                      <div className="space-y-4">
                         {renderAuthorAutocompleteField(
                           'Original Author',
                           'Original Author (e.g. Leo Tolstoy, হুমায়ূন আহমেদ)'
@@ -1750,7 +1771,7 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
 
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                           <div>
-                            <label className="block text-xs font-semibold uppercase tracking-wider text-ink-secondary mb-1.5">
+                            <label className="block text-sm font-medium text-ink-secondary mb-1.5">
                               Translator <span className="text-red-500">*</span>
                             </label>
                             <input
@@ -1764,7 +1785,7 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
                           </div>
 
                           <div>
-                            <label className="block text-xs font-semibold uppercase tracking-wider text-ink-secondary mb-1.5">
+                            <label className="block text-sm font-medium text-ink-secondary mb-1.5">
                               Translation Language <span className="text-red-500">*</span>
                             </label>
                             <div className="relative">
@@ -1790,31 +1811,51 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
 
                     {/* Genre / Category Selector */}
                     <div>
-                      <label className="block text-xs font-semibold uppercase tracking-wider text-ink-secondary mb-1.5">
+                      <label className="block text-sm font-medium text-ink-secondary mb-1.5">
                         Genre / Category <span className="text-red-500">*</span>
                       </label>
-                      <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 text-xs">
-                        {CATEGORY_OPTIONS.map((cat) => (
-                          <button
-                            key={cat}
-                            type="button"
-                            onClick={() => setCategory(cat)}
-                            className={`min-h-[42px] py-2 px-2.5 rounded-xl border text-center transition font-semibold cursor-pointer touch-target-44 ${
-                              category === cat
-                                ? 'bg-brand text-white border-brand shadow-sm'
-                                : 'bg-surface-subtle hover:bg-surface-card text-ink-secondary border-surface-border'
-                            }`}
-                          >
-                            {cat}
-                          </button>
-                        ))}
+                      <div
+                        role="radiogroup"
+                        aria-label="Genre or category"
+                        className="flex flex-wrap sm:grid sm:grid-cols-5 gap-2"
+                      >
+                        {CATEGORY_OPTIONS.map((cat) => {
+                          const isSelected = category === cat;
+                          return (
+                            <button
+                              key={cat}
+                              type="button"
+                              role="radio"
+                              aria-checked={isSelected}
+                              onClick={() => {
+                                setCategory(cat);
+                                if (formError) setFormError(null);
+                              }}
+                              className={`group flex-1 sm:flex-none min-w-[92px] sm:min-w-0 h-10 max-h-[40px] px-2.5 rounded-lg border text-xs font-semibold transition flex items-center justify-center whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 ${
+                                isSelected
+                                  ? 'border-brand bg-brand text-white shadow-sm focus-visible:ring-brand/40'
+                                  : 'border-slate-300 bg-white text-slate-700 hover:border-brand hover:bg-white focus-visible:ring-brand/40'
+                              }`}
+                            >
+                              <span
+                                className={
+                                  isSelected
+                                    ? 'text-white'
+                                    : 'transition-colors group-hover:text-brand'
+                                }
+                              >
+                                {cat}
+                              </span>
+                            </button>
+                          );
+                        })}
                       </div>
                     </div>
 
                     {/* Optional Edition Field (Only for Original Copy) */}
                     {generalType === 'original' && (
                       <div>
-                        <label className="block text-xs font-semibold uppercase tracking-wider text-ink-secondary mb-1.5 flex items-center justify-between">
+                        <label className="text-sm font-medium text-ink-secondary mb-1.5 flex items-center justify-between">
                           <span>Edition</span>
                           <span className="text-[11px] text-ink-muted normal-case font-normal">(Optional)</span>
                         </label>
@@ -1857,7 +1898,7 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
 
                     {/* Availability (Required) */}
                     <div>
-                      <label className="block text-xs font-semibold uppercase tracking-wider text-ink-secondary mb-1.5">
+                      <label className="block text-sm font-medium text-ink-secondary mb-1.5">
                         Availability <span className="text-red-500">*</span>
                       </label>
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
@@ -1925,7 +1966,7 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
               ───────────────────────────────────────────────────────────── */
               <div>
                 {/* Header & Step Indicator */}
-                <div className="pb-4 border-b border-surface-border mb-5 pr-10">
+                <div className="pb-3.5 border-b border-surface-border mb-4 pr-10">
                   <div className="flex items-center">
                     <span className="text-[11px] font-bold uppercase tracking-wider text-amber-800 bg-amber-50 px-2.5 py-0.5 rounded-full border border-amber-200">
                       Academic Donation · Step {academicStep} of 2
@@ -1954,7 +1995,7 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
                   <form onSubmit={handleAcademicStep1Continue} className="space-y-4">
                     {/* Education Level (Required) */}
                     <div>
-                      <label className="block text-xs font-semibold uppercase tracking-wider text-ink-secondary mb-1.5">
+                      <label className="block text-sm font-medium text-ink-secondary mb-1.5">
                         Education Level <span className="text-red-500">*</span>
                       </label>
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
@@ -1994,7 +2035,7 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
 
                     {/* Subject Field */}
                     <div>
-                      <label className="block text-xs font-semibold uppercase tracking-wider text-ink-secondary mb-1.5">
+                      <label className="block text-sm font-medium text-ink-secondary mb-1.5">
                         Subject <span className="text-red-500">*</span>
                       </label>
                       <input
@@ -2011,7 +2052,7 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
                     <div>
                       {educationLevel === 'School' && (
                         <div>
-                          <label className="block text-xs font-semibold uppercase tracking-wider text-ink-secondary mb-1.5">
+                          <label className="block text-sm font-medium text-ink-secondary mb-1.5">
                             Class / Grade <span className="text-red-500">*</span>
                           </label>
                           <input
@@ -2027,7 +2068,7 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
 
                       {educationLevel === 'College' && (
                         <div>
-                          <label className="block text-xs font-semibold uppercase tracking-wider text-ink-secondary mb-1.5">
+                          <label className="block text-sm font-medium text-ink-secondary mb-1.5">
                             College Group / Stream <span className="text-red-500">*</span>
                           </label>
                           <div className="grid grid-cols-3 gap-2 text-xs">
@@ -2051,7 +2092,7 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
 
                       {educationLevel === 'University' && (
                         <div>
-                          <label className="block text-xs font-semibold uppercase tracking-wider text-ink-secondary mb-1.5">
+                          <label className="block text-sm font-medium text-ink-secondary mb-1.5">
                             Department & Course <span className="text-red-500">*</span>
                           </label>
                           <input
@@ -2067,7 +2108,7 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
 
                       {educationLevel === 'Professional' && (
                         <div>
-                          <label className="block text-xs font-semibold uppercase tracking-wider text-ink-secondary mb-1.5">
+                          <label className="block text-sm font-medium text-ink-secondary mb-1.5">
                             Professional Field / Track <span className="text-red-500">*</span>
                           </label>
                           <input
@@ -2084,7 +2125,7 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
 
                     {/* Edition (Optional) */}
                     <div>
-                      <label className="block text-xs font-semibold uppercase tracking-wider text-ink-secondary mb-1.5 flex items-center justify-between">
+                      <label className="text-sm font-medium text-ink-secondary mb-1.5 flex items-center justify-between">
                         <span>Edition</span>
                         <span className="text-[11px] text-ink-muted normal-case font-normal">(Optional)</span>
                       </label>

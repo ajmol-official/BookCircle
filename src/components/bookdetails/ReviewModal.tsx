@@ -128,7 +128,7 @@ export const ReviewModal: React.FC<ReviewModalProps> = ({
             
             {/* Star rating selector */}
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-2">
+              <label className="block text-sm font-medium text-slate-700 mb-2">
                 Your Rating
               </label>
               <div className="flex items-center gap-2">
@@ -159,7 +159,7 @@ export const ReviewModal: React.FC<ReviewModalProps> = ({
 
             {/* Review Headline (Optional) */}
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
+              <label className="block text-sm font-medium text-slate-700 mb-1.5">
                 Review Headline <span className="text-slate-400 font-normal lowercase">(optional)</span>
               </label>
               <input
@@ -173,7 +173,7 @@ export const ReviewModal: React.FC<ReviewModalProps> = ({
 
             {/* Review text */}
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
+              <label className="block text-sm font-medium text-slate-700 mb-1.5">
                 Your Thoughts
               </label>
               <textarea

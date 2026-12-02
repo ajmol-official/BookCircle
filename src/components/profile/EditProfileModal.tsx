@@ -237,7 +237,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
             {/* 1. Avatar Selection Section */}
             <div className="p-4 rounded-2xl bg-slate-50/80 border border-slate-200/80 space-y-3">
               <div className="flex items-center justify-between">
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700">
+                <label className="block text-sm font-medium text-slate-700">
                   Profile Picture
                 </label>
                 <div className="flex items-center gap-2">
@@ -371,7 +371,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
             {/* 2. Basic Info Fields */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
+                <label className="block text-sm font-medium text-slate-700 mb-1.5">
                   Full Name <span className="text-red-500">*</span>
                 </label>
                 <input
@@ -385,7 +385,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
+                <label className="block text-sm font-medium text-slate-700 mb-1.5">
                   Neighborhood Location
                 </label>
                 <input
@@ -399,7 +399,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
             </div>
 
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
+              <label className="block text-sm font-medium text-slate-700 mb-1.5">
                 Bio & Reading Habit
               </label>
               <textarea
@@ -414,7 +414,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
             {/* 3. Favorite Genres / Reading Preferences */}
             <div>
               <div className="flex items-center justify-between mb-2">
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700">
+                <label className="block text-sm font-medium text-slate-700">
                   Reading Preferences / Favorite Genres
                 </label>
                 <span className="text-[11px] text-slate-500">

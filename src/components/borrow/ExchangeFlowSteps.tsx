@@ -38,6 +38,7 @@ const VARIANT_THEME = {
     textareaFocus: 'focus:border-brand focus:ring-1 focus:ring-brand',
     termsValue: '30-day loan period',
     termsClass: 'text-brand',
+    pickTimeIcon: 'text-brand',
   },
   gift: {
     cardBg: 'bg-[#E4F2EE] border-emerald-200/80',
@@ -61,6 +62,7 @@ const VARIANT_THEME = {
     textareaFocus: 'focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600',
     termsValue: 'Free to keep permanently',
     termsClass: 'text-[#02804D]',
+    pickTimeIcon: 'text-emerald-600',
   },
 } as const;
 
@@ -225,7 +227,7 @@ export const MeetupDateTimeStep: React.FC<MeetupDateTimeStepProps> = ({
       {/* Select Date (7 days, unselected initially) */}
       <div>
         <div className="flex items-baseline gap-1.5 flex-wrap mb-2.5">
-          <label className="text-xs font-semibold uppercase tracking-wider text-slate-600">
+          <label className="text-sm font-medium text-slate-700">
             Select Date
           </label>
           <span className="text-[11px] text-slate-400">
@@ -280,7 +282,7 @@ export const MeetupDateTimeStep: React.FC<MeetupDateTimeStepProps> = ({
 
       {/* Select Time (unselected initially) */}
       <div>
-        <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-2.5">
+        <label className="block text-sm font-medium text-slate-700 mb-2.5">
           Select Time
         </label>
 
@@ -307,9 +309,10 @@ export const MeetupDateTimeStep: React.FC<MeetupDateTimeStepProps> = ({
           >
             <HugeiconsIcon
               icon={Clock01Icon}
-              size={14}
+              size={16}
+              strokeWidth={1.5}
               className={
-                isCustomTime ? 'text-white' : `text-slate-500 ${theme.optionMainHover}`
+                isCustomTime ? 'text-white' : `${theme.pickTimeIcon} ${theme.optionMainHover}`
               }
             />
             <span
@@ -393,7 +396,7 @@ export const MeetupLocationStep: React.FC<MeetupLocationStepProps> = ({
       />
 
       <div>
-        <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-2.5">
+        <label className="block text-sm font-medium text-slate-700 mb-2.5">
           Proposed Location
         </label>
 
@@ -546,7 +549,7 @@ export const MeetupConfirmStep: React.FC<MeetupConfirmStepProps> = ({
       <div className="rounded-xl bg-slate-50 border border-slate-200/80 divide-y divide-slate-200/80 px-4 sm:px-5 text-xs sm:text-sm">
         <div className="py-2 flex items-center justify-between gap-4">
           <span className="text-slate-500 font-medium">{roleLabel}</span>
-          <div className="flex items-center gap-2 font-semibold text-slate-800 min-w-0">
+          <div className="flex items-center gap-2 font-medium text-slate-800 min-w-0">
             {sanitizedAvatar ? (
               <img
                 src={sanitizedAvatar}
@@ -567,21 +570,21 @@ export const MeetupConfirmStep: React.FC<MeetupConfirmStepProps> = ({
 
         <div className="py-2 flex items-center justify-between gap-4">
           <span className="text-slate-500 font-medium">Date &amp; Time</span>
-          <span className="font-semibold text-slate-800 text-right">
+          <span className="font-medium text-slate-800 text-right">
             {effectiveTime} · {selectedDate}
           </span>
         </div>
 
         <div className="py-2 flex items-center justify-between gap-4">
           <span className="text-slate-500 font-medium">Meetup Location</span>
-          <span className="font-semibold text-slate-800 text-right max-w-xs truncate">
+          <span className="font-medium text-slate-800 text-right max-w-xs truncate">
             {effectiveSpot}
           </span>
         </div>
 
         <div className="py-2 flex items-center justify-between gap-4">
           <span className="text-slate-500 font-medium">{termsLabel}</span>
-          <span className={`font-semibold text-right text-xs sm:text-sm ${theme.termsClass}`}>
+          <span className={`font-medium text-right text-xs sm:text-sm ${theme.termsClass}`}>
             {theme.termsValue}
           </span>
         </div>
@@ -591,7 +594,7 @@ export const MeetupConfirmStep: React.FC<MeetupConfirmStepProps> = ({
         <div className="flex items-center justify-between mb-1.5">
           <label
             htmlFor={noteInputId}
-            className="text-xs font-semibold text-slate-600"
+            className="text-sm font-medium text-slate-700"
           >
             {noteLabel}
           </label>

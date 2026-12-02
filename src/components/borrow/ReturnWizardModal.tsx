@@ -228,7 +228,7 @@ export const ReturnWizardModal: React.FC<ReturnWizardModalProps> = ({
 
               {/* Date selection cards */}
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-2">
+                <label className="block text-sm font-medium text-slate-700 mb-2">
                   Select Date
                 </label>
                 <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
@@ -259,7 +259,7 @@ export const ReturnWizardModal: React.FC<ReturnWizardModalProps> = ({
               {/* Time selection chips + Custom Time Input */}
               <div>
                 <div className="flex items-center justify-between mb-2">
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600">
+                  <label className="block text-sm font-medium text-slate-700">
                     Select Time
                   </label>
                   {isCustomTime && effectiveTime && (
@@ -341,7 +341,7 @@ export const ReturnWizardModal: React.FC<ReturnWizardModalProps> = ({
 
               {/* Predefined Public Meetup Spots (Reduced to 2 highly practical choices) */}
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-2">
+                <label className="block text-sm font-medium text-slate-700 mb-2">
                   Public Meetup Location
                 </label>
                 <div className="space-y-2">
@@ -396,7 +396,7 @@ export const ReturnWizardModal: React.FC<ReturnWizardModalProps> = ({
 
               {/* Note to owner */}
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
+                <label className="block text-sm font-medium text-slate-700 mb-1.5">
                   Note to {book.owner} (optional)
                 </label>
                 <textarea
