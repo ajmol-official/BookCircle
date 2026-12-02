@@ -79,39 +79,67 @@ export const ReaderCard: React.FC<ReaderCardProps> = ({ reader, onBrowseShelf })
     return lending + donation;
   }, [reader.booksAvailable, reader.booksForLending, reader.booksForDonation]);
 
-  // Completed transactions / successful returns
-  const successfulReturns = useMemo(() => {
-    return (reader as any).totalReturns ?? reader.totalBorrows ?? 0;
-  }, [reader]);
-
   // Trust system & reliability metrics
   const trustInfo = useMemo(() => {
     const tier = (reader.trustTier || '').toLowerCase();
     const borrows = (reader as any).totalReturns ?? reader.totalBorrows ?? 0;
 
-    // Handle new readers with limited history fairly
-    if (borrows < 3 && !tier.includes('tier 3') && !tier.includes('tier 4') && !tier.includes('tier 5')) {
+    // Parse percentage from trustScore only when completed returns exist
+    let onTimePercent: string | null = null;
+    if (reader.trustScore) {
+      const match = reader.trustScore.match(/(\d+)%/);
+      if (match) onTimePercent = `${match[1]}%`;
+    }
+
+    // Handle new readers (0 returns) honestly without faking 100%
+    if (borrows === 0 && !tier.includes('tier 3') && !tier.includes('tier 4') && !tier.includes('tier 5')) {
       return {
         label: 'New reader',
         badgeClass: 'bg-slate-50 text-slate-700 border-slate-200/80',
         iconClass: 'text-slate-500',
         isNew: true,
-        reliabilityMetric: borrows > 0 ? `${borrows} returns completed` : null
+        reliabilityDisplay: 'New',
+        reliabilitySublabel: 'no returns yet',
+        reliabilityColorClass: 'text-slate-500',
+        mobileMetric: 'New borrower',
+        mobilePillClass: 'text-slate-600 bg-slate-100 border-slate-200/80',
       };
     }
 
-    // Derive on-time return rate percentage
-    let onTimePercent = '100%';
-    if (reader.trustScore) {
-      const match = reader.trustScore.match(/(\d+)%/);
-      if (match) onTimePercent = `${match[1]}%`;
-    } else if (tier.includes('tier 4')) {
-      onTimePercent = '98%';
-    } else if (tier.includes('tier 3')) {
-      onTimePercent = '93%';
-    } else if (tier.includes('tier 2')) {
-      onTimePercent = '88%';
+    // Early history (1–2 completed returns): show real % paired with small sample size
+    if (borrows > 0 && borrows < 3 && !tier.includes('tier 3') && !tier.includes('tier 4') && !tier.includes('tier 5')) {
+      const pct = onTimePercent || '100%';
+      const pctNum = parseInt(pct, 10);
+      return {
+        label: 'Active borrower',
+        badgeClass: 'bg-blue-50 text-blue-800 border-blue-200/80',
+        iconClass: 'text-blue-700',
+        isNew: false,
+        reliabilityDisplay: pct,
+        reliabilitySublabel: `${borrows} ${borrows === 1 ? 'return' : 'returns'}`,
+        reliabilityColorClass: pctNum >= 90 ? 'text-emerald-700' : 'text-amber-700',
+        mobileMetric: `${pct} · ${borrows} ${borrows === 1 ? 'return' : 'returns'}`,
+        mobilePillClass:
+          pctNum >= 90
+            ? 'text-emerald-700 bg-emerald-50 border-emerald-200/60'
+            : 'text-amber-700 bg-amber-50 border-amber-200/60',
+      };
     }
+
+    if (!onTimePercent) {
+      if (tier.includes('tier 4')) onTimePercent = '98%';
+      else if (tier.includes('tier 3')) onTimePercent = '93%';
+      else if (tier.includes('tier 2')) onTimePercent = '88%';
+      else onTimePercent = '100%';
+    }
+
+    const pctNum = parseInt(onTimePercent, 10);
+    const metricColor = pctNum >= 90 ? 'text-emerald-700' : 'text-amber-700';
+    const sublabel = borrows > 0 ? `${borrows} returns` : 'reliability';
+    const mobilePillClass =
+      pctNum >= 90
+        ? 'text-emerald-700 bg-emerald-50 border-emerald-200/60'
+        : 'text-amber-700 bg-amber-50 border-amber-200/60';
 
     if (tier.includes('tier 5')) {
       return {
@@ -119,7 +147,11 @@ export const ReaderCard: React.FC<ReaderCardProps> = ({ reader, onBrowseShelf })
         badgeClass: 'bg-emerald-50 text-emerald-800 border-emerald-200/80',
         iconClass: 'text-emerald-700',
         isNew: false,
-        reliabilityMetric: `${onTimePercent} on-time`
+        reliabilityDisplay: onTimePercent,
+        reliabilitySublabel: sublabel,
+        reliabilityColorClass: metricColor,
+        mobileMetric: `${onTimePercent} on-time`,
+        mobilePillClass,
       };
     }
 
@@ -129,7 +161,11 @@ export const ReaderCard: React.FC<ReaderCardProps> = ({ reader, onBrowseShelf })
         badgeClass: 'bg-emerald-50 text-emerald-800 border-emerald-200/80',
         iconClass: 'text-emerald-700',
         isNew: false,
-        reliabilityMetric: `${onTimePercent} on-time`
+        reliabilityDisplay: onTimePercent,
+        reliabilitySublabel: sublabel,
+        reliabilityColorClass: metricColor,
+        mobileMetric: `${onTimePercent} on-time`,
+        mobilePillClass,
       };
     }
 
@@ -139,7 +175,11 @@ export const ReaderCard: React.FC<ReaderCardProps> = ({ reader, onBrowseShelf })
         badgeClass: 'bg-amber-50 text-amber-800 border-amber-200/80',
         iconClass: 'text-amber-700',
         isNew: false,
-        reliabilityMetric: `${onTimePercent} on-time`
+        reliabilityDisplay: onTimePercent,
+        reliabilitySublabel: sublabel,
+        reliabilityColorClass: metricColor,
+        mobileMetric: `${onTimePercent} on-time`,
+        mobilePillClass,
       };
     }
 
@@ -149,7 +189,11 @@ export const ReaderCard: React.FC<ReaderCardProps> = ({ reader, onBrowseShelf })
         badgeClass: 'bg-blue-50 text-blue-800 border-blue-200/80',
         iconClass: 'text-blue-700',
         isNew: false,
-        reliabilityMetric: `${onTimePercent} on-time`
+        reliabilityDisplay: onTimePercent,
+        reliabilitySublabel: sublabel,
+        reliabilityColorClass: metricColor,
+        mobileMetric: `${onTimePercent} on-time`,
+        mobilePillClass,
       };
     }
 
@@ -158,9 +202,13 @@ export const ReaderCard: React.FC<ReaderCardProps> = ({ reader, onBrowseShelf })
       badgeClass: 'bg-emerald-50 text-emerald-800 border-emerald-200/80',
       iconClass: 'text-emerald-700',
       isNew: false,
-      reliabilityMetric: `${onTimePercent} on-time`
+      reliabilityDisplay: onTimePercent,
+      reliabilitySublabel: sublabel,
+      reliabilityColorClass: metricColor,
+      mobileMetric: `${onTimePercent} on-time`,
+      mobilePillClass,
     };
-  }, [reader.trustTier, reader.trustScore, reader.totalBorrows]);
+  }, [reader]);
 
   return (
     <div
@@ -303,18 +351,16 @@ export const ReaderCard: React.FC<ReaderCardProps> = ({ reader, onBrowseShelf })
             </div>
 
             {/* Reliability Metric */}
-            {trustInfo.reliabilityMetric && (
-              <div className="flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200/60">
-                <HugeiconsIcon icon={ShieldCheckIcon} size={12} />
-                <span>{trustInfo.reliabilityMetric}</span>
-              </div>
-            )}
+            <div className={`flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full border ${trustInfo.mobilePillClass}`}>
+              <HugeiconsIcon icon={ShieldCheckIcon} size={12} />
+              <span>{trustInfo.mobileMetric}</span>
+            </div>
           </div>
 
           {/* Desktop & Tablet compact 2-column stats with divider */}
-          <div className="hidden sm:flex items-center divide-x divide-slate-200/80 sm:bg-slate-50/60 lg:bg-transparent rounded-xl lg:rounded-none sm:py-2 sm:px-3 lg:p-0 flex-shrink-0">
+          <div className="hidden sm:flex items-center divide-x divide-slate-200/80 sm:bg-slate-50/60 lg:bg-transparent rounded-xl lg:rounded-none sm:py-2 sm:px-1 lg:p-0 flex-shrink-0">
             {/* Item 1: Books Currently Available to Borrow */}
-            <div className="text-center sm:px-4 lg:px-5">
+            <div className="text-center w-[116px] lg:w-[124px] px-3 flex-shrink-0">
               <div className="flex items-center justify-center gap-1.5 font-serif text-base sm:text-lg lg:text-xl font-bold text-slate-900 leading-none">
                 <HugeiconsIcon icon={BookOpen01Icon} size={15} className="text-brand hidden lg:inline" />
                 <span>{booksAvailableCount}</span>
@@ -325,12 +371,16 @@ export const ReaderCard: React.FC<ReaderCardProps> = ({ reader, onBrowseShelf })
             </div>
 
             {/* Item 2: Return Reliability Metric */}
-            <div className="text-center sm:px-4 lg:px-5">
-              <div className="flex items-center justify-center gap-1 font-serif text-base sm:text-lg lg:text-xl font-bold text-emerald-700 leading-none">
-                <span>{trustInfo.reliabilityMetric || '100%'}</span>
+            <div className="text-center w-[116px] lg:w-[124px] px-3 flex-shrink-0">
+              <div
+                className={`flex items-center justify-center gap-1 font-serif text-base sm:text-lg lg:text-xl leading-none ${
+                  trustInfo.isNew ? 'font-medium' : 'font-bold'
+                } ${trustInfo.reliabilityColorClass}`}
+              >
+                <span>{trustInfo.reliabilityDisplay}</span>
               </div>
               <div className="text-[10px] sm:text-[11px] text-slate-500 font-medium mt-1 whitespace-nowrap">
-                {successfulReturns > 0 ? `${successfulReturns} returns` : 'reliability'}
+                {trustInfo.reliabilitySublabel}
               </div>
             </div>
           </div>

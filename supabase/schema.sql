@@ -124,7 +124,7 @@ create table if not exists public.profiles (
   member_since text default to_char(now(), 'Month YYYY'),
   bio text,
   trust_tier text default 'Tier 1 · Novice Reader',
-  trust_score text default '100% on schedule',
+  trust_score text default 'No returns yet',
   total_borrows integer default 0,
   books_available integer default 0,
   books_for_lending integer default 0,

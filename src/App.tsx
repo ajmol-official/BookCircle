@@ -77,6 +77,7 @@ import {
 } from './data/canonicalCatalog';
 import type { Book, BookCategory, Reader } from './types';
 import { isPublicDiscoveryBook } from './utils/bookVisibility';
+import { computeReturnReliabilityMetrics } from './utils/readerAchievements';
 
 // ─── BOOK DETAILS ROUTE WRAPPER ───────────────────────────────────────
 const BookDetailsRoute: React.FC<{
@@ -741,6 +742,15 @@ const BookCircleMain: React.FC = () => {
         currentUser?.id && reader.id.toLowerCase() === currentUser.id.toLowerCase()
       );
 
+      const liveReliability = computeReturnReliabilityMetrics({
+        userId: reader.id,
+        userName: isCurrentUser && currentUser?.displayName ? currentUser.displayName : reader.name,
+        exchanges: exchanges || [],
+      });
+
+      const hasLiveReliabilityOverride =
+        isCurrentUser || liveReliability.totalReturns > (reader.totalBorrows || 0);
+
       return {
         ...reader,
         name: isCurrentUser && currentUser?.displayName ? currentUser.displayName : reader.name,
@@ -751,9 +761,18 @@ const BookCircleMain: React.FC = () => {
         booksForLending,
         booksForDonation,
         lentOutCount,
+        totalBorrows: hasLiveReliabilityOverride
+          ? liveReliability.totalReturns
+          : reader.totalBorrows,
+        trustScore: hasLiveReliabilityOverride
+          ? liveReliability.trustScoreLabel
+          : reader.trustScore,
+        trustTier: hasLiveReliabilityOverride
+          ? liveReliability.trustTierLabel
+          : reader.trustTier,
       };
     });
-  }, [readersList, booksList, currentUser]);
+  }, [readersList, booksList, currentUser, exchanges]);
 
   // Enrich book ownerAvatar and ownerName from syncedReadersList so profile photo updates reflect everywhere
   const syncedBooksList = useMemo(() => {

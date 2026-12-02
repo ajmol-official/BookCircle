@@ -62,6 +62,7 @@ const isGeneratedBoilerplateDescription = (description?: string): boolean => {
 };
 
 const isReturnOnTime = (tx: ExchangeTransaction): boolean => {
+  if (tx.lenderFeedback && tx.lenderFeedback.includes('Return: Late')) return false;
   if (typeof tx.daysLeft === 'number' && tx.daysLeft < 0) return false;
   if (tx.dueDate && tx.completedDate) {
     const dueTs = Date.parse(tx.dueDate);
@@ -72,6 +73,92 @@ const isReturnOnTime = (tx: ExchangeTransaction): boolean => {
   }
   return true;
 };
+
+export interface ReturnReliabilityMetrics {
+  totalReturns: number;
+  onTimeCount: number;
+  conditionIssuesCount: number;
+  cleanOnTimeCount: number;
+  punctualityRate: number;
+  punctualityPct: number;
+  tier: number;
+  trustTierLabel: string;
+  trustScoreLabel: string;
+}
+
+/**
+ * Single source of truth for computing return reliability from completed borrow transactions.
+ */
+export function computeReturnReliabilityMetrics({
+  userId,
+  userName,
+  exchanges,
+  fallbackTotalBorrows = 0,
+  isMockProfile = false,
+}: {
+  userId?: string;
+  userName?: string;
+  exchanges: ExchangeTransaction[];
+  fallbackTotalBorrows?: number;
+  isMockProfile?: boolean;
+}): ReturnReliabilityMetrics {
+  const completedBorrowReturns = exchanges.filter(
+    (ex) =>
+      ex.exchangeType === 'borrow' &&
+      ex.status === 'completed' &&
+      matchesParticipant(ex.borrowerId, ex.borrowerName, userId, userName)
+  );
+
+  let totalReturns = completedBorrowReturns.length;
+  let onTimeCount = completedBorrowReturns.filter(isReturnOnTime).length;
+  const conditionIssuesCount = completedBorrowReturns.filter(
+    (ex) => ex.conditionIssue || ex.conditionVerified === 'Damaged'
+  ).length;
+  const cleanOnTimeCount = completedBorrowReturns.filter(
+    (ex) => isReturnOnTime(ex) && !ex.conditionIssue && ex.conditionVerified !== 'Damaged'
+  ).length;
+
+  if (totalReturns === 0 && isMockProfile && fallbackTotalBorrows > 0) {
+    totalReturns = fallbackTotalBorrows;
+    onTimeCount = fallbackTotalBorrows;
+  }
+
+  const effectiveCleanOnTime =
+    totalReturns > 0 && completedBorrowReturns.length === 0 ? onTimeCount : cleanOnTimeCount;
+  const punctualityRate = totalReturns > 0 ? onTimeCount / totalReturns : 0;
+  const punctualityPct = totalReturns > 0 ? Math.round((effectiveCleanOnTime / totalReturns) * 100) : 0;
+
+  let tier = 1;
+  let trustTierLabel = 'Tier 1 · Novice Reader';
+  if (totalReturns >= 15 && punctualityRate === 1 && conditionIssuesCount === 0) {
+    tier = 5;
+    trustTierLabel = 'Tier 5 · Exemplary Patron';
+  } else if (totalReturns >= 5 && punctualityRate >= 0.95 && conditionIssuesCount === 0) {
+    tier = 4;
+    trustTierLabel = 'Tier 4 · Trusted Steward';
+  } else if (totalReturns >= 3 && punctualityRate >= 0.9) {
+    tier = 3;
+    trustTierLabel = 'Tier 3 · Punctual Neighbor';
+  } else if (totalReturns >= 3 && onTimeCount >= 1) {
+    tier = 2;
+    trustTierLabel = 'Tier 2 · Reliable Reader';
+  }
+
+  const trustScoreLabel =
+    totalReturns > 0 ? `${punctualityPct}% on schedule · ${onTimeCount}/${totalReturns} on time` : 'No returns yet';
+
+  return {
+    totalReturns,
+    onTimeCount,
+    conditionIssuesCount,
+    cleanOnTimeCount: effectiveCleanOnTime,
+    punctualityRate,
+    punctualityPct,
+    tier,
+    trustTierLabel,
+    trustScoreLabel,
+  };
+}
 
 /**
  * Computes the 4 priority achievement slots for a reader's profile header
@@ -88,27 +175,20 @@ export function computeReaderAchievements({
   isMockProfile = false,
 }: ComputeReaderAchievementsParams): ReaderAchievementSummary {
   // 1. Return Reliability (Priority 1)
-  const completedBorrowReturns = exchanges.filter(
-    (ex) =>
-      ex.exchangeType === 'borrow' &&
-      ex.status === 'completed' &&
-      matchesParticipant(ex.borrowerId, ex.borrowerName, userId, userName)
-  );
+  const {
+    totalReturns,
+    onTimeCount,
+    conditionIssuesCount,
+    punctualityRate,
+    tier: reliabilityTier,
+  } = computeReturnReliabilityMetrics({
+    userId,
+    userName,
+    exchanges,
+    fallbackTotalBorrows,
+    isMockProfile,
+  });
 
-  let totalReturns = completedBorrowReturns.length;
-  let onTimeCount = completedBorrowReturns.filter(isReturnOnTime).length;
-  const conditionIssuesCount = completedBorrowReturns.filter(
-    (ex) => ex.conditionIssue || ex.conditionVerified === 'Damaged'
-  ).length;
-
-  if (totalReturns === 0 && isMockProfile && fallbackTotalBorrows > 0) {
-    totalReturns = fallbackTotalBorrows;
-    onTimeCount = fallbackTotalBorrows;
-  }
-
-  const punctualityRate = totalReturns > 0 ? onTimeCount / totalReturns : 0;
-
-  let reliabilityTier = 1;
   let reliabilitySlot: ReaderAchievementSlot;
 
   if (totalReturns === 0) {
@@ -127,7 +207,6 @@ export function computeReaderAchievements({
       progressTarget: 1,
     };
   } else if (totalReturns >= 15 && punctualityRate === 1 && conditionIssuesCount === 0) {
-    reliabilityTier = 5;
     reliabilitySlot = {
       id: 'reliability',
       pillarLabel: 'Return Reliability',
@@ -143,7 +222,6 @@ export function computeReaderAchievements({
       progressTarget: 15,
     };
   } else if (totalReturns >= 5 && punctualityRate >= 0.95 && conditionIssuesCount === 0) {
-    reliabilityTier = 4;
     reliabilitySlot = {
       id: 'reliability',
       pillarLabel: 'Return Reliability',
@@ -159,7 +237,6 @@ export function computeReaderAchievements({
       progressTarget: 15,
     };
   } else if (onTimeCount >= 1) {
-    reliabilityTier = totalReturns >= 3 ? 2 : 1;
     reliabilitySlot = {
       id: 'reliability',
       pillarLabel: 'Return Reliability',
@@ -175,7 +252,6 @@ export function computeReaderAchievements({
       progressTarget: 5,
     };
   } else {
-    reliabilityTier = 1;
     reliabilitySlot = {
       id: 'reliability',
       pillarLabel: 'Return Reliability',

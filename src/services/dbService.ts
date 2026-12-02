@@ -168,23 +168,29 @@ export const dbService = {
         return isDemoMode ? mockReaders : [];
       }
 
-      return data.map((item: any) => ({
-        id: item.id,
-        name: item.full_name,
-        avatar: cleanAvatarUrl(item.avatar_url),
-        distance: item.distance || 'Nearby',
-        location: item.location,
-        memberSince: item.member_since || '2024',
-        booksAvailable: item.books_available || 0,
-        booksForLending: item.books_for_lending || 0,
-        booksForDonation: item.books_for_donation || 0,
-        rating: 4.9,
-        totalBorrows: item.total_borrows || 0,
-        trustTier: item.trust_tier || 'Tier 1 · Novice Reader',
-        trustScore: item.trust_score || '100% on schedule',
-        bio: item.bio,
-        verified: item.verified ?? true,
-      }));
+      return data.map((item: any) => {
+        const totalBorrows = Number(item.total_borrows) || 0;
+        return {
+          id: item.id,
+          name: item.full_name,
+          avatar: cleanAvatarUrl(item.avatar_url),
+          distance: item.distance || 'Nearby',
+          location: item.location,
+          memberSince: item.member_since || '2024',
+          booksAvailable: item.books_available || 0,
+          booksForLending: item.books_for_lending || 0,
+          booksForDonation: item.books_for_donation || 0,
+          rating: 4.9,
+          totalBorrows,
+          trustTier: item.trust_tier || 'Tier 1 · Novice Reader',
+          trustScore:
+            totalBorrows > 0
+              ? item.trust_score || '100% on schedule'
+              : 'No returns yet',
+          bio: item.bio,
+          verified: item.verified ?? true,
+        };
+      });
     } catch (err: any) {
       if (isDemoMode) return mockReaders;
       throw err;
