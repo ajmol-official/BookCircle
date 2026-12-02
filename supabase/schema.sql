@@ -435,6 +435,40 @@ create trigger on_auth_user_created
   for each row execute procedure public.handle_new_user();
 
 -- =====================================================================
+-- 6b. Trigger: Cascade-delete user books & open requests on account delete
+-- =====================================================================
+create or replace function public.handle_user_deleted_cleanup()
+returns trigger as $$
+begin
+  delete from public.books
+  where owner_id = old.id::text;
+
+  delete from public.user_reading_status
+  where user_id = old.id::text;
+
+  update public.borrow_requests
+  set status = case
+    when status = 'pending_claim' then 'claim_cancelled'
+    else 'cancelled'
+  end
+  where status in ('pending_approval', 'pending_claim', 'pending')
+    and (owner_id = old.id::text or borrower_id = old.id::text);
+
+  return old;
+end;
+$$ language plpgsql security definer set search_path = public;
+
+drop trigger if exists on_auth_user_deleted_cleanup on auth.users;
+create trigger on_auth_user_deleted_cleanup
+  after delete on auth.users
+  for each row execute procedure public.handle_user_deleted_cleanup();
+
+drop trigger if exists on_profile_deleted_cleanup on public.profiles;
+create trigger on_profile_deleted_cleanup
+  after delete on public.profiles
+  for each row execute procedure public.handle_user_deleted_cleanup();
+
+-- =====================================================================
 -- 7. Enable Row Level Security (RLS)
 -- =====================================================================
 alter table public.profiles enable row level security;

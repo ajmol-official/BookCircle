@@ -308,7 +308,18 @@ const ReaderProfileRoute: React.FC<{
     );
     if (match) return match;
 
-    // Dynamic reader fallback if navigated by name
+    const matchingBooksCount = booksList.filter(
+      (b) =>
+        (b.ownerId && b.ownerId.toLowerCase().trim() === decoded) ||
+        b.ownerName.toLowerCase().trim() === decoded
+    ).length;
+
+    // If neither a profile nor any book exists (e.g. deleted user), render Reader Profile Not Found
+    if (matchingBooksCount === 0) {
+      return null;
+    }
+
+    // Dynamic reader fallback if navigated by name when matching books exist
     return {
       id: `reader-${decoded.replace(/\s+/g, '-')}`,
       name: decodeURIComponent(readerId),
@@ -316,9 +327,7 @@ const ReaderProfileRoute: React.FC<{
       distance: 'Nearby Neighborhood',
       location: 'Nearby Neighborhood',
       memberSince: 'Recently Joined',
-      booksAvailable: booksList.filter(
-        (b) => b.ownerName.toLowerCase().trim() === decoded
-      ).length,
+      booksAvailable: matchingBooksCount,
       rating: 5.0,
       totalBorrows: 0,
       trustTier: 'Tier 1 · Novice Reader',
