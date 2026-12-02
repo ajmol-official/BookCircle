@@ -26,6 +26,12 @@ Primary workflow and creation modals standardize on **`max-w-[640px]`** with **`
 | **`md`** | `max-w-[640px]` | `px-5 sm:px-12` (`20px` mobile / **`48px`** desktop) | Header `pt-5 sm:pt-10`, Footer `pt-4 pb-5 sm:pb-10` (**`40px`** top & bottom on desktop) | Transactional wizards (`BorrowWizardModal`, `ClaimGiftModal`, `ReturnWizardModal`, `AuthModal`) |
 | **`lg`** | `max-w-[640px]` | `px-5 sm:px-12` (`20px` mobile / **`48px`** desktop) | `py-6 sm:py-10` (`24px` mobile / **`40px`** desktop) | Rich multi-field forms (`AddBookModal`, `EditBookModal`, `WriterDashboardModal`) |
 
+### Border Radius Scale (4-Tier Concentric Standard)
+- **Modal Shell:** `16px` (`rounded-2xl`) — enforced globally on all modal containers.
+- **Cards, Panels & Dropdowns:** `12px` (`rounded-xl`) — summary cards, selection cards (`Copy Type`, `Availability`, `Proposed Location`), dropzones, and autocomplete menus.
+- **Interactive Controls (`40–44px`):** `8px` (`rounded-lg`) — all text inputs, selects, textareas, option chips (`Date`, `Time`, `Genre`, `Condition`), and footer action buttons (`MODAL_FOOTER_*_BTN_CLASS`).
+- **Nested Elements Inside Controls/Cards:** `6px` (`rounded-md`) — inline `Auto Fill` trigger, small cover thumbnails, and inner icon tiles.
+
 ### Vertical Rhythm Guidelines
 - **Header-to-Body Gap (`md` summary-card modals):** Keep combined `pb-3` (`12px`) + body `pt-3` (`12px`) = **`24px`** (avoid hairline dividers directly beneath already-bordered summary cards).
 - **Footer:** `pt-4 pb-5 sm:pb-10` with `gap-3` between left secondary action and right primary CTA.

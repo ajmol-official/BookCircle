@@ -120,7 +120,7 @@ export const ReturnReliabilityModal: React.FC<ReturnReliabilityModalProps> = ({
           const punctualityPct =
             totalReturns > 0 ? Math.round((onTimeCount / totalReturns) * 100) : null;
           return (
-            <div className="p-4 sm:p-5 rounded-2xl bg-emerald-50/90 border border-emerald-200/90 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="p-4 sm:p-5 rounded-xl bg-emerald-50/90 border border-emerald-200/90 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-full bg-emerald-600 text-white flex items-center justify-center flex-shrink-0 shadow-xs">
                   <HugeiconsIcon icon={StarIcon} size={20} className="fill-white" />
@@ -165,7 +165,7 @@ export const ReturnReliabilityModal: React.FC<ReturnReliabilityModalProps> = ({
             return (
               <div
                 key={t.tier}
-                className={`p-4 rounded-2xl border transition-all ${
+                className={`p-4 rounded-xl border transition-all ${
                   isUserTier
                     ? 'bg-brand/5 border-brand ring-2 ring-brand/20 shadow-xs'
                     : 'bg-slate-50/70 border-slate-200/80'
@@ -209,14 +209,14 @@ export const ReturnReliabilityModal: React.FC<ReturnReliabilityModalProps> = ({
         </div>
 
         {/* Footer info */}
-        <div className="p-3.5 bg-slate-50 rounded-2xl border border-slate-200 text-xs text-slate-500 flex items-center justify-between gap-4">
+        <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200 text-xs text-slate-500 flex items-center justify-between gap-4">
           <p>
             Reliability scores update automatically upon mutual handover confirmation at designated meeting spots.
           </p>
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 rounded-xl bg-brand hover:bg-brand-dark text-white font-semibold text-xs transition active:scale-95 flex-shrink-0"
+            className="px-4 py-2 rounded-lg bg-brand hover:bg-brand-dark text-white font-semibold text-xs transition active:scale-95 flex-shrink-0"
           >
             Got it
           </button>

@@ -180,7 +180,7 @@ export const ReturnWizardModal: React.FC<ReturnWizardModalProps> = ({
           </div>
 
           {/* Book Mini-Card Summary Header */}
-          <div className="p-3 rounded-2xl bg-cream border border-slate-200/80 flex items-center justify-between gap-3">
+          <div className="p-3 rounded-xl bg-cream border border-slate-200/80 flex items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
               <img
                 src={book.cover}
@@ -240,7 +240,7 @@ export const ReturnWizardModal: React.FC<ReturnWizardModalProps> = ({
                         key={val}
                         type="button"
                         onClick={() => setSelectedDate(val)}
-                        className={`p-2 rounded-xl border text-center transition ${
+                        className={`p-2 rounded-lg border text-center transition ${
                           isSelected
                             ? 'border-brand bg-brand text-white shadow-sm'
                             : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-700'
@@ -389,7 +389,7 @@ export const ReturnWizardModal: React.FC<ReturnWizardModalProps> = ({
                     value={customSpot}
                     onChange={(e) => setCustomSpot(e.target.value)}
                     placeholder="Or type a custom meetup location..."
-                    className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand shadow-sm"
+                    className="w-full px-3.5 py-2 rounded-lg border border-slate-200 text-xs sm:text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand shadow-sm"
                   />
                 </div>
               </div>
@@ -404,7 +404,7 @@ export const ReturnWizardModal: React.FC<ReturnWizardModalProps> = ({
                   value={returnNote}
                   onChange={(e) => setReturnNote(e.target.value)}
                   placeholder="Share a short note regarding the return..."
-                  className="w-full p-3 rounded-xl border border-slate-200 text-xs sm:text-sm text-slate-700 focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand resize-none shadow-sm"
+                  className="w-full p-3 rounded-lg border border-slate-200 text-xs sm:text-sm text-slate-700 focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand resize-none shadow-sm"
                 />
               </div>
             </div>
@@ -443,7 +443,7 @@ export const ReturnWizardModal: React.FC<ReturnWizardModalProps> = ({
                     </p>
                   </div>
 
-                  <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3 text-xs sm:text-sm">
+                  <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3 text-xs sm:text-sm">
                     {/* Returning To Owner */}
                     <div className="flex items-center justify-between pb-2.5 border-b border-slate-200/80">
                       <span className="text-slate-400 font-semibold uppercase tracking-wider text-[10px] sm:text-[11px]">
@@ -520,7 +520,7 @@ export const ReturnWizardModal: React.FC<ReturnWizardModalProps> = ({
                   type="button"
                   disabled={!isTimeValid || !isLocationValid}
                   onClick={() => setStep(2)}
-                  className="px-5 py-2.5 rounded-xl bg-brand hover:bg-brand-dark active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs sm:text-sm font-semibold shadow-md transition flex items-center gap-2"
+                  className="px-5 py-2.5 rounded-lg bg-brand hover:bg-brand-dark active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs sm:text-sm font-semibold shadow-md transition flex items-center gap-2"
                 >
                   <span>Review Return Plan</span>
                   <HugeiconsIcon icon={ArrowRight02Icon} size={16} />
@@ -540,7 +540,7 @@ export const ReturnWizardModal: React.FC<ReturnWizardModalProps> = ({
                 <button
                   type="button"
                   onClick={handleFinalSubmit}
-                  className="px-5 py-2.5 rounded-xl bg-brand hover:bg-brand-dark active:scale-[0.98] text-white text-xs sm:text-sm font-semibold shadow-md transition flex items-center gap-2"
+                  className="px-5 py-2.5 rounded-lg bg-brand hover:bg-brand-dark active:scale-[0.98] text-white text-xs sm:text-sm font-semibold shadow-md transition flex items-center gap-2"
                 >
                   <HugeiconsIcon icon={SentIcon} size={16} />
                   <span>Confirm & Send Return Request</span>

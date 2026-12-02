@@ -191,7 +191,7 @@ export const ProfileSetupModal: React.FC = () => {
                 placeholder="e.g. Maya Lin"
                 value={displayName}
                 onChange={(e) => setDisplayName(e.target.value)}
-                className="w-full py-2.5 pl-10 pr-3.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand text-xs sm:text-sm font-medium text-slate-900 placeholder:text-slate-400"
+                className="w-full py-2.5 pl-10 pr-3.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand text-xs sm:text-sm font-medium text-slate-900 placeholder:text-slate-400"
               />
             </div>
             <p className="text-[11px] text-slate-500 mt-1">Visible to other community readers.</p>
@@ -213,7 +213,7 @@ export const ProfileSetupModal: React.FC = () => {
                 placeholder="e.g. Elm Park, North London"
                 value={location}
                 onChange={(e) => setLocation(e.target.value)}
-                className="w-full py-2.5 pl-10 pr-3.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand text-xs sm:text-sm font-medium text-slate-900 placeholder:text-slate-400"
+                className="w-full py-2.5 pl-10 pr-3.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand text-xs sm:text-sm font-medium text-slate-900 placeholder:text-slate-400"
               />
             </div>
             <div className="flex items-center gap-1.5 mt-1 text-[11px] text-amber-700 bg-amber-50/80 p-2 rounded-lg border border-amber-200/50">
@@ -232,7 +232,7 @@ export const ProfileSetupModal: React.FC = () => {
               placeholder="e.g. Avid fiction reader who loves discussing good stories over coffee..."
               value={bio}
               onChange={(e) => setBio(e.target.value)}
-              className="w-full py-2 px-3 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand text-xs sm:text-sm font-medium text-slate-900 placeholder:text-slate-400 resize-none"
+              className="w-full py-2 px-3 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand text-xs sm:text-sm font-medium text-slate-900 placeholder:text-slate-400 resize-none"
             />
           </div>
 
@@ -248,14 +248,14 @@ export const ProfileSetupModal: React.FC = () => {
               type="button"
               disabled={isSubmitting}
               onClick={handleSkip}
-              className="w-full sm:w-1/3 py-2.5 px-4 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 font-medium text-xs sm:text-sm transition text-center"
+              className="w-full sm:w-1/3 py-2.5 px-4 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 font-medium text-xs sm:text-sm transition text-center"
             >
               Skip for now
             </button>
             <button
               type="submit"
               disabled={isSubmitting}
-              className="w-full sm:w-2/3 py-2.5 px-4 rounded-xl bg-brand hover:bg-brand/90 text-white font-semibold text-xs sm:text-sm shadow-md transition active:scale-[0.98] flex items-center justify-center gap-2"
+              className="w-full sm:w-2/3 py-2.5 px-4 rounded-lg bg-brand hover:bg-brand/90 text-white font-semibold text-xs sm:text-sm shadow-md transition active:scale-[0.98] flex items-center justify-center gap-2"
             >
               <HugeiconsIcon icon={CheckmarkCircle02Icon} size={16} />
               <span>Save & Get Started</span>

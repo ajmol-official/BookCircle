@@ -91,17 +91,17 @@ export const ExchangeSummaryHeader: React.FC<ExchangeSummaryHeaderProps> = ({
   const theme = VARIANT_THEME[variant];
 
   return (
-    <div className={`p-3.5 rounded-2xl border ${theme.cardBg}`}>
+    <div className={`p-3.5 rounded-xl border ${theme.cardBg}`}>
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
           {book.coverImage ? (
             <img
               src={book.coverImage}
               alt={book.title}
-              className="w-11 h-15 object-cover rounded-lg shadow-sm flex-shrink-0"
+              className="w-11 h-15 object-cover rounded-md shadow-sm flex-shrink-0"
             />
           ) : (
-            <div className="w-11 h-15 rounded-lg bg-brand text-white flex items-center justify-center p-1 text-center font-serif text-[10px] font-semibold leading-tight flex-shrink-0">
+            <div className="w-11 h-15 rounded-md bg-brand text-white flex items-center justify-center p-1 text-center font-serif text-[10px] font-semibold leading-tight flex-shrink-0">
               {book.title}
             </div>
           )}
@@ -418,7 +418,7 @@ export const MeetupLocationStep: React.FC<MeetupLocationStepProps> = ({
               >
                 <div className="flex items-center gap-3.5 min-w-0">
                   <div
-                    className={`w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 transition-colors ${
+                    className={`w-10 h-10 rounded-md flex items-center justify-center flex-shrink-0 transition-colors ${
                       isSelected
                         ? theme.locIconSelected
                         : `bg-slate-100 text-slate-500 ${theme.locIconHover}`
@@ -606,7 +606,7 @@ export const MeetupConfirmStep: React.FC<MeetupConfirmStepProps> = ({
           value={note}
           onChange={(e) => onNoteChange(e.target.value)}
           placeholder={notePlaceholder}
-          className={`block w-full text-xs sm:text-sm px-3.5 py-2 rounded-xl border border-slate-300 bg-white focus:outline-none placeholder:italic placeholder:text-slate-400 resize-none transition leading-snug ${
+          className={`block w-full text-xs sm:text-sm px-3.5 py-2 rounded-lg border border-slate-300 bg-white focus:outline-none placeholder:italic placeholder:text-slate-400 resize-none transition leading-snug ${
             isDefaultNote ? 'italic text-slate-500' : 'not-italic text-slate-800'
           } ${theme.textareaFocus}`}
         />

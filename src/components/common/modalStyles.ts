@@ -27,10 +27,10 @@ export const MODAL_CLOSE_BTN_CLASS =
   'p-2 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full text-ink-muted hover:text-ink-primary hover:bg-surface-subtle transition cursor-pointer';
 
 export const MODAL_FOOTER_SECONDARY_BTN_CLASS =
-  'min-h-[44px] px-4 sm:px-5 py-2.5 rounded-xl border border-surface-border bg-white hover:bg-surface-subtle hover:border-slate-300 text-ink-secondary text-xs sm:text-sm font-semibold transition active:scale-[0.98] inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer';
+  'min-h-[44px] px-4 sm:px-5 py-2.5 rounded-lg border border-surface-border bg-white hover:bg-surface-subtle hover:border-slate-300 text-ink-secondary text-xs sm:text-sm font-semibold transition active:scale-[0.98] inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer';
 
 export const MODAL_FOOTER_PRIMARY_BTN_CLASS =
-  'min-h-[44px] px-5 sm:px-6 py-2.5 rounded-xl bg-brand hover:bg-brand-dark disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs sm:text-sm font-semibold shadow-sm transition active:scale-[0.98] inline-flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer';
+  'min-h-[44px] px-5 sm:px-6 py-2.5 rounded-lg bg-brand hover:bg-brand-dark disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs sm:text-sm font-semibold shadow-sm transition active:scale-[0.98] inline-flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer';
 
 export const MODAL_FOOTER_EMERALD_BTN_CLASS =
-  'min-h-[44px] px-5 sm:px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs sm:text-sm font-semibold shadow-sm transition active:scale-[0.98] inline-flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer';
+  'min-h-[44px] px-5 sm:px-6 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs sm:text-sm font-semibold shadow-sm transition active:scale-[0.98] inline-flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer';

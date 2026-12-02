@@ -17,9 +17,42 @@ import {
   TickDouble02Icon,
   Alert01Icon,
   ArrowRight01Icon,
-  ArrowDown01Icon,
   CheckmarkCircle02Icon,
 } from '@hugeicons/core-free-icons';
+
+const READING_STATUS_OPTIONS: {
+  value: UserReadingStatusValue;
+  label: string;
+  icon: typeof TickDouble02Icon;
+  iconClass: string;
+  activeRowClass: string;
+  tickClass: string;
+}[] = [
+  {
+    value: 'read',
+    label: 'Read',
+    icon: TickDouble02Icon,
+    iconClass: 'text-slate-600',
+    activeRowClass: 'bg-slate-100 text-slate-900 font-semibold',
+    tickClass: 'text-slate-700',
+  },
+  {
+    value: 'reading',
+    label: 'Reading',
+    icon: BookOpen02Icon,
+    iconClass: 'text-brand',
+    activeRowClass: 'bg-brand/5 text-brand font-semibold',
+    tickClass: 'text-brand',
+  },
+  {
+    value: 'want_to_read',
+    label: 'Not Read',
+    icon: Bookmark02Icon,
+    iconClass: 'text-slate-500',
+    activeRowClass: 'bg-slate-100 text-slate-900 font-semibold',
+    tickClass: 'text-slate-700',
+  },
+];
 import { AddBookModal } from './AddBookModal';
 import { EditBookModal } from './EditBookModal';
 import { GuestShelfShowcase } from './GuestShelfShowcase';
@@ -146,7 +179,6 @@ const MyBooksPageContent: React.FC<MyBooksPageProps> = ({
   const [editingBook, setEditingBook] = useState<Book | null>(null);
   const [deletingBook, setDeletingBook] = useState<Book | null>(null);
   const [activeMenuBookId, setActiveMenuBookId] = useState<string | null>(null);
-  const [activeReadingMenuBookId, setActiveReadingMenuBookId] = useState<string | null>(null);
   const [readingStatusMap, setReadingStatusMap] = useState<Record<string, UserReadingStatusValue>>({});
 
   // Safety Notice Modals State
@@ -179,29 +211,26 @@ const MyBooksPageContent: React.FC<MyBooksPageProps> = ({
     };
   }, [effectiveUserId, isAddModalOpen]);
 
-  // Close dropdowns on click outside
+  // Close dropdown on click outside
   const menuRef = useRef<HTMLDivElement>(null);
-  const readingMenuRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const handleOutsideClick = (e: MouseEvent) => {
       if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
         setActiveMenuBookId(null);
       }
-      if (readingMenuRef.current && !readingMenuRef.current.contains(e.target as Node)) {
-        setActiveReadingMenuBookId(null);
-      }
     };
-    if (activeMenuBookId || activeReadingMenuBookId) {
+    if (activeMenuBookId) {
       document.addEventListener('mousedown', handleOutsideClick);
     }
     return () => document.removeEventListener('mousedown', handleOutsideClick);
-  }, [activeMenuBookId, activeReadingMenuBookId]);
+  }, [activeMenuBookId]);
 
   const handleReadingStatusChange = async (
     book: Book,
-    nextStatus: UserReadingStatusValue | null
+    nextStatus: UserReadingStatusValue | null,
+    silent: boolean = false
   ) => {
-    setActiveReadingMenuBookId(null);
+    setActiveMenuBookId(null);
     const catalogKey = resolveBookCatalogId(book);
 
     try {
@@ -212,7 +241,9 @@ const MyBooksPageContent: React.FC<MyBooksPageProps> = ({
           delete updated[catalogKey];
           return updated;
         });
-        showToast(`Reading status cleared for “${book.title}”.`);
+        if (!silent) {
+          showToast(`Reading status cleared for “${book.title}”.`);
+        }
         return;
       }
 
@@ -222,13 +253,15 @@ const MyBooksPageContent: React.FC<MyBooksPageProps> = ({
         [catalogKey]: nextStatus,
       }));
 
-      const statusLabel =
-        nextStatus === 'read'
-          ? 'Read'
-          : nextStatus === 'reading'
-          ? 'Reading'
-          : 'Not Read';
-      showToast(`Reading status updated to “${statusLabel}”.`);
+      if (!silent) {
+        const statusLabel =
+          nextStatus === 'read'
+            ? 'Read'
+            : nextStatus === 'reading'
+            ? 'Reading'
+            : 'Not Read';
+        showToast(`Reading status updated to “${statusLabel}”.`);
+      }
     } catch (err: any) {
       showToast(
         err?.message || 'Failed to save reading status. Please try again.',
@@ -546,7 +579,6 @@ const MyBooksPageContent: React.FC<MyBooksPageProps> = ({
           {filteredBooks.map((book) => {
             const guard = isBookInActiveExchange(book.id);
             const isMenuOpen = activeMenuBookId === book.id;
-            const isReadingMenuOpen = activeReadingMenuBookId === book.id;
             const catalogKey = resolveBookCatalogId(book);
             const currentReadingStatus =
               readingStatusMap[catalogKey] ?? book.readingStatus;
@@ -555,7 +587,7 @@ const MyBooksPageContent: React.FC<MyBooksPageProps> = ({
               <div
                 key={book.id}
                 className={`bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/90 shadow-card hover:shadow-card-hover transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-4 relative ${
-                  isMenuOpen || isReadingMenuOpen ? 'z-20' : ''
+                  isMenuOpen ? 'z-20' : ''
                 }`}
               >
                 {/* Left: Cover & Info */}
@@ -605,122 +637,25 @@ const MyBooksPageContent: React.FC<MyBooksPageProps> = ({
                         </span>
                       )}
 
-                      {/* Inline Reading Status Selector (available even during active loans) */}
-                      <div className="relative" ref={isReadingMenuOpen ? readingMenuRef : undefined}>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setActiveMenuBookId(null);
-                            setActiveReadingMenuBookId(isReadingMenuOpen ? null : book.id);
-                          }}
-                          aria-expanded={isReadingMenuOpen}
-                          aria-label={`Reading status for ${book.title}`}
-                          className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-medium transition cursor-pointer ${
-                            currentReadingStatus === 'read'
-                              ? 'bg-slate-100 hover:bg-slate-200/80 text-slate-700 border border-slate-200'
-                              : currentReadingStatus === 'reading'
-                              ? 'bg-brand/5 hover:bg-brand/10 text-brand border border-brand/20'
-                              : currentReadingStatus === 'want_to_read'
-                              ? 'bg-slate-100 hover:bg-slate-200/80 text-slate-600 border border-slate-200'
-                              : 'bg-white hover:bg-slate-50 text-slate-500 border border-dashed border-slate-300'
-                          }`}
-                        >
-                          {currentReadingStatus === 'read' ? (
-                            <>
-                              <HugeiconsIcon icon={TickDouble02Icon} size={12} className="text-slate-600" />
-                              <span>Read</span>
-                            </>
-                          ) : currentReadingStatus === 'reading' ? (
-                            <>
-                              <HugeiconsIcon icon={BookOpen02Icon} size={12} className="text-brand" />
-                              <span>Reading</span>
-                            </>
-                          ) : currentReadingStatus === 'want_to_read' ? (
-                            <>
-                              <HugeiconsIcon icon={Bookmark02Icon} size={12} className="text-slate-500" />
-                              <span>Not Read</span>
-                            </>
-                          ) : (
-                            <span>+ Reading status</span>
-                          )}
-                          <HugeiconsIcon icon={ArrowDown01Icon} size={11} className="opacity-70 ml-0.5" />
-                        </button>
-
-                        {isReadingMenuOpen && (
-                          <div className="absolute left-0 top-full mt-1.5 w-48 bg-white rounded-2xl shadow-xl border border-slate-200 py-1.5 z-30 animate-in fade-in zoom-in-95 duration-150">
-                            <div className="px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                              Reading Status
-                            </div>
-
-                            <button
-                              type="button"
-                              onClick={() => handleReadingStatusChange(book, 'read')}
-                              className={`w-full px-3 py-2 text-left text-xs flex items-center justify-between transition cursor-pointer ${
-                                currentReadingStatus === 'read'
-                                  ? 'bg-slate-100 text-slate-900 font-semibold'
-                                  : 'text-slate-700 hover:bg-slate-50'
-                              }`}
-                            >
-                              <span className="flex items-center gap-2">
-                                <HugeiconsIcon icon={TickDouble02Icon} size={14} className="text-slate-600" />
-                                <span>Read</span>
-                              </span>
-                              {currentReadingStatus === 'read' && (
-                                <HugeiconsIcon icon={Tick01Icon} size={14} className="text-slate-700" />
-                              )}
-                            </button>
-
-                            <button
-                              type="button"
-                              onClick={() => handleReadingStatusChange(book, 'reading')}
-                              className={`w-full px-3 py-2 text-left text-xs flex items-center justify-between transition cursor-pointer ${
-                                currentReadingStatus === 'reading'
-                                  ? 'bg-brand/5 text-brand font-semibold'
-                                  : 'text-slate-700 hover:bg-slate-50'
-                              }`}
-                            >
-                              <span className="flex items-center gap-2">
-                                <HugeiconsIcon icon={BookOpen02Icon} size={14} className="text-brand" />
-                                <span>Reading</span>
-                              </span>
-                              {currentReadingStatus === 'reading' && (
-                                <HugeiconsIcon icon={Tick01Icon} size={14} className="text-brand" />
-                              )}
-                            </button>
-
-                            <button
-                              type="button"
-                              onClick={() => handleReadingStatusChange(book, 'want_to_read')}
-                              className={`w-full px-3 py-2 text-left text-xs flex items-center justify-between transition cursor-pointer ${
-                                currentReadingStatus === 'want_to_read'
-                                  ? 'bg-slate-100 text-slate-900 font-semibold'
-                                  : 'text-slate-700 hover:bg-slate-50'
-                              }`}
-                            >
-                              <span className="flex items-center gap-2">
-                                <HugeiconsIcon icon={Bookmark02Icon} size={14} className="text-slate-500" />
-                                <span>Not Read</span>
-                              </span>
-                              {currentReadingStatus === 'want_to_read' && (
-                                <HugeiconsIcon icon={Tick01Icon} size={14} className="text-slate-700" />
-                              )}
-                            </button>
-
-                            {currentReadingStatus && (
-                              <>
-                                <div className="border-t border-slate-100 my-1" />
-                                <button
-                                  type="button"
-                                  onClick={() => handleReadingStatusChange(book, null)}
-                                  className="w-full px-3 py-1.5 text-left text-xs text-slate-500 hover:bg-slate-50 hover:text-slate-700 transition cursor-pointer"
-                                >
-                                  Clear (Not Set)
-                                </button>
-                              </>
-                            )}
-                          </div>
-                        )}
-                      </div>
+                      {/* Quiet Read-Only Reading Status Badge */}
+                      {currentReadingStatus === 'read' && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-100 text-slate-600">
+                          <HugeiconsIcon icon={TickDouble02Icon} size={11} className="text-slate-500" />
+                          <span>Read</span>
+                        </span>
+                      )}
+                      {currentReadingStatus === 'reading' && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-brand/10 text-brand">
+                          <HugeiconsIcon icon={BookOpen02Icon} size={11} className="text-brand" />
+                          <span>Reading</span>
+                        </span>
+                      )}
+                      {currentReadingStatus === 'want_to_read' && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-100 text-slate-600">
+                          <HugeiconsIcon icon={Bookmark02Icon} size={11} className="text-slate-500" />
+                          <span>Not Read</span>
+                        </span>
+                      )}
 
                       {/* Active Exchange / Lock indicator */}
                       {guard.isLocked && (
@@ -826,6 +761,45 @@ const MyBooksPageContent: React.FC<MyBooksPageProps> = ({
 
                           <div className="border-t border-slate-100 my-1" />
 
+                          <div className="px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                            Reading Status
+                          </div>
+
+                          {READING_STATUS_OPTIONS.map((item) => {
+                            const Icon = item.icon;
+                            const isSelected = currentReadingStatus === item.value;
+                            return (
+                              <button
+                                key={item.value}
+                                type="button"
+                                onClick={() => handleReadingStatusChange(book, item.value)}
+                                className={`w-full px-3 py-2 text-left text-xs flex items-center justify-between transition cursor-pointer ${
+                                  isSelected ? item.activeRowClass : 'text-slate-700 hover:bg-slate-50'
+                                }`}
+                              >
+                                <span className="flex items-center gap-2">
+                                  <HugeiconsIcon icon={Icon} size={14} className={item.iconClass} />
+                                  <span>{item.label}</span>
+                                </span>
+                                {isSelected && (
+                                  <HugeiconsIcon icon={Tick01Icon} size={14} className={item.tickClass} />
+                                )}
+                              </button>
+                            );
+                          })}
+
+                          {currentReadingStatus && (
+                            <button
+                              type="button"
+                              onClick={() => handleReadingStatusChange(book, null)}
+                              className="w-full px-3 py-1.5 text-left text-xs text-slate-500 hover:bg-slate-50 hover:text-slate-700 transition cursor-pointer"
+                            >
+                              Clear Reading Status
+                            </button>
+                          )}
+
+                          <div className="border-t border-slate-100 my-1" />
+
                           {/* Edit Details */}
                           <button
                             type="button"
@@ -853,18 +827,20 @@ const MyBooksPageContent: React.FC<MyBooksPageProps> = ({
                     </div>
                   )}
 
-                  {/* Edit button shortcut */}
-                  {!guard.isLocked && (
-                    <button
-                      type="button"
-                      onClick={() => setEditingBook(book)}
-                      className="p-2 min-w-[36px] min-h-[36px] rounded-xl text-slate-500 hover:text-slate-700 hover:bg-slate-100 transition flex items-center justify-center"
-                      title="Edit book details"
-                      aria-label="Edit book details"
-                    >
-                      <HugeiconsIcon icon={PencilEdit02Icon} size={16} />
-                    </button>
-                  )}
+                  {/* Edit button shortcut (allows editing Reading Status even during active loans) */}
+                  <button
+                    type="button"
+                    onClick={() => setEditingBook(book)}
+                    className="p-2 min-w-[36px] min-h-[36px] rounded-xl text-slate-500 hover:text-slate-700 hover:bg-slate-100 transition flex items-center justify-center cursor-pointer"
+                    title={
+                      guard.isLocked
+                        ? 'Update reading status (listing details locked during active loan)'
+                        : 'Edit book details'
+                    }
+                    aria-label="Edit book details"
+                  >
+                    <HugeiconsIcon icon={PencilEdit02Icon} size={16} />
+                  </button>
                 </div>
               </div>
             );
@@ -917,13 +893,44 @@ const MyBooksPageContent: React.FC<MyBooksPageProps> = ({
       <EditBookModal
         isOpen={Boolean(editingBook)}
         book={editingBook}
+        readingStatus={
+          editingBook
+            ? readingStatusMap[resolveBookCatalogId(editingBook)] ?? editingBook.readingStatus ?? null
+            : null
+        }
+        isLockedInLoan={editingBook ? isBookInActiveExchange(editingBook.id).isLocked : false}
         onClose={() => setEditingBook(null)}
-        onSave={(updated) => {
-          setLocalBooks((prev) =>
-            prev.map((b) => (b.id === updated.id ? { ...b, ...updated } : b))
-          );
-          onUpdateBookDetails?.(updated);
-          showToast(`“${updated.title}” details were updated!`);
+        onSave={async (updated) => {
+          const targetBook = editingBook;
+          if (!targetBook) return;
+
+          const locked = isBookInActiveExchange(targetBook.id).isLocked;
+          const catalogKey = resolveBookCatalogId(targetBook);
+          const prevReadingStatus = readingStatusMap[catalogKey] ?? targetBook.readingStatus ?? null;
+          const readingStatusChanged = updated.readingStatus !== prevReadingStatus;
+
+          if (!locked) {
+            const listingDetails = {
+              id: updated.id,
+              title: updated.title,
+              author: updated.author,
+              category: updated.category,
+              condition: updated.condition,
+              description: updated.description,
+            };
+            setLocalBooks((prev) =>
+              prev.map((b) => (b.id === updated.id ? { ...b, ...listingDetails } : b))
+            );
+            onUpdateBookDetails?.(listingDetails);
+          }
+
+          if (readingStatusChanged) {
+            await handleReadingStatusChange(targetBook, updated.readingStatus, !locked);
+          }
+
+          if (!locked) {
+            showToast(`“${updated.title}” details were updated!`);
+          }
         }}
       />
 

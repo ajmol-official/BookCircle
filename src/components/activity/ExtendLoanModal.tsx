@@ -96,7 +96,7 @@ export const ExtendLoanModal: React.FC<ExtendLoanModalProps> = ({
 
         {/* Header */}
         <div className="flex items-center gap-3">
-          <div className="w-11 h-11 rounded-2xl bg-purple-50 text-brand flex items-center justify-center flex-shrink-0">
+          <div className="w-11 h-11 rounded-lg bg-purple-50 text-brand flex items-center justify-center flex-shrink-0">
             <HugeiconsIcon icon={TimeQuarterPassIcon} size={22} />
           </div>
           <div>
@@ -110,9 +110,9 @@ export const ExtendLoanModal: React.FC<ExtendLoanModalProps> = ({
         </div>
 
         {/* Book Preview Card */}
-        <div className="p-3.5 bg-slate-50 rounded-2xl border border-slate-200/80 flex items-center gap-3.5">
+        <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200/80 flex items-center gap-3.5">
           {!loan.bookCover || imageError ? (
-            <div className="w-12 h-16 rounded-xl bg-gradient-to-br from-brand/10 via-[#FDF8F2] to-amber-500/10 border border-slate-200/90 shadow-2xs flex flex-col items-center justify-center p-1 text-center flex-shrink-0">
+            <div className="w-12 h-16 rounded-md bg-gradient-to-br from-brand/10 via-[#FDF8F2] to-amber-500/10 border border-slate-200/90 shadow-2xs flex flex-col items-center justify-center p-1 text-center flex-shrink-0">
               <HugeiconsIcon icon={BookOpen01Icon} size={16} className="text-brand/70" />
             </div>
           ) : (
@@ -120,7 +120,7 @@ export const ExtendLoanModal: React.FC<ExtendLoanModalProps> = ({
               src={loan.bookCover}
               alt={loan.bookTitle}
               onError={() => setImageError(true)}
-              className="w-12 h-16 object-cover rounded-xl shadow-xs border border-slate-200/80 flex-shrink-0"
+              className="w-12 h-16 object-cover rounded-md shadow-xs border border-slate-200/80 flex-shrink-0"
             />
           )}
           <div className="min-w-0 flex-1">
@@ -151,7 +151,7 @@ export const ExtendLoanModal: React.FC<ExtendLoanModalProps> = ({
                     key={opt.days}
                     type="button"
                     onClick={() => setSelectedDays(opt.days)}
-                    className={`py-2.5 px-3 rounded-2xl border text-center transition flex flex-col items-center justify-center gap-0.5 ${
+                    className={`py-2.5 px-3 rounded-lg border text-center transition flex flex-col items-center justify-center gap-0.5 ${
                       isSelected
                         ? 'border-brand bg-purple-50/60 text-brand shadow-xs font-semibold'
                         : 'border-slate-200 hover:border-slate-300 bg-white text-slate-700'
@@ -168,7 +168,7 @@ export const ExtendLoanModal: React.FC<ExtendLoanModalProps> = ({
           </div>
 
           {/* New Proposed Date Callout */}
-          <div className="p-3 bg-emerald-50/70 border border-emerald-200/80 rounded-2xl flex items-center gap-2.5 text-xs text-emerald-900">
+          <div className="p-3 bg-emerald-50/70 border border-emerald-200/80 rounded-xl flex items-center gap-2.5 text-xs text-emerald-900">
             <HugeiconsIcon icon={Calendar01Icon} size={18} className="text-emerald-700 flex-shrink-0" />
             <div className="min-w-0">
               <span className="font-semibold">New Proposed Return Date:</span>{' '}
@@ -186,7 +186,7 @@ export const ExtendLoanModal: React.FC<ExtendLoanModalProps> = ({
               value={note}
               onChange={(e) => setNote(e.target.value)}
               placeholder="Add a polite note to your neighbor..."
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs sm:text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand transition resize-none"
+              className="w-full px-3.5 py-2.5 rounded-lg border border-slate-200 text-xs sm:text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand transition resize-none"
             />
             <p className="text-[11px] text-slate-400 mt-1">
               A clear, thoughtful reason helps neighbors coordinate community book sharing.
@@ -199,14 +199,14 @@ export const ExtendLoanModal: React.FC<ExtendLoanModalProps> = ({
               type="button"
               onClick={onClose}
               disabled={isSubmitting}
-              className="px-4 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold transition active:scale-95"
+              className="px-4 py-2.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold transition active:scale-95"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isSubmitting}
-              className="px-5 py-2.5 rounded-xl bg-brand hover:bg-brand-dark text-white text-xs font-semibold shadow-xs transition active:scale-95 flex items-center gap-1.5"
+              className="px-5 py-2.5 rounded-lg bg-brand hover:bg-brand-dark text-white text-xs font-semibold shadow-xs transition active:scale-95 flex items-center gap-1.5"
             >
               <HugeiconsIcon icon={CheckmarkCircle02Icon} size={15} />
               <span>{isSubmitting ? 'Sending Request...' : 'Send Extension Request'}</span>

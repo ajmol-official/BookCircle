@@ -158,23 +158,13 @@ export const BorrowRequestCard: React.FC<BorrowRequestCardProps> = ({
             </div>
           </div>
 
-          {/* Action Trio (Desktop: inline right / Mobile: styled below) */}
-          <div className="flex flex-wrap sm:flex-nowrap items-center justify-end gap-2.5 sm:gap-3 w-full sm:w-auto pt-2 sm:pt-0">
-            {/* Suggest Different time Link (Regular weight matching Figma) */}
-            <button
-              type="button"
-              onClick={() => onSuggestDifferentTime(request)}
-              className="text-xs sm:text-sm font-normal text-slate-600 hover:text-brand underline decoration-slate-300 hover:decoration-brand underline-offset-4 transition cursor-pointer w-full sm:w-auto text-center sm:text-left order-3 sm:order-1 py-1 sm:py-0"
-              title="Propose a different date, time, or location"
-            >
-              Suggest Different time
-            </button>
-
+          {/* Top Action Controls: Decline, Accept Meetup, Message */}
+          <div className="flex items-center justify-end gap-2.5 sm:gap-3 w-full sm:w-auto pt-2 sm:pt-0">
             {/* Decline Button */}
             <button
               type="button"
               onClick={() => onDecline(request)}
-              className="flex-1 sm:flex-initial h-10 px-4 sm:px-5 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-1.5 cursor-pointer order-1 sm:order-2"
+              className="flex-1 sm:flex-initial h-10 px-4 sm:px-5 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-1.5 cursor-pointer"
               title="Decline this request"
             >
               <HugeiconsIcon icon={Cancel01Icon} size={15} />
@@ -184,7 +174,7 @@ export const BorrowRequestCard: React.FC<BorrowRequestCardProps> = ({
             {/* Accept Meetup Button / Copy On Loan Status */}
             {isAlreadyOnLoan ? (
               <div
-                className="flex-1 sm:flex-initial h-10 px-3.5 sm:px-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 cursor-not-allowed order-2 sm:order-3 select-none"
+                className="flex-1 sm:flex-initial h-10 px-3.5 sm:px-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 cursor-not-allowed select-none"
                 title="Your copy of this title is currently on loan. Once returned, you can accept new requests."
               >
                 <HugeiconsIcon icon={AlertCircleIcon} size={15} className="text-amber-600 flex-shrink-0" />
@@ -194,7 +184,7 @@ export const BorrowRequestCard: React.FC<BorrowRequestCardProps> = ({
               <button
                 type="button"
                 onClick={() => onAcceptMeetup(request)}
-                className="flex-1 sm:flex-initial h-10 px-4 sm:px-5 rounded-xl bg-brand hover:bg-brand-dark active:scale-95 text-white text-xs sm:text-sm font-semibold shadow-xs transition flex items-center justify-center gap-1.5 cursor-pointer order-2 sm:order-3"
+                className="flex-1 sm:flex-initial h-10 px-4 sm:px-5 rounded-xl bg-brand hover:bg-brand-dark active:scale-95 text-white text-xs sm:text-sm font-semibold shadow-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
                 title="Accept meetup and schedule book handover"
               >
                 <HugeiconsIcon icon={CheckmarkCircle02Icon} size={16} />
@@ -207,7 +197,7 @@ export const BorrowRequestCard: React.FC<BorrowRequestCardProps> = ({
               <button
                 type="button"
                 onClick={() => onMessage(request.borrowerName, request.bookTitle)}
-                className="w-10 h-10 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 hover:text-brand transition flex items-center justify-center flex-shrink-0 active:scale-95 cursor-pointer order-4"
+                className="w-10 h-10 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 hover:text-brand transition flex items-center justify-center flex-shrink-0 active:scale-95 cursor-pointer"
                 title={`Message ${request.borrowerName} before deciding`}
                 aria-label={`Message ${request.borrowerName}`}
               >
@@ -282,35 +272,48 @@ export const BorrowRequestCard: React.FC<BorrowRequestCardProps> = ({
         })()}
       </div>
 
-      {/* ─── Bottom Shelf: Metadata Bar (Left-aligned matching Figma) ─── */}
-      <div className="pt-3.5 mt-1 border-t border-slate-100 flex flex-wrap items-center justify-start gap-y-2.5 gap-x-6 sm:gap-x-10 text-xs sm:text-sm">
-        {/* Request Type */}
-        {isGiftClaim ? (
-          <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-600 flex-shrink-0">
-            <HugeiconsIcon icon={GiftIcon} size={15} />
-            <span>Free claim</span>
-          </span>
-        ) : (
-          <span className="inline-flex items-center gap-1.5 font-semibold text-brand flex-shrink-0">
-            <HugeiconsIcon icon={BookOpen01Icon} size={15} />
-            <span>Wants to Borrow</span>
-          </span>
-        )}
+      {/* ─── Bottom Shelf: Metadata Summary & Contextual Schedule Counter-Proposal ─── */}
+      <div className="pt-3.5 mt-1 border-t border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs sm:text-sm">
+        <div className="flex flex-wrap items-center gap-y-2.5 gap-x-5 sm:gap-x-8 min-w-0">
+          {/* Request Type */}
+          {isGiftClaim ? (
+            <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-600 flex-shrink-0">
+              <HugeiconsIcon icon={GiftIcon} size={15} />
+              <span>Free claim</span>
+            </span>
+          ) : (
+            <span className="inline-flex items-center gap-1.5 font-semibold text-brand flex-shrink-0">
+              <HugeiconsIcon icon={BookOpen01Icon} size={15} />
+              <span>Wants to Borrow</span>
+            </span>
+          )}
 
-        {/* Schedule */}
-        <span className="inline-flex items-center gap-1.5 text-slate-600 font-medium flex-shrink-0">
-          <HugeiconsIcon icon={Calendar01Icon} size={15} className="text-slate-400 flex-shrink-0" />
-          <span>{scheduleFormatted}</span>
-        </span>
+          {/* Schedule */}
+          <span className="inline-flex items-center gap-1.5 text-slate-600 font-medium flex-shrink-0">
+            <HugeiconsIcon icon={Calendar01Icon} size={15} className="text-slate-400 flex-shrink-0" />
+            <span>{scheduleFormatted}</span>
+          </span>
 
-        {/* Location Spot */}
-        <span
-          className="inline-flex items-center gap-1.5 text-slate-600 font-medium truncate max-w-[320px]"
-          title={request.meetupSpot}
+          {/* Location Spot */}
+          <span
+            className="inline-flex items-center gap-1.5 text-slate-600 font-medium truncate max-w-[320px]"
+            title={request.meetupSpot}
+          >
+            <HugeiconsIcon icon={Location01Icon} size={15} className="text-slate-400 flex-shrink-0" />
+            <span className="truncate">{request.meetupSpot || 'Neighborhood meetup spot'}</span>
+          </span>
+        </div>
+
+        {/* Suggest Different Time Action */}
+        <button
+          type="button"
+          onClick={() => onSuggestDifferentTime(request)}
+          className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 hover:border-brand/40 bg-slate-50/70 hover:bg-brand/5 text-brand text-xs font-semibold transition active:scale-95 flex-shrink-0 self-start md:self-auto cursor-pointer"
+          title="Propose a different date, time, or location"
         >
-          <HugeiconsIcon icon={Location01Icon} size={15} className="text-slate-400 flex-shrink-0" />
-          <span className="truncate">{request.meetupSpot || 'Neighborhood meetup spot'}</span>
-        </span>
+          <HugeiconsIcon icon={Calendar01Icon} size={14} className="flex-shrink-0" />
+          <span>Suggest Different Time</span>
+        </button>
       </div>
     </div>
   );

@@ -106,7 +106,7 @@ export const CoffeeModal: React.FC<CoffeeModalProps> = ({ isOpen, onClose }) => 
                       setSelectedAmount(count);
                       setCustomAmount('');
                     }}
-                    className={`py-3 rounded-xl text-sm font-semibold transition-all border ${
+                    className={`py-3 rounded-lg text-sm font-semibold transition-all border ${
                       isSelected
                         ? 'bg-amber-badge text-slate-900 border-amber-badge shadow-sm ring-2 ring-amber-badge/30'
                         : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200'
@@ -123,13 +123,13 @@ export const CoffeeModal: React.FC<CoffeeModalProps> = ({ isOpen, onClose }) => 
               <input
                 type="text"
                 placeholder="Say something nice (optional)"
-                className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand"
+                className="w-full px-4 py-2.5 rounded-lg border border-slate-200 text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand"
               />
             </div>
 
             <button
               type="submit"
-              className="w-full py-3.5 rounded-xl bg-brand hover:bg-brand-dark active:scale-[0.98] text-white font-semibold text-sm shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2"
+              className="w-full py-3.5 rounded-lg bg-brand hover:bg-brand-dark active:scale-[0.98] text-white font-semibold text-sm shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2"
             >
               <HugeiconsIcon icon={FavouriteIcon} size={18} className="text-amber-badge fill-amber-badge" />
               <span>Support with ${selectedAmount * 3}</span>

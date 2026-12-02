@@ -969,7 +969,7 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
             ? 'Type at least 3 characters of the title to use Auto Fill'
             : 'Press Enter or Tab to Auto Fill author, category, and spelling'
         }
-        className={`absolute right-1.5 top-1/2 -translate-y-1/2 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/60 focus-visible:ring-offset-1 ${
+        className={`absolute right-1.5 top-1/2 -translate-y-1/2 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md text-[11px] font-semibold transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/60 focus-visible:ring-offset-1 ${
           isAiLoading
             ? 'bg-brand/85 text-white shadow-xs cursor-wait'
             : hasMinLength
@@ -988,7 +988,7 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
       return (
         <div
           role="status"
-          className="absolute z-40 left-0 right-0 mt-1.5 p-3 rounded-2xl bg-surface-card border border-surface-border shadow-2xl flex items-center justify-between gap-3 text-xs text-ink-secondary animate-in fade-in slide-in-from-top-1 duration-150"
+          className="absolute z-40 left-0 right-0 mt-1.5 p-3 rounded-xl bg-surface-card border border-surface-border shadow-2xl flex items-center justify-between gap-3 text-xs text-ink-secondary animate-in fade-in slide-in-from-top-1 duration-150"
         >
           <div className="flex items-center gap-2 min-w-0">
             <span className="w-6 h-6 rounded-lg bg-brand-50 text-brand flex items-center justify-center flex-shrink-0">
@@ -1013,7 +1013,7 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
       aiSuggestion.correctedTitle.trim().toLowerCase() !== title.trim().toLowerCase();
 
     return (
-      <div className="absolute z-40 left-0 right-0 mt-1.5 bg-surface-card rounded-2xl border border-brand-200 shadow-2xl overflow-hidden animate-in fade-in slide-in-from-top-1 duration-150">
+      <div className="absolute z-40 left-0 right-0 mt-1.5 bg-surface-card rounded-xl border border-brand-200 shadow-2xl overflow-hidden animate-in fade-in slide-in-from-top-1 duration-150">
         <div className="px-3.5 py-2.5 bg-brand-50/90 border-b border-brand-100 flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-brand">
             <HugeiconsIcon icon={SparklesIcon} size={13} />
@@ -1089,14 +1089,14 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
             <button
               type="button"
               onClick={() => setAiSuggestion(null)}
-              className="px-3.5 py-2 rounded-xl text-xs font-semibold text-ink-secondary hover:bg-surface-subtle transition cursor-pointer"
+              className="px-3.5 py-2 rounded-lg text-xs font-semibold text-ink-secondary hover:bg-surface-subtle transition cursor-pointer"
             >
               Dismiss
             </button>
             <button
               type="button"
               onClick={handleApplySmartFill}
-              className="px-4 py-2 rounded-xl bg-brand hover:bg-brand-dark text-white text-xs font-semibold shadow-sm transition active:scale-[0.98] cursor-pointer"
+              className="px-4 py-2 rounded-lg bg-brand hover:bg-brand-dark text-white text-xs font-semibold shadow-sm transition active:scale-[0.98] cursor-pointer"
             >
               Apply Details
             </button>
@@ -1167,7 +1167,7 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
             onFocus={() => setIsTitleFocused(true)}
             onKeyDown={handleTitleKeyDown}
             placeholder={placeholder}
-            className={`w-full pl-9 py-2.5 bg-surface-subtle rounded-xl border border-surface-border text-xs sm:text-sm text-ink-primary placeholder-ink-muted focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand shadow-sm ${
+            className={`w-full pl-9 py-2.5 bg-surface-subtle rounded-lg border border-surface-border text-xs sm:text-sm text-ink-primary placeholder-ink-muted focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand shadow-sm ${
               matchedCatalogId ? 'pr-4' : 'pr-[108px]'
             }`}
           />
@@ -1181,7 +1181,7 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
             id={listboxId}
             role="listbox"
             aria-label={suggestionsHeading}
-            className="absolute z-30 left-0 right-0 mt-1.5 bg-surface-card rounded-2xl border border-surface-border shadow-2xl max-h-56 overflow-y-auto divide-y divide-surface-border"
+            className="absolute z-30 left-0 right-0 mt-1.5 bg-surface-card rounded-xl border border-surface-border shadow-2xl max-h-56 overflow-y-auto divide-y divide-surface-border"
           >
             <div className="p-2.5 bg-surface-subtle text-[10px] font-bold uppercase tracking-wider text-ink-muted flex items-center justify-between">
               <span>{suggestionsHeading}</span>
@@ -1296,7 +1296,7 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
           onFocus={() => setIsAuthorFocused(true)}
           onKeyDown={handleAuthorKeyDown}
           placeholder={placeholder}
-          className="w-full px-3.5 py-2.5 bg-surface-subtle rounded-xl border border-surface-border text-xs sm:text-sm text-ink-primary placeholder-ink-muted focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand shadow-sm"
+          className="w-full px-3.5 py-2.5 bg-surface-subtle rounded-lg border border-surface-border text-xs sm:text-sm text-ink-primary placeholder-ink-muted focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand shadow-sm"
         />
 
         {showDropdown && (
@@ -1305,7 +1305,7 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
             id={listboxId}
             role="listbox"
             aria-label="Matching Writers"
-            className="absolute z-30 left-0 right-0 mt-1.5 bg-surface-card rounded-2xl border border-surface-border shadow-2xl max-h-52 overflow-y-auto divide-y divide-surface-border"
+            className="absolute z-30 left-0 right-0 mt-1.5 bg-surface-card rounded-xl border border-surface-border shadow-2xl max-h-52 overflow-y-auto divide-y divide-surface-border"
           >
             <div className="px-3 py-2 bg-surface-subtle text-[10px] font-bold uppercase tracking-wider text-ink-muted flex items-center justify-between">
               <span>MATCHING WRITERS (ENGLISH / BANGLA)</span>
@@ -1384,7 +1384,7 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
             setCondition(e.target.value);
             if (formError) setFormError(null);
           }}
-          className={`w-full appearance-none px-3.5 pr-10 py-2.5 min-h-[44px] bg-surface-subtle rounded-xl border border-surface-border text-xs sm:text-sm focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand shadow-sm cursor-pointer ${
+          className={`w-full appearance-none px-3.5 pr-10 py-2.5 min-h-[44px] bg-surface-subtle rounded-lg border border-surface-border text-xs sm:text-sm focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand shadow-sm cursor-pointer ${
             condition ? 'text-ink-primary font-medium' : 'text-ink-muted'
           }`}
         >
@@ -1419,11 +1419,11 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
       </div>
 
       {coverUrl ? (
-        <div className="px-3.5 py-3 min-h-[112px] sm:h-[112px] bg-surface-subtle rounded-2xl border border-slate-200 shadow-sm flex items-center gap-4">
+        <div className="px-3.5 py-3 min-h-[112px] sm:h-[112px] bg-surface-subtle rounded-xl border border-slate-200 shadow-sm flex items-center gap-4">
           <img
             src={coverUrl}
             alt="Book cover preview"
-            className="w-16 h-20 object-cover rounded-lg shadow-sm border border-surface-border flex-shrink-0"
+            className="w-16 h-20 object-cover rounded-md shadow-sm border border-surface-border flex-shrink-0"
           />
           <div className="flex-1 min-w-0">
             <p className="text-sm font-semibold text-ink-primary truncate">
@@ -1438,7 +1438,7 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="text-xs font-semibold text-brand hover:text-brand-dark bg-brand/10 hover:bg-brand/15 px-3 py-1.5 rounded-lg transition flex items-center gap-1.5 cursor-pointer"
+                className="text-xs font-semibold text-brand hover:text-brand-dark bg-brand/10 hover:bg-brand/15 px-3 py-1.5 rounded-md transition flex items-center gap-1.5 cursor-pointer"
               >
                 <HugeiconsIcon icon={Upload01Icon} size={13} />
                 <span>Replace Photo</span>
@@ -1464,13 +1464,13 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
           onDragOver={handleDragOver}
           onDragLeave={handleDragLeave}
           onDrop={handleDrop}
-          className={`px-3.5 py-3 min-h-[112px] sm:h-[112px] bg-surface-subtle rounded-2xl border-2 border-dashed transition-colors cursor-pointer flex items-center gap-4 ${
+          className={`px-3.5 py-3 min-h-[112px] sm:h-[112px] bg-surface-subtle rounded-xl border-2 border-dashed transition-colors cursor-pointer flex items-center gap-4 ${
             isDragging
               ? 'border-brand bg-brand/5'
               : 'border-surface-border hover:border-brand/60 hover:bg-surface-card'
           }`}
         >
-          <div className="w-16 h-20 rounded-lg bg-brand/5 border border-dashed border-brand/30 text-brand flex flex-col items-center justify-center flex-shrink-0">
+          <div className="w-16 h-20 rounded-md bg-brand/5 border border-dashed border-brand/30 text-brand flex flex-col items-center justify-center flex-shrink-0">
             <HugeiconsIcon icon={Image01Icon} size={22} />
             <span className="text-[9px] font-semibold mt-1 text-brand uppercase tracking-wider">Cover</span>
           </div>
@@ -1806,7 +1806,7 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
                               value={translator}
                               onChange={(e) => setTranslator(e.target.value)}
                               placeholder="Translator (e.g. Constance Garnett)"
-                              className="w-full px-3.5 py-2.5 bg-surface-subtle rounded-xl border border-surface-border text-xs sm:text-sm text-ink-primary placeholder-ink-muted focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand shadow-sm"
+                              className="w-full px-3.5 py-2.5 bg-surface-subtle rounded-lg border border-surface-border text-xs sm:text-sm text-ink-primary placeholder-ink-muted focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand shadow-sm"
                             />
                           </div>
 
@@ -1822,7 +1822,7 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
                                 onChange={(e) => setTranslationLanguage(e.target.value)}
                                 placeholder="Translation Language (e.g. Bengali, Spanish, English)"
                                 list="languages-list"
-                                className="w-full px-3.5 py-2.5 bg-surface-subtle rounded-xl border border-surface-border text-xs sm:text-sm text-ink-primary placeholder-ink-muted focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand shadow-sm"
+                                className="w-full px-3.5 py-2.5 bg-surface-subtle rounded-lg border border-surface-border text-xs sm:text-sm text-ink-primary placeholder-ink-muted focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand shadow-sm"
                               />
                               <datalist id="languages-list">
                                 {COMMON_LANGUAGES.map((lang) => (
@@ -1890,7 +1890,7 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
                           value={edition}
                           onChange={(e) => setEdition(e.target.value)}
                           placeholder="e.g. 1st Edition, Illustrated Edition, Deluxe Paperback"
-                          className="w-full px-3.5 py-2.5 bg-surface-subtle rounded-xl border border-surface-border text-xs sm:text-sm text-ink-primary placeholder-ink-muted focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand shadow-sm"
+                          className="w-full px-3.5 py-2.5 bg-surface-subtle rounded-lg border border-surface-border text-xs sm:text-sm text-ink-primary placeholder-ink-muted focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand shadow-sm"
                         />
                       </div>
                     )}
@@ -2033,7 +2033,7 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
                               setEducationLevel(level);
                               setFormError(null);
                             }}
-                            className={`min-h-[44px] py-2 px-2.5 rounded-xl border text-center transition font-semibold cursor-pointer touch-target-44 ${
+                            className={`min-h-[44px] py-2 px-2.5 rounded-lg border text-center transition font-semibold cursor-pointer touch-target-44 ${
                               educationLevel === level
                                 ? 'bg-brand text-white border-brand shadow-sm'
                                 : 'bg-surface-subtle hover:bg-surface-card text-ink-secondary border-surface-border'
@@ -2070,7 +2070,7 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
                         value={academicSubject}
                         onChange={(e) => setAcademicSubject(e.target.value)}
                         placeholder="e.g. General Science, Mathematics, Physics, Chemistry, Economics"
-                        className="w-full px-3.5 py-2.5 bg-surface-subtle rounded-xl border border-surface-border text-xs sm:text-sm text-ink-primary placeholder-ink-muted focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand shadow-sm"
+                        className="w-full px-3.5 py-2.5 bg-surface-subtle rounded-lg border border-surface-border text-xs sm:text-sm text-ink-primary placeholder-ink-muted focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand shadow-sm"
                       />
                     </div>
 
@@ -2087,7 +2087,7 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
                             value={schoolGrade}
                             onChange={(e) => setSchoolGrade(e.target.value)}
                             placeholder="e.g. Class 9, Class 10, Grade 11, O Level, Year 8"
-                            className="w-full px-3.5 py-2.5 bg-surface-subtle rounded-xl border border-surface-border text-xs sm:text-sm text-ink-primary placeholder-ink-muted focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand shadow-sm"
+                            className="w-full px-3.5 py-2.5 bg-surface-subtle rounded-lg border border-surface-border text-xs sm:text-sm text-ink-primary placeholder-ink-muted focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand shadow-sm"
                           />
                         </div>
                       )}
@@ -2103,7 +2103,7 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
                                 key={group}
                                 type="button"
                                 onClick={() => setCollegeGroup(group)}
-                                className={`min-h-[42px] py-2 px-2 rounded-xl border text-center transition font-semibold cursor-pointer touch-target-44 ${
+                                className={`min-h-[42px] py-2 px-2 rounded-lg border text-center transition font-semibold cursor-pointer touch-target-44 ${
                                   collegeGroup === group
                                     ? 'bg-brand text-white border-brand shadow-sm'
                                     : 'bg-surface-subtle hover:bg-surface-card text-ink-secondary border-surface-border'
@@ -2127,7 +2127,7 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
                             value={universityDepartment}
                             onChange={(e) => setUniversityDepartment(e.target.value)}
                             placeholder="e.g. Computer Science (CSE 101), Law, BBA, Economics"
-                            className="w-full px-3.5 py-2.5 bg-surface-subtle rounded-xl border border-surface-border text-xs sm:text-sm text-ink-primary placeholder-ink-muted focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand shadow-sm"
+                            className="w-full px-3.5 py-2.5 bg-surface-subtle rounded-lg border border-surface-border text-xs sm:text-sm text-ink-primary placeholder-ink-muted focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand shadow-sm"
                           />
                         </div>
                       )}
@@ -2143,7 +2143,7 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
                             value={professionalField}
                             onChange={(e) => setProfessionalField(e.target.value)}
                             placeholder="e.g. Chartered Accountancy (CA), Medical / USMLE, ACCA, Bar, PMP"
-                            className="w-full px-3.5 py-2.5 bg-surface-subtle rounded-xl border border-surface-border text-xs sm:text-sm text-ink-primary placeholder-ink-muted focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand shadow-sm"
+                            className="w-full px-3.5 py-2.5 bg-surface-subtle rounded-lg border border-surface-border text-xs sm:text-sm text-ink-primary placeholder-ink-muted focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand shadow-sm"
                           />
                         </div>
                       )}
@@ -2160,7 +2160,7 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
                         value={edition}
                         onChange={(e) => setEdition(e.target.value)}
                         placeholder="e.g. 10th Edition, Global Edition, 2023 Revision"
-                        className="w-full px-3.5 py-2.5 bg-surface-subtle rounded-xl border border-surface-border text-xs sm:text-sm text-ink-primary placeholder-ink-muted focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand shadow-sm"
+                        className="w-full px-3.5 py-2.5 bg-surface-subtle rounded-lg border border-surface-border text-xs sm:text-sm text-ink-primary placeholder-ink-muted focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand shadow-sm"
                       />
                     </div>
 

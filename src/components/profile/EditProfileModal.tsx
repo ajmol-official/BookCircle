@@ -235,7 +235,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
         ) : (
           <form onSubmit={handleSubmit} className="mt-5 space-y-6 overflow-y-auto pr-1 flex-1">
             {/* 1. Avatar Selection Section */}
-            <div className="p-4 rounded-2xl bg-slate-50/80 border border-slate-200/80 space-y-3">
+            <div className="p-4 rounded-xl bg-slate-50/80 border border-slate-200/80 space-y-3">
               <div className="flex items-center justify-between">
                 <label className="block text-sm font-medium text-slate-700">
                   Profile Picture
@@ -282,12 +282,12 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
                     placeholder="Paste image URL (https://...)"
                     value={customUrl}
                     onChange={(e) => setCustomUrl(e.target.value)}
-                    className="flex-1 px-3 py-1.5 rounded-xl border border-slate-200 text-xs text-slate-800 focus:outline-none focus:border-brand"
+                    className="flex-1 px-3 py-1.5 rounded-lg border border-slate-200 text-xs text-slate-800 focus:outline-none focus:border-brand"
                   />
                   <button
                     type="button"
                     onClick={handleApplyCustomUrl}
-                    className="px-3 py-1.5 rounded-xl bg-brand text-white text-xs font-semibold hover:bg-brand-dark transition"
+                    className="px-3 py-1.5 rounded-lg bg-brand text-white text-xs font-semibold hover:bg-brand-dark transition"
                   >
                     Apply
                   </button>
@@ -380,7 +380,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="e.g. Maya Lin"
-                  className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-800 focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand transition"
+                  className="w-full px-4 py-2.5 rounded-lg border border-slate-200 text-sm text-slate-800 focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand transition"
                 />
               </div>
 
@@ -393,7 +393,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
                   value={location}
                   onChange={(e) => setLocation(e.target.value)}
                   placeholder="e.g. Bloomsbury, North London"
-                  className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-800 focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand transition"
+                  className="w-full px-4 py-2.5 rounded-lg border border-slate-200 text-sm text-slate-800 focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand transition"
                 />
               </div>
             </div>
@@ -407,7 +407,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
                 value={bio}
                 onChange={(e) => setBio(e.target.value)}
                 placeholder="Tell your neighbors what books you love and how you like to exchange them..."
-                className="w-full p-3.5 rounded-xl border border-slate-200 text-sm text-slate-800 focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand resize-none transition"
+                className="w-full p-3.5 rounded-lg border border-slate-200 text-sm text-slate-800 focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand resize-none transition"
               />
             </div>
 
@@ -433,7 +433,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
                       key={genre}
                       type="button"
                       onClick={() => handleToggleGenre(genre)}
-                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition active:scale-95 ${isSelected
+                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition active:scale-95 ${isSelected
                         ? 'bg-brand text-white shadow-xs border border-brand'
                         : 'bg-white border border-slate-200 text-slate-600 hover:border-slate-300 hover:bg-slate-50'
                         }`}
@@ -458,14 +458,14 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
                 type="button"
                 onClick={onClose}
                 disabled={isSaving}
-                className="flex-1 py-3 rounded-xl border border-slate-200 text-slate-600 font-semibold text-xs sm:text-sm hover:bg-slate-50 transition disabled:opacity-50"
+                className="flex-1 py-3 rounded-lg border border-slate-200 text-slate-600 font-semibold text-xs sm:text-sm hover:bg-slate-50 transition disabled:opacity-50"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={isSaving}
-                className="flex-1 py-3 rounded-xl bg-brand hover:bg-brand-dark active:scale-[0.98] text-white font-semibold text-xs sm:text-sm shadow-md transition disabled:opacity-60"
+                className="flex-1 py-3 rounded-lg bg-brand hover:bg-brand-dark active:scale-[0.98] text-white font-semibold text-xs sm:text-sm shadow-md transition disabled:opacity-60"
               >
                 {isSaving ? 'Saving...' : 'Save Changes'}
               </button>

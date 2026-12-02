@@ -64,7 +64,7 @@ export const WelcomeOnboardingModal: React.FC<WelcomeOnboardingModalProps> = ({
 
             {/* Header with App Brand */}
             <div className="flex items-center gap-3 mb-4">
-              <div className="w-11 h-11 rounded-2xl bg-brand flex items-center justify-center text-white shadow-md">
+              <div className="w-11 h-11 rounded-lg bg-brand flex items-center justify-center text-white shadow-md">
                 <HugeiconsIcon icon={BookOpen01Icon} size={22} />
               </div>
               <div>
@@ -83,8 +83,8 @@ export const WelcomeOnboardingModal: React.FC<WelcomeOnboardingModalProps> = ({
 
             {/* 3 Core Value Pillars */}
             <div className="space-y-3.5 mb-6">
-              <div className="flex items-start gap-3.5 p-3 rounded-2xl bg-cream border border-amber-100/80">
-                <div className="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center flex-shrink-0 mt-0.5">
+              <div className="flex items-start gap-3.5 p-3 rounded-xl bg-cream border border-amber-100/80">
+                <div className="w-9 h-9 rounded-md bg-amber-100 text-amber-700 flex items-center justify-center flex-shrink-0 mt-0.5">
                   <HugeiconsIcon icon={Search01Icon} size={18} />
                 </div>
                 <div>
@@ -97,8 +97,8 @@ export const WelcomeOnboardingModal: React.FC<WelcomeOnboardingModalProps> = ({
                 </div>
               </div>
 
-              <div className="flex items-start gap-3.5 p-3 rounded-2xl bg-cream border border-brand/10">
-                <div className="w-9 h-9 rounded-xl bg-brand/10 text-brand flex items-center justify-center flex-shrink-0 mt-0.5">
+              <div className="flex items-start gap-3.5 p-3 rounded-xl bg-cream border border-brand/10">
+                <div className="w-9 h-9 rounded-md bg-brand/10 text-brand flex items-center justify-center flex-shrink-0 mt-0.5">
                   <HugeiconsIcon icon={FavouriteIcon} size={18} />
                 </div>
                 <div>
@@ -111,8 +111,8 @@ export const WelcomeOnboardingModal: React.FC<WelcomeOnboardingModalProps> = ({
                 </div>
               </div>
 
-              <div className="flex items-start gap-3.5 p-3 rounded-2xl bg-cream border border-emerald-100">
-                <div className="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center flex-shrink-0 mt-0.5">
+              <div className="flex items-start gap-3.5 p-3 rounded-xl bg-cream border border-emerald-100">
+                <div className="w-9 h-9 rounded-md bg-emerald-100 text-emerald-700 flex items-center justify-center flex-shrink-0 mt-0.5">
                   <HugeiconsIcon icon={UserCircle02Icon} size={18} />
                 </div>
                 <div>
@@ -136,14 +136,14 @@ export const WelcomeOnboardingModal: React.FC<WelcomeOnboardingModalProps> = ({
               <button
                 type="button"
                 onClick={() => onExplore(true)}
-                className="w-full sm:w-1/2 py-3 px-4 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 font-semibold text-xs sm:text-sm transition active:scale-[0.98] text-center"
+                className="w-full sm:w-1/2 py-3 px-4 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 font-semibold text-xs sm:text-sm transition active:scale-[0.98] text-center"
               >
                 Explore Books as Guest
               </button>
               <button
                 type="button"
                 onClick={onGetStarted}
-                className="w-full sm:w-1/2 py-3 px-4 rounded-xl bg-brand hover:bg-brand/90 text-white font-semibold text-xs sm:text-sm shadow-md transition active:scale-[0.98] flex items-center justify-center gap-2"
+                className="w-full sm:w-1/2 py-3 px-4 rounded-lg bg-brand hover:bg-brand/90 text-white font-semibold text-xs sm:text-sm shadow-md transition active:scale-[0.98] flex items-center justify-center gap-2"
               >
                 <span>Get Started</span>
                 <HugeiconsIcon icon={ArrowRight01Icon} size={16} />

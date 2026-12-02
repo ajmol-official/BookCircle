@@ -126,7 +126,7 @@ export const AdminWriterReviewModal: React.FC<AdminWriterReviewModalProps> = ({
             ========================================================================= */}
         {!isAuthorizedAdmin ? (
           <div className="text-center py-10 max-w-md mx-auto">
-            <div className="w-16 h-16 rounded-3xl bg-amber-50 text-amber-700 flex items-center justify-center mx-auto mb-4 ring-8 ring-amber-50/50">
+            <div className="w-16 h-16 rounded-2xl bg-amber-50 text-amber-700 flex items-center justify-center mx-auto mb-4 ring-8 ring-amber-50/50">
               <HugeiconsIcon icon={ShieldCheckIcon} size={32} />
             </div>
             <h2 id="admin-review-title" className="font-serif text-2xl font-bold text-slate-900">
@@ -141,7 +141,7 @@ export const AdminWriterReviewModal: React.FC<AdminWriterReviewModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="mt-6 px-6 py-2.5 rounded-xl bg-brand text-white text-xs sm:text-sm font-semibold hover:bg-brand/90 transition shadow-sm"
+              className="mt-6 px-6 py-2.5 rounded-lg bg-brand text-white text-xs sm:text-sm font-semibold hover:bg-brand/90 transition shadow-sm"
             >
               Return to Community
             </button>
@@ -154,7 +154,7 @@ export const AdminWriterReviewModal: React.FC<AdminWriterReviewModalProps> = ({
             {/* Header */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-5 border-b border-slate-100 pr-8">
               <div className="flex items-center gap-3">
-                <div className="w-12 h-12 rounded-2xl bg-purple-50 text-brand flex items-center justify-center flex-shrink-0">
+                <div className="w-12 h-12 rounded-lg bg-purple-50 text-brand flex items-center justify-center flex-shrink-0">
                   <HugeiconsIcon icon={ShieldCheckIcon} size={24} />
                 </div>
                 <div>
@@ -223,7 +223,7 @@ export const AdminWriterReviewModal: React.FC<AdminWriterReviewModalProps> = ({
 
             {/* Sub-Modal / Drawer for Reject or Request Changes */}
             {actingAppId && actionType && (
-              <form onSubmit={handleConfirmAction} className="p-4 rounded-2xl bg-amber-50/70 border border-amber-200 mb-5 space-y-3">
+              <form onSubmit={handleConfirmAction} className="p-4 rounded-xl bg-amber-50/70 border border-amber-200 mb-5 space-y-3">
                 <div className="flex items-center justify-between pb-1 border-b border-amber-200">
                   <h4 className="font-serif text-sm font-bold text-amber-900">
                     {actionType === 'reject' ? 'Reject Writer Application' : 'Request Changes / Additional Proof'}
@@ -253,7 +253,7 @@ export const AdminWriterReviewModal: React.FC<AdminWriterReviewModalProps> = ({
                   value={actionNotes}
                   onChange={(e) => setActionNotes(e.target.value)}
                   placeholder="Enter editor feedback message for the applicant..."
-                  className="w-full p-2.5 text-xs rounded-xl border border-amber-300 bg-white focus:outline-none focus:ring-2 focus:ring-brand/30"
+                  className="w-full p-2.5 text-xs rounded-lg border border-amber-300 bg-white focus:outline-none focus:ring-2 focus:ring-brand/30"
                 />
 
                 <div className="flex justify-end gap-2 pt-1">
@@ -270,7 +270,7 @@ export const AdminWriterReviewModal: React.FC<AdminWriterReviewModalProps> = ({
                   </button>
                   <button
                     type="submit"
-                    className={`px-4 py-1.5 rounded-xl text-white text-xs font-semibold transition shadow-xs ${
+                    className={`px-4 py-1.5 rounded-lg text-white text-xs font-semibold transition shadow-xs ${
                       actionType === 'reject' ? 'bg-red-600 hover:bg-red-700' : 'bg-amber-600 hover:bg-amber-700'
                     }`}
                   >
@@ -284,7 +284,7 @@ export const AdminWriterReviewModal: React.FC<AdminWriterReviewModalProps> = ({
             {activeTab === 'pending' && (
               <div className="space-y-4 max-h-[55vh] overflow-y-auto pr-1">
                 {pendingApps.length === 0 ? (
-                  <div className="text-center py-12 bg-slate-50 rounded-2xl border border-slate-100">
+                  <div className="text-center py-12 bg-slate-50 rounded-xl border border-slate-100">
                     <p className="text-slate-500 text-sm font-medium">
                       All writer claims and applications are up to date! 🎉
                     </p>
@@ -305,7 +305,7 @@ export const AdminWriterReviewModal: React.FC<AdminWriterReviewModalProps> = ({
                     return (
                       <div
                         key={app.id}
-                        className="p-5 rounded-2xl bg-white border border-slate-200/90 shadow-2xs space-y-4"
+                        className="p-5 rounded-xl bg-white border border-slate-200/90 shadow-2xs space-y-4"
                       >
                         {/* Application Header */}
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-100">
@@ -429,7 +429,7 @@ export const AdminWriterReviewModal: React.FC<AdminWriterReviewModalProps> = ({
                               setActingAppId(app.id);
                               setActionType('reject');
                             }}
-                            className="px-3.5 py-1.5 rounded-xl border border-red-200 text-red-600 hover:bg-red-50 text-xs font-semibold transition"
+                            className="px-3.5 py-1.5 rounded-lg border border-red-200 text-red-600 hover:bg-red-50 text-xs font-semibold transition"
                           >
                             Reject
                           </button>
@@ -440,7 +440,7 @@ export const AdminWriterReviewModal: React.FC<AdminWriterReviewModalProps> = ({
                               setActingAppId(app.id);
                               setActionType('changes');
                             }}
-                            className="px-3.5 py-1.5 rounded-xl border border-amber-200 text-amber-700 hover:bg-amber-50 text-xs font-semibold transition"
+                            className="px-3.5 py-1.5 rounded-lg border border-amber-200 text-amber-700 hover:bg-amber-50 text-xs font-semibold transition"
                           >
                             Request Changes
                           </button>
@@ -448,7 +448,7 @@ export const AdminWriterReviewModal: React.FC<AdminWriterReviewModalProps> = ({
                           <button
                             type="button"
                             onClick={() => handleApprove(app)}
-                            className="px-5 py-1.5 rounded-xl bg-brand hover:bg-brand/90 text-white text-xs font-semibold transition shadow-xs flex items-center gap-1.5"
+                            className="px-5 py-1.5 rounded-lg bg-brand hover:bg-brand/90 text-white text-xs font-semibold transition shadow-xs flex items-center gap-1.5"
                           >
                             <HugeiconsIcon icon={CheckmarkCircle02Icon} size={14} />
                             <span>Approve & Verify Writer</span>
@@ -465,7 +465,7 @@ export const AdminWriterReviewModal: React.FC<AdminWriterReviewModalProps> = ({
             {activeTab === 'work_suggestions' && (
               <div className="space-y-3 max-h-[55vh] overflow-y-auto pr-1">
                 {workSuggestions.length === 0 ? (
-                  <div className="text-center py-12 bg-slate-50 rounded-2xl border border-slate-100">
+                  <div className="text-center py-12 bg-slate-50 rounded-xl border border-slate-100">
                     <p className="text-slate-500 text-sm font-medium">
                       No book suggestions pending review.
                     </p>
@@ -474,7 +474,7 @@ export const AdminWriterReviewModal: React.FC<AdminWriterReviewModalProps> = ({
                   workSuggestions.map((sug) => (
                     <div
                       key={sug.id}
-                      className="p-4 rounded-2xl bg-white border border-slate-200 flex items-center justify-between gap-4"
+                      className="p-4 rounded-xl bg-white border border-slate-200 flex items-center justify-between gap-4"
                     >
                       <div>
                         <div className="flex items-center gap-2">
@@ -505,7 +505,7 @@ export const AdminWriterReviewModal: React.FC<AdminWriterReviewModalProps> = ({
                           <button
                             type="button"
                             onClick={() => approveWorkSuggestion(sug.id)}
-                            className="px-4 py-1.5 rounded-xl bg-brand text-white text-xs font-semibold hover:bg-brand/90 transition shadow-xs"
+                            className="px-4 py-1.5 rounded-lg bg-brand text-white text-xs font-semibold hover:bg-brand/90 transition shadow-xs"
                           >
                             Add to Catalog
                           </button>
@@ -521,7 +521,7 @@ export const AdminWriterReviewModal: React.FC<AdminWriterReviewModalProps> = ({
             {activeTab === 'reviewed' && (
               <div className="space-y-3 max-h-[55vh] overflow-y-auto pr-1">
                 {reviewedApps.length === 0 ? (
-                  <div className="text-center py-12 bg-slate-50 rounded-2xl border border-slate-100">
+                  <div className="text-center py-12 bg-slate-50 rounded-xl border border-slate-100">
                     <p className="text-slate-500 text-sm font-medium">
                       No reviewed applications in history yet.
                     </p>
@@ -530,7 +530,7 @@ export const AdminWriterReviewModal: React.FC<AdminWriterReviewModalProps> = ({
                   reviewedApps.map((app) => (
                     <div
                       key={app.id}
-                      className="p-4 rounded-2xl bg-slate-50/80 border border-slate-200 flex items-center justify-between text-xs"
+                      className="p-4 rounded-xl bg-slate-50/80 border border-slate-200 flex items-center justify-between text-xs"
                     >
                       <div>
                         <div className="flex items-center gap-2">

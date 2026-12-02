@@ -140,8 +140,8 @@ export const SuggestMeetupTimeModal: React.FC<SuggestMeetupTimeModalProps> = ({
         </p>
 
         {/* Current Proposed Meetup Pill */}
-        <div className="mt-4 p-3.5 bg-slate-50 rounded-2xl border border-slate-100 flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center flex-shrink-0 font-bold text-xs">
+        <div className="mt-4 p-3.5 bg-slate-50 rounded-xl border border-slate-100 flex items-center gap-3">
+          <div className="w-9 h-9 rounded-md bg-amber-50 text-amber-700 flex items-center justify-center flex-shrink-0 font-bold text-xs">
             ORIG
           </div>
           <div className="min-w-0 flex-1 text-xs">
@@ -169,7 +169,7 @@ export const SuggestMeetupTimeModal: React.FC<SuggestMeetupTimeModalProps> = ({
               min={todayIso}
               value={selectedDate}
               onChange={(e) => setSelectedDate(e.target.value)}
-              className="w-full text-xs sm:text-sm p-3 rounded-xl border border-slate-200 focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand transition"
+              className="w-full text-xs sm:text-sm p-3 rounded-lg border border-slate-200 focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand transition"
               required
             />
             {/* Quick date chips */}
@@ -215,7 +215,7 @@ export const SuggestMeetupTimeModal: React.FC<SuggestMeetupTimeModalProps> = ({
                   value={selectedTime}
                   onChange={(e) => setSelectedTime(e.target.value)}
                   placeholder="e.g. 11:00 AM or 3:30 PM"
-                  className="w-full text-xs sm:text-sm pl-9 pr-3 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand transition"
+                  className="w-full text-xs sm:text-sm pl-9 pr-3 py-2.5 rounded-lg border border-slate-200 focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand transition"
                   required
                 />
               </div>
@@ -255,7 +255,7 @@ export const SuggestMeetupTimeModal: React.FC<SuggestMeetupTimeModalProps> = ({
                 value={meetupSpot}
                 onChange={(e) => setMeetupSpot(e.target.value)}
                 placeholder="e.g. Riverside Coffee, Rampura"
-                className="w-full text-xs sm:text-sm pl-9 pr-3 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand transition"
+                className="w-full text-xs sm:text-sm pl-9 pr-3 py-2.5 rounded-lg border border-slate-200 focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand transition"
                 required
               />
             </div>
@@ -271,7 +271,7 @@ export const SuggestMeetupTimeModal: React.FC<SuggestMeetupTimeModalProps> = ({
               value={note}
               onChange={(e) => setNote(e.target.value)}
               placeholder="e.g. Saturday afternoon works great for me! Looking forward to meeting you."
-              className="w-full text-xs sm:text-sm p-3 rounded-xl border border-slate-200 focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand placeholder:text-slate-400 resize-none transition"
+              className="w-full text-xs sm:text-sm p-3 rounded-lg border border-slate-200 focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand placeholder:text-slate-400 resize-none transition"
             />
           </div>
 
@@ -281,14 +281,14 @@ export const SuggestMeetupTimeModal: React.FC<SuggestMeetupTimeModalProps> = ({
               type="button"
               disabled={isSubmitting}
               onClick={onClose}
-              className="px-4 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold text-xs sm:text-sm transition disabled:opacity-50 cursor-pointer"
+              className="px-4 py-2.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold text-xs sm:text-sm transition disabled:opacity-50 cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isSubmitting}
-              className="px-5 py-2.5 rounded-xl bg-brand hover:bg-brand-dark active:scale-95 text-white font-semibold text-xs sm:text-sm shadow-xs transition disabled:opacity-50 flex items-center gap-1.5 cursor-pointer"
+              className="px-5 py-2.5 rounded-lg bg-brand hover:bg-brand-dark active:scale-95 text-white font-semibold text-xs sm:text-sm shadow-xs transition disabled:opacity-50 flex items-center gap-1.5 cursor-pointer"
             >
               {isSubmitting ? (
                 <>

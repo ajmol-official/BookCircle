@@ -107,7 +107,7 @@ export const RecordDirectReturnModal: React.FC<RecordDirectReturnModalProps> = (
         </p>
 
         {/* Informative Workflow Notice */}
-        <div className="mt-4 p-3.5 rounded-2xl bg-amber-50/80 border border-amber-200/80 flex items-start gap-2.5 text-xs text-amber-900 leading-relaxed">
+        <div className="mt-4 p-3.5 rounded-xl bg-amber-50/80 border border-amber-200/80 flex items-start gap-2.5 text-xs text-amber-900 leading-relaxed">
           <HugeiconsIcon icon={AlertCircleIcon} size={16} className="text-amber-700 flex-shrink-0 mt-0.5" />
           <div>
             <strong>Direct Handover Notice:</strong> Use this option only if you already met with {exchange.borrowerName} and have the book back in your possession. This action will immediately complete the active loan and make the book available again in your library.
@@ -115,12 +115,12 @@ export const RecordDirectReturnModal: React.FC<RecordDirectReturnModalProps> = (
         </div>
 
         {/* Loan Context & Baseline Condition */}
-        <div className="mt-4 p-4 rounded-2xl bg-slate-50/80 border border-slate-200/80 space-y-3">
+        <div className="mt-4 p-4 rounded-xl bg-slate-50/80 border border-slate-200/80 space-y-3">
           <div className="flex items-center gap-3">
             <img
               src={exchange.bookCover}
               alt={exchange.bookTitle}
-              className="w-12 h-16 rounded-lg object-cover shadow-xs border border-slate-200 flex-shrink-0"
+              className="w-12 h-16 rounded-md object-cover shadow-xs border border-slate-200 flex-shrink-0"
             />
             <div className="min-w-0">
               <h4 className="font-serif text-sm font-semibold text-slate-800 truncate">
@@ -161,7 +161,7 @@ export const RecordDirectReturnModal: React.FC<RecordDirectReturnModalProps> = (
                   key={cond}
                   type="button"
                   onClick={() => setConditionSelected(cond)}
-                  className={`py-2 px-3 rounded-xl text-xs font-semibold border transition ${
+                  className={`py-2 px-3 rounded-lg text-xs font-semibold border transition ${
                     conditionSelected === cond
                       ? 'border-brand bg-brand/5 text-brand shadow-xs'
                       : 'border-slate-200 text-slate-600 hover:bg-slate-50'
@@ -183,13 +183,13 @@ export const RecordDirectReturnModal: React.FC<RecordDirectReturnModalProps> = (
               value={conditionNotes}
               onChange={(e) => setConditionNotes(e.target.value)}
               placeholder="e.g. Handed back in person at the local cafe, pages crisp and clean."
-              className="w-full text-xs p-3 rounded-xl border border-slate-200 focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand"
+              className="w-full text-xs p-3 rounded-lg border border-slate-200 focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand"
             />
           </div>
 
           {/* Mandatory Confirmation Checkbox */}
           <div className="pt-1">
-            <label className="flex items-start gap-3 p-3.5 rounded-2xl border border-slate-200 bg-slate-50/50 hover:bg-slate-50 cursor-pointer transition select-none">
+            <label className="flex items-start gap-3 p-3.5 rounded-xl border border-slate-200 bg-slate-50/50 hover:bg-slate-50 cursor-pointer transition select-none">
               <input
                 type="checkbox"
                 checked={hasPhysicallyReceived}
@@ -212,7 +212,7 @@ export const RecordDirectReturnModal: React.FC<RecordDirectReturnModalProps> = (
             type="button"
             onClick={onClose}
             disabled={isSubmitting}
-            className="px-4 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold text-xs transition disabled:opacity-50"
+            className="px-4 py-2.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold text-xs transition disabled:opacity-50"
           >
             Cancel
           </button>
@@ -220,7 +220,7 @@ export const RecordDirectReturnModal: React.FC<RecordDirectReturnModalProps> = (
             type="button"
             onClick={handleConfirm}
             disabled={isSubmitting || !hasPhysicallyReceived}
-            className={`px-5 py-2.5 rounded-xl font-semibold text-xs sm:text-sm shadow-sm transition active:scale-95 ${
+            className={`px-5 py-2.5 rounded-lg font-semibold text-xs sm:text-sm shadow-sm transition active:scale-95 ${
               hasPhysicallyReceived && !isSubmitting
                 ? 'bg-slate-900 hover:bg-slate-800 text-white'
                 : 'bg-slate-200 text-slate-400 cursor-not-allowed'

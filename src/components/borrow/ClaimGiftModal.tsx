@@ -323,7 +323,7 @@ export const ClaimGiftModal: React.FC<ClaimGiftModalProps> = ({
                 {selectedOwner.name} has been notified of your claim for{' '}
                 <span className="font-semibold text-slate-800">“{book.title}”</span>.
               </p>
-              <div className="mt-4 p-3.5 rounded-2xl bg-emerald-50/80 border border-emerald-200 max-w-md mx-auto text-xs text-emerald-950 text-left">
+              <div className="mt-4 p-3.5 rounded-xl bg-emerald-50/80 border border-emerald-200 max-w-md mx-auto text-xs text-emerald-950 text-left">
                 <p className="font-semibold text-emerald-900 mb-1 flex items-center gap-1.5">
                   <HugeiconsIcon icon={CheckmarkCircle02Icon} size={14} className="text-emerald-700" />
                   <span>Meetup Scheduled</span>

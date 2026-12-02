@@ -122,7 +122,7 @@ export const ReaderMilestonesModal: React.FC<ReaderMilestonesModalProps> = ({
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-start gap-3 min-w-0">
                 <div
-                  className={`w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 ${
+                  className={`w-9 h-9 rounded-md flex items-center justify-center flex-shrink-0 ${
                     slot.earned ? 'bg-brand/10 text-brand' : 'bg-slate-200/70 text-slate-400'
                   }`}
                 >

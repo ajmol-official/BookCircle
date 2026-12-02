@@ -79,7 +79,7 @@ export const LogoutConfirmDialog: React.FC<LogoutConfirmDialogProps> = ({
           <button
             type="button"
             onClick={onConfirm}
-            className="w-full py-3 rounded-xl bg-red-600 hover:bg-red-700 text-white font-semibold text-sm shadow-sm transition active:scale-[0.98] flex items-center justify-center gap-2"
+            className="w-full py-3 rounded-lg bg-red-600 hover:bg-red-700 text-white font-semibold text-sm shadow-sm transition active:scale-[0.98] flex items-center justify-center gap-2"
           >
             <HugeiconsIcon icon={Logout01Icon} size={16} />
             <span>Yes, log me out</span>
@@ -87,7 +87,7 @@ export const LogoutConfirmDialog: React.FC<LogoutConfirmDialogProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="w-full py-3 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 font-semibold text-sm transition active:scale-[0.98]"
+            className="w-full py-3 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 font-semibold text-sm transition active:scale-[0.98]"
           >
             Cancel
           </button>

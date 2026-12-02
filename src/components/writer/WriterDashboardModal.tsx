@@ -205,7 +205,7 @@ export const WriterDashboardModal: React.FC<WriterDashboardModalProps> = ({
                   'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&q=80&w=200'
                 }
                 alt={activeWriterProfile.name}
-                className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-cover ring-2 ring-purple-100 shadow-sm"
+                className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl object-cover ring-2 ring-purple-100 shadow-sm"
               />
               <div
                 className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-brand text-white flex items-center justify-center ring-2 ring-white shadow-xs"
@@ -241,7 +241,7 @@ export const WriterDashboardModal: React.FC<WriterDashboardModalProps> = ({
                   onNavigateToAuthorProfile(activeWriterProfile.slug || activeWriterProfile.id);
                 }
               }}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:border-brand/40 hover:text-brand bg-white transition shadow-2xs"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:border-brand/40 hover:text-brand bg-white transition shadow-2xs"
             >
               <span>View Public Page ↗</span>
             </button>
@@ -249,7 +249,7 @@ export const WriterDashboardModal: React.FC<WriterDashboardModalProps> = ({
             <button
               type="button"
               onClick={handleShareProfile}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:border-brand/40 hover:text-brand bg-white transition shadow-2xs"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:border-brand/40 hover:text-brand bg-white transition shadow-2xs"
             >
               <HugeiconsIcon icon={Share01Icon} size={13} />
               <span>Share Profile</span>
@@ -258,7 +258,7 @@ export const WriterDashboardModal: React.FC<WriterDashboardModalProps> = ({
         </div>
 
         {/* Experience Mode Toggle Bar */}
-        <div className="my-4 p-3 rounded-2xl bg-gradient-to-r from-purple-50 via-[#FDF8F2] to-amber-50/50 border border-purple-100 flex items-center justify-between">
+        <div className="my-4 p-3 rounded-xl bg-gradient-to-r from-purple-50 via-[#FDF8F2] to-amber-50/50 border border-purple-100 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <HugeiconsIcon icon={SparklesIcon} size={16} className="text-brand" />
             <span className="text-xs font-medium text-slate-700">
@@ -272,7 +272,7 @@ export const WriterDashboardModal: React.FC<WriterDashboardModalProps> = ({
           <button
             type="button"
             onClick={() => setExperienceMode(experienceMode === 'writer' ? 'reader' : 'writer')}
-            className={`px-3 py-1 rounded-xl text-xs font-semibold transition shadow-xs ${
+            className={`px-3 py-1 rounded-lg text-xs font-semibold transition shadow-xs ${
               experienceMode === 'writer'
                 ? 'bg-white text-slate-700 border border-slate-200 hover:border-slate-300'
                 : 'bg-brand text-white hover:bg-brand/90'
@@ -337,7 +337,7 @@ export const WriterDashboardModal: React.FC<WriterDashboardModalProps> = ({
                   value={profession}
                   onChange={(e) => setProfession(e.target.value)}
                   placeholder="e.g. Novelist, Essayist & Critic"
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand/30"
+                  className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand/30"
                 />
               </div>
 
@@ -350,7 +350,7 @@ export const WriterDashboardModal: React.FC<WriterDashboardModalProps> = ({
                   value={photo}
                   onChange={(e) => setPhoto(e.target.value)}
                   placeholder="https://.../photo.jpg"
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand/30"
+                  className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand/30"
                 />
               </div>
             </div>
@@ -365,7 +365,7 @@ export const WriterDashboardModal: React.FC<WriterDashboardModalProps> = ({
                   value={nationality}
                   onChange={(e) => setNationality(e.target.value)}
                   placeholder="e.g. Indian, American, Nigerian"
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand/30"
+                  className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand/30"
                 />
               </div>
 
@@ -378,7 +378,7 @@ export const WriterDashboardModal: React.FC<WriterDashboardModalProps> = ({
                   value={countryFlag}
                   onChange={(e) => setCountryFlag(e.target.value)}
                   placeholder="e.g. 🇮🇳, 🇺🇸, 🇳🇬"
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand/30"
+                  className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand/30"
                 />
               </div>
             </div>
@@ -392,7 +392,7 @@ export const WriterDashboardModal: React.FC<WriterDashboardModalProps> = ({
                 value={bio}
                 onChange={(e) => setBio(e.target.value)}
                 placeholder="Share your literary background, notable accomplishments, and themes..."
-                className="w-full p-3 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand/30"
+                className="w-full p-3 text-xs rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand/30"
               />
             </div>
 
@@ -405,7 +405,7 @@ export const WriterDashboardModal: React.FC<WriterDashboardModalProps> = ({
                 value={achievements}
                 onChange={(e) => setAchievements(e.target.value)}
                 placeholder="e.g. Man Booker Prize for Fiction&#10;Sydney Peace Prize"
-                className="w-full p-3 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand/30"
+                className="w-full p-3 text-xs rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand/30"
               />
             </div>
 
@@ -419,7 +419,7 @@ export const WriterDashboardModal: React.FC<WriterDashboardModalProps> = ({
                   value={websiteUrl}
                   onChange={(e) => setWebsiteUrl(e.target.value)}
                   placeholder="https://..."
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand/30"
+                  className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand/30"
                 />
               </div>
               <div>
@@ -431,7 +431,7 @@ export const WriterDashboardModal: React.FC<WriterDashboardModalProps> = ({
                   value={twitter}
                   onChange={(e) => setTwitter(e.target.value)}
                   placeholder="@handle"
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand/30"
+                  className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand/30"
                 />
               </div>
               <div>
@@ -443,7 +443,7 @@ export const WriterDashboardModal: React.FC<WriterDashboardModalProps> = ({
                   value={instagram}
                   onChange={(e) => setInstagram(e.target.value)}
                   placeholder="@handle"
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand/30"
+                  className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand/30"
                 />
               </div>
             </div>
@@ -451,7 +451,7 @@ export const WriterDashboardModal: React.FC<WriterDashboardModalProps> = ({
             <div className="flex justify-end pt-3 border-t border-slate-100">
               <button
                 type="submit"
-                className="px-6 py-2.5 rounded-xl bg-brand hover:bg-brand/90 text-white text-xs sm:text-sm font-semibold transition shadow-sm"
+                className="px-6 py-2.5 rounded-lg bg-brand hover:bg-brand/90 text-white text-xs sm:text-sm font-semibold transition shadow-sm"
               >
                 Save Profile Changes
               </button>
@@ -466,7 +466,7 @@ export const WriterDashboardModal: React.FC<WriterDashboardModalProps> = ({
           <div>
             {/* Top Metric Strip: Distinguishes Published Bibliography from Community Circulation */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5">
-              <div className="p-3.5 rounded-2xl bg-purple-50/70 border border-purple-100 text-left">
+              <div className="p-3.5 rounded-xl bg-purple-50/70 border border-purple-100 text-left">
                 <p className="text-[11px] font-semibold text-brand uppercase tracking-wider">
                   Official Published Works
                 </p>
@@ -478,7 +478,7 @@ export const WriterDashboardModal: React.FC<WriterDashboardModalProps> = ({
                 </p>
               </div>
 
-              <div className="p-3.5 rounded-2xl bg-emerald-50/70 border border-emerald-100 text-left">
+              <div className="p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-100 text-left">
                 <p className="text-[11px] font-semibold text-emerald-800 uppercase tracking-wider">
                   Community Copies Nearby
                 </p>
@@ -490,7 +490,7 @@ export const WriterDashboardModal: React.FC<WriterDashboardModalProps> = ({
                 </p>
               </div>
 
-              <div className="p-3.5 rounded-2xl bg-amber-50/70 border border-amber-100 text-left flex flex-col justify-between">
+              <div className="p-3.5 rounded-xl bg-amber-50/70 border border-amber-100 text-left flex flex-col justify-between">
                 <div>
                   <p className="text-[11px] font-semibold text-amber-800 uppercase tracking-wider">
                     Catalog Curations
@@ -512,7 +512,7 @@ export const WriterDashboardModal: React.FC<WriterDashboardModalProps> = ({
 
             {/* Sub-form: Suggest / Add Published Work without duplicate catalog entries */}
             {isSuggestingWork ? (
-              <form onSubmit={handleSuggestWork} className="p-4 rounded-2xl bg-slate-50 border border-slate-200 mb-5 space-y-3">
+              <form onSubmit={handleSuggestWork} className="p-4 rounded-xl bg-slate-50 border border-slate-200 mb-5 space-y-3">
                 <div className="flex items-center justify-between pb-2 border-b border-slate-200/80">
                   <h4 className="font-serif text-sm font-bold text-slate-900">
                     Suggest a Published Title / Addition
@@ -537,7 +537,7 @@ export const WriterDashboardModal: React.FC<WriterDashboardModalProps> = ({
                       value={suggestTitle}
                       onChange={(e) => setSuggestTitle(e.target.value)}
                       placeholder="e.g. The Overstory"
-                      className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand/30"
+                      className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand/30"
                     />
                   </div>
                   <div>
@@ -549,7 +549,7 @@ export const WriterDashboardModal: React.FC<WriterDashboardModalProps> = ({
                       value={suggestYear}
                       onChange={(e) => setSuggestYear(e.target.value)}
                       placeholder="e.g. 2018"
-                      className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand/30"
+                      className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand/30"
                     />
                   </div>
                 </div>
@@ -562,7 +562,7 @@ export const WriterDashboardModal: React.FC<WriterDashboardModalProps> = ({
                     <select
                       value={suggestCategory}
                       onChange={(e) => setSuggestCategory(e.target.value as any)}
-                      className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-brand/30"
+                      className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-brand/30"
                     >
                       <option value="General">General</option>
                       <option value="Fiction">Fiction</option>
@@ -581,7 +581,7 @@ export const WriterDashboardModal: React.FC<WriterDashboardModalProps> = ({
                       value={suggestPublisherUrl}
                       onChange={(e) => setSuggestPublisherUrl(e.target.value)}
                       placeholder="https://publisher.com/book"
-                      className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand/30"
+                      className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand/30"
                     />
                   </div>
                 </div>
@@ -595,7 +595,7 @@ export const WriterDashboardModal: React.FC<WriterDashboardModalProps> = ({
                     value={suggestSynopsis}
                     onChange={(e) => setSuggestSynopsis(e.target.value)}
                     placeholder="Brief overview of the literary work..."
-                    className="w-full p-2.5 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand/30"
+                    className="w-full p-2.5 text-xs rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand/30"
                   />
                 </div>
 
@@ -609,7 +609,7 @@ export const WriterDashboardModal: React.FC<WriterDashboardModalProps> = ({
                   </button>
                   <button
                     type="submit"
-                    className="px-4 py-1.5 rounded-xl bg-brand text-white text-xs font-semibold hover:bg-brand/90 transition shadow-xs"
+                    className="px-4 py-1.5 rounded-lg bg-brand text-white text-xs font-semibold hover:bg-brand/90 transition shadow-xs"
                   >
                     Submit for Catalog Verification
                   </button>
@@ -622,7 +622,7 @@ export const WriterDashboardModal: React.FC<WriterDashboardModalProps> = ({
               {catalogWorks.map((work) => (
                 <div
                   key={work.id}
-                  className="p-3.5 rounded-2xl bg-white border border-slate-200/90 shadow-2xs flex items-center justify-between gap-4"
+                  className="p-3.5 rounded-xl bg-white border border-slate-200/90 shadow-2xs flex items-center justify-between gap-4"
                 >
                   <div className="flex items-center gap-3.5 min-w-0">
                     <img
@@ -631,7 +631,7 @@ export const WriterDashboardModal: React.FC<WriterDashboardModalProps> = ({
                         'https://images.unsplash.com/photo-1544947950-fa07a98d237f?auto=format&fit=crop&q=80&w=150'
                       }
                       alt={work.title}
-                      className="w-12 h-16 rounded-lg object-cover shadow-xs flex-shrink-0"
+                      className="w-12 h-16 rounded-md object-cover shadow-xs flex-shrink-0"
                     />
                     <div className="min-w-0">
                       <h4 className="font-serif text-sm font-bold text-slate-900 truncate">
@@ -673,7 +673,7 @@ export const WriterDashboardModal: React.FC<WriterDashboardModalProps> = ({
         {activeTab === 'readers' && (
           <div className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="p-4 rounded-2xl bg-purple-50/70 border border-purple-100 text-left">
+              <div className="p-4 rounded-xl bg-purple-50/70 border border-purple-100 text-left">
                 <p className="text-xs font-semibold text-brand uppercase tracking-wider">
                   Community Followers
                 </p>
@@ -685,7 +685,7 @@ export const WriterDashboardModal: React.FC<WriterDashboardModalProps> = ({
                 </p>
               </div>
 
-              <div className="p-4 rounded-2xl bg-amber-50/70 border border-amber-100 text-left">
+              <div className="p-4 rounded-xl bg-amber-50/70 border border-amber-100 text-left">
                 <p className="text-xs font-semibold text-amber-800 uppercase tracking-wider">
                   Copies Circulating
                 </p>
@@ -698,7 +698,7 @@ export const WriterDashboardModal: React.FC<WriterDashboardModalProps> = ({
               </div>
             </div>
 
-            <div className="p-5 rounded-3xl bg-slate-50 border border-slate-200/80 text-left">
+            <div className="p-5 rounded-xl bg-slate-50 border border-slate-200/80 text-left">
               <h4 className="font-serif text-base font-bold text-slate-900 mb-1">
                 Reader Connection Opportunities
               </h4>
@@ -710,7 +710,7 @@ export const WriterDashboardModal: React.FC<WriterDashboardModalProps> = ({
                 <button
                   type="button"
                   onClick={handleShareProfile}
-                  className="px-4 py-2 rounded-xl bg-brand text-white text-xs font-semibold hover:bg-brand/90 transition shadow-sm inline-flex items-center gap-1.5"
+                  className="px-4 py-2 rounded-lg bg-brand text-white text-xs font-semibold hover:bg-brand/90 transition shadow-sm inline-flex items-center gap-1.5"
                 >
                   <HugeiconsIcon icon={Share01Icon} size={14} />
                   <span>Share Your Official Author Profile</span>

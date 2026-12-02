@@ -1,12 +1,31 @@
 import React, { useState, useEffect } from 'react';
 import { HugeiconsIcon } from '@hugeicons/react';
-import { Cancel01Icon, BookOpen01Icon } from '@hugeicons/core-free-icons';
+import {
+  Cancel01Icon,
+  BookOpen01Icon,
+  TickDouble02Icon,
+  BookOpen02Icon,
+  Bookmark02Icon,
+} from '@hugeicons/core-free-icons';
 import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
-import type { Book, BookCategory } from '../../types';
+import type { Book, BookCategory, UserReadingStatusValue } from '../../types';
+
+const READING_STATUS_CHOICES: {
+  value: UserReadingStatusValue | null;
+  label: string;
+  icon: typeof TickDouble02Icon | null;
+}[] = [
+  { value: 'read', label: 'Read', icon: TickDouble02Icon },
+  { value: 'reading', label: 'Reading', icon: BookOpen02Icon },
+  { value: 'want_to_read', label: 'Not Read', icon: Bookmark02Icon },
+  { value: null, label: 'Not Set', icon: null },
+];
 
 interface EditBookModalProps {
   isOpen: boolean;
   book: Book | null;
+  readingStatus?: UserReadingStatusValue | null;
+  isLockedInLoan?: boolean;
   onClose: () => void;
   onSave: (updatedBook: {
     id: string;
@@ -15,12 +34,15 @@ interface EditBookModalProps {
     category: BookCategory;
     condition: 'Like New' | 'Very Good' | 'Good' | 'Fair';
     description?: string;
+    readingStatus: UserReadingStatusValue | null;
   }) => void;
 }
 
 export const EditBookModal: React.FC<EditBookModalProps> = ({
   isOpen,
   book,
+  readingStatus = null,
+  isLockedInLoan = false,
   onClose,
   onSave,
 }) => {
@@ -29,6 +51,7 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({
   const [category, setCategory] = useState<BookCategory>('General');
   const [condition, setCondition] = useState<'Like New' | 'Very Good' | 'Good' | 'Fair'>('Very Good');
   const [description, setDescription] = useState('');
+  const [selectedReadingStatus, setSelectedReadingStatus] = useState<UserReadingStatusValue | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -38,9 +61,10 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({
       setCategory(book.category || 'General');
       setCondition(book.condition || 'Very Good');
       setDescription(book.description || '');
+      setSelectedReadingStatus(readingStatus ?? book.readingStatus ?? null);
       setError(null);
     }
-  }, [book]);
+  }, [book, readingStatus]);
 
   // Safely lock body scroll
   useBodyScrollLock(isOpen);
@@ -82,6 +106,7 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({
       category,
       condition,
       description: description.trim(),
+      readingStatus: selectedReadingStatus,
     });
     onClose();
   };
@@ -92,7 +117,7 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({
         role="dialog"
         aria-modal="true"
         aria-labelledby="edit-book-title"
-        className="relative w-full max-w-lg bg-white rounded-2xl p-6 sm:p-8 shadow-2xl border border-slate-200 animate-in zoom-in-95 duration-200"
+        className="relative w-full max-w-lg bg-white rounded-2xl p-6 sm:p-8 shadow-2xl border border-slate-200 animate-in zoom-in-95 duration-200 max-h-[90vh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
         <button
@@ -104,7 +129,7 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({
         </button>
 
         <div className="flex items-center gap-3 mb-5">
-          <div className="w-10 h-10 rounded-2xl bg-brand/10 text-brand flex items-center justify-center flex-shrink-0">
+          <div className="w-10 h-10 rounded-lg bg-brand/10 text-brand flex items-center justify-center flex-shrink-0">
             <HugeiconsIcon icon={BookOpen01Icon} size={20} />
           </div>
           <div>
@@ -112,10 +137,16 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({
               Edit Book Information
             </h3>
             <p className="text-xs text-slate-500">
-              Update details for your personal shelf listing.
+              Update details and personal reading status for your shelf listing.
             </p>
           </div>
         </div>
+
+        {isLockedInLoan && (
+          <div className="mb-4 p-3 bg-amber-50 border border-amber-200/80 rounded-xl text-xs text-amber-900 leading-relaxed">
+            Listing details are locked during an active exchange or request, but you can still update your personal <strong>Reading Status</strong> below.
+          </div>
+        )}
 
         {error && (
           <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-700 font-medium">
@@ -125,40 +156,43 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
+            <label className="block text-sm font-medium text-slate-700 mb-1.5">
               Book Title <span className="text-red-500">*</span>
             </label>
             <input
               type="text"
               required
+              disabled={isLockedInLoan}
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              className="w-full text-xs sm:text-sm px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-brand"
+              className="w-full text-xs sm:text-sm px-3.5 py-2.5 rounded-lg border border-slate-200 focus:outline-none focus:border-brand disabled:bg-slate-50 disabled:text-slate-500 disabled:cursor-not-allowed"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
+            <label className="block text-sm font-medium text-slate-700 mb-1.5">
               Author <span className="text-red-500">*</span>
             </label>
             <input
               type="text"
               required
+              disabled={isLockedInLoan}
               value={author}
               onChange={(e) => setAuthor(e.target.value)}
-              className="w-full text-xs sm:text-sm px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-brand"
+              className="w-full text-xs sm:text-sm px-3.5 py-2.5 rounded-lg border border-slate-200 focus:outline-none focus:border-brand disabled:bg-slate-50 disabled:text-slate-500 disabled:cursor-not-allowed"
             />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
+              <label className="block text-sm font-medium text-slate-700 mb-1.5">
                 Category
               </label>
               <select
+                disabled={isLockedInLoan}
                 value={category}
-                onChange={(e) => setCategory(e.target.value as any)}
-                className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-brand bg-white"
+                onChange={(e) => setCategory(e.target.value as BookCategory)}
+                className="w-full text-xs px-3.5 py-2.5 rounded-lg border border-slate-200 focus:outline-none focus:border-brand bg-white disabled:bg-slate-50 disabled:text-slate-500 disabled:cursor-not-allowed"
               >
                 <option value="General">General</option>
                 <option value="Fiction">Fiction</option>
@@ -170,13 +204,14 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
+              <label className="block text-sm font-medium text-slate-700 mb-1.5">
                 Condition
               </label>
               <select
+                disabled={isLockedInLoan}
                 value={condition}
-                onChange={(e) => setCondition(e.target.value as any)}
-                className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-brand bg-white"
+                onChange={(e) => setCondition(e.target.value as 'Like New' | 'Very Good' | 'Good' | 'Fair')}
+                className="w-full text-xs px-3.5 py-2.5 rounded-lg border border-slate-200 focus:outline-none focus:border-brand bg-white disabled:bg-slate-50 disabled:text-slate-500 disabled:cursor-not-allowed"
               >
                 <option value="Like New">Like New</option>
                 <option value="Very Good">Very Good</option>
@@ -187,15 +222,43 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
+            <label className="block text-sm font-medium text-slate-700 mb-1.5">
+              Reading Status
+            </label>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              {READING_STATUS_CHOICES.map((choice) => {
+                const isSelected = selectedReadingStatus === choice.value;
+                const Icon = choice.icon;
+                return (
+                  <button
+                    key={choice.label}
+                    type="button"
+                    onClick={() => setSelectedReadingStatus(choice.value)}
+                    className={`py-2 px-2.5 rounded-lg border text-xs font-medium transition flex items-center justify-center gap-1.5 cursor-pointer ${
+                      isSelected
+                        ? 'bg-brand/10 border-brand text-brand font-semibold'
+                        : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50 hover:border-slate-300'
+                    }`}
+                  >
+                    {Icon && <HugeiconsIcon icon={Icon} size={13} className="flex-shrink-0" />}
+                    <span>{choice.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-slate-700 mb-1.5">
               Description or Reading Note (Optional)
             </label>
             <textarea
               rows={3}
+              disabled={isLockedInLoan}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="e.g. Pristine paperback edition with clean pages."
-              className="w-full text-xs p-3 rounded-xl border border-slate-200 focus:outline-none focus:border-brand"
+              className="w-full text-xs p-3 rounded-lg border border-slate-200 focus:outline-none focus:border-brand disabled:bg-slate-50 disabled:text-slate-500 disabled:cursor-not-allowed"
             />
           </div>
 
@@ -203,13 +266,13 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold transition"
+              className="px-4 py-2 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold transition"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="px-5 py-2 rounded-xl bg-brand hover:bg-brand-dark text-white text-xs font-semibold shadow-xs transition active:scale-95"
+              className="px-5 py-2 rounded-lg bg-brand hover:bg-brand-dark text-white text-xs font-semibold shadow-xs transition active:scale-95"
             >
               Save Changes
             </button>

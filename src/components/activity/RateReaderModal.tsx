@@ -215,7 +215,7 @@ export const RateReaderModal: React.FC<RateReaderModalProps> = ({
                       key={option.id}
                       type="button"
                       onClick={() => setPunctuality(option.id)}
-                      className={`py-2 px-2.5 rounded-xl text-left border transition text-xs ${
+                      className={`py-2 px-2.5 rounded-lg text-left border transition text-xs ${
                         punctuality === option.id
                           ? 'border-brand bg-brand/5 text-brand shadow-2xs font-semibold'
                           : 'border-slate-200 text-slate-600 hover:bg-slate-50'
@@ -246,7 +246,7 @@ export const RateReaderModal: React.FC<RateReaderModalProps> = ({
                       key={option.id}
                       type="button"
                       onClick={() => setBookCare(option.id)}
-                      className={`py-2 px-2.5 rounded-xl text-left border transition text-xs ${
+                      className={`py-2 px-2.5 rounded-lg text-left border transition text-xs ${
                         bookCare === option.id
                           ? 'border-brand bg-brand/5 text-brand shadow-2xs font-semibold'
                           : 'border-slate-200 text-slate-600 hover:bg-slate-50'
@@ -304,7 +304,7 @@ export const RateReaderModal: React.FC<RateReaderModalProps> = ({
                   value={comment}
                   onChange={(e) => setComment(e.target.value)}
                   placeholder="e.g. Prompt, friendly, and returned the book in great condition!"
-                  className="w-full text-xs p-3 rounded-xl border border-slate-200 focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand resize-none placeholder-slate-400"
+                  className="w-full text-xs p-3 rounded-lg border border-slate-200 focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand resize-none placeholder-slate-400"
                 />
               </div>
 
@@ -314,14 +314,14 @@ export const RateReaderModal: React.FC<RateReaderModalProps> = ({
                   type="button"
                   onClick={onClose}
                   disabled={isSubmitting}
-                  className="px-4 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold text-xs transition"
+                  className="px-4 py-2.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold text-xs transition"
                 >
                   Skip for Now
                 </button>
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="px-5 py-2.5 rounded-xl bg-brand hover:bg-brand-dark active:scale-[0.98] text-white font-semibold text-xs sm:text-sm shadow-sm transition disabled:opacity-50"
+                  className="px-5 py-2.5 rounded-lg bg-brand hover:bg-brand-dark active:scale-[0.98] text-white font-semibold text-xs sm:text-sm shadow-sm transition disabled:opacity-50"
                 >
                   {isSubmitting ? 'Submitting...' : 'Submit Reader Rating'}
                 </button>

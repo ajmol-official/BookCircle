@@ -90,7 +90,7 @@ export const WishlistModal: React.FC<WishlistModalProps> = ({
             {/* Header */}
             <div className="flex items-center justify-between pb-4 border-b border-slate-100 flex-shrink-0">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center flex-shrink-0 shadow-sm border border-rose-100">
+                <div className="w-10 h-10 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center flex-shrink-0 shadow-sm border border-rose-100">
                   <HugeiconsIcon icon={FavouriteIcon} size={20} className="fill-rose-500 text-rose-500" />
                 </div>
                 <div>
@@ -123,7 +123,7 @@ export const WishlistModal: React.FC<WishlistModalProps> = ({
               <div className="flex items-center gap-2 py-3 flex-shrink-0 border-b border-slate-100">
                 <button
                   onClick={() => setFilter('all')}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition ${
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
                     filter === 'all'
                       ? 'bg-slate-900 text-white shadow-sm'
                       : 'text-slate-600 hover:bg-slate-100'
@@ -133,7 +133,7 @@ export const WishlistModal: React.FC<WishlistModalProps> = ({
                 </button>
                 <button
                   onClick={() => setFilter('available')}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition ${
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition ${
                     filter === 'available'
                       ? 'bg-emerald-700 text-white shadow-sm'
                       : 'text-slate-600 hover:bg-slate-100'
@@ -144,7 +144,7 @@ export const WishlistModal: React.FC<WishlistModalProps> = ({
                 </button>
                 <button
                   onClick={() => setFilter('lent_out')}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition ${
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition ${
                     filter === 'lent_out'
                       ? 'bg-amber-600 text-white shadow-sm'
                       : 'text-slate-600 hover:bg-slate-100'
@@ -176,7 +176,7 @@ export const WishlistModal: React.FC<WishlistModalProps> = ({
                       onClose();
                       navigate('/books');
                     }}
-                    className="mt-5 px-5 py-2.5 rounded-xl bg-brand hover:bg-brand-dark text-white font-semibold text-xs shadow-sm transition active:scale-95 flex items-center gap-2"
+                    className="mt-5 px-5 py-2.5 rounded-lg bg-brand hover:bg-brand-dark text-white font-semibold text-xs shadow-sm transition active:scale-95 flex items-center gap-2"
                   >
                     <span>Browse Books</span>
                     <HugeiconsIcon icon={ArrowRight01Icon} size={14} />
@@ -193,7 +193,7 @@ export const WishlistModal: React.FC<WishlistModalProps> = ({
                       initial={{ opacity: 0, y: 8 }}
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, scale: 0.95 }}
-                      className="p-3.5 sm:p-4 rounded-2xl bg-white border border-slate-200/90 shadow-sm hover:shadow-md transition-all flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
+                      className="p-3.5 sm:p-4 rounded-xl bg-white border border-slate-200/90 shadow-sm hover:shadow-md transition-all flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
                     >
                       {/* Left Book Identity */}
                       <div
@@ -203,7 +203,7 @@ export const WishlistModal: React.FC<WishlistModalProps> = ({
                         }}
                         className="flex items-center gap-3.5 cursor-pointer group flex-1 min-w-0"
                       >
-                        <div className="relative w-14 h-20 rounded-xl overflow-hidden bg-slate-100 flex-shrink-0 shadow-sm">
+                        <div className="relative w-14 h-20 rounded-md overflow-hidden bg-slate-100 flex-shrink-0 shadow-sm">
                           <img
                             src={book.coverImage}
                             alt={book.title}
@@ -266,7 +266,7 @@ export const WishlistModal: React.FC<WishlistModalProps> = ({
                       {/* Right Actions */}
                       <div className="flex items-center gap-2 w-full sm:w-auto justify-end flex-shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100">
                         {book.status === 'claimed' ? (
-                          <span className="text-[11px] font-medium text-slate-500 bg-slate-100 px-3 py-1.5 rounded-xl border border-slate-200 flex items-center gap-1.5">
+                          <span className="text-[11px] font-medium text-slate-500 bg-slate-100 px-3 py-1.5 rounded-lg border border-slate-200 flex items-center gap-1.5">
                             <HugeiconsIcon icon={CheckmarkCircle02Icon} size={13} className="text-emerald-600" />
                             <span>Claimed</span>
                           </span>
@@ -277,7 +277,7 @@ export const WishlistModal: React.FC<WishlistModalProps> = ({
                               onRequestBorrow(book, book.ownerName);
                               onClose();
                             }}
-                            className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs shadow-sm transition active:scale-95 flex items-center gap-1.5"
+                            className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs shadow-sm transition active:scale-95 flex items-center gap-1.5"
                           >
                             <HugeiconsIcon icon={GiftIcon} size={14} />
                             <span>Claim Gift</span>
@@ -289,14 +289,14 @@ export const WishlistModal: React.FC<WishlistModalProps> = ({
                               onRequestBorrow(book, book.ownerName);
                               onClose();
                             }}
-                            className="px-4 py-2 rounded-xl bg-brand hover:bg-brand-dark text-white font-semibold text-xs shadow-sm transition active:scale-95 flex items-center gap-1.5"
+                            className="px-4 py-2 rounded-lg bg-brand hover:bg-brand-dark text-white font-semibold text-xs shadow-sm transition active:scale-95 flex items-center gap-1.5"
                           >
                             <HugeiconsIcon icon={BookOpen01Icon} size={14} />
                             <span>Borrow</span>
                           </button>
                         ) : (
                           <div className="flex items-center gap-2">
-                            <span className="text-[11px] font-medium text-amber-700 bg-amber-50 px-2.5 py-1.5 rounded-xl border border-amber-200/60 flex items-center gap-1.5">
+                            <span className="text-[11px] font-medium text-amber-700 bg-amber-50 px-2.5 py-1.5 rounded-lg border border-amber-200/60 flex items-center gap-1.5">
                               <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
                               <span>Due back soon</span>
                             </span>
@@ -307,7 +307,7 @@ export const WishlistModal: React.FC<WishlistModalProps> = ({
                                 type="button"
                                 onClick={() => onSimulateReturn(book)}
                                 title="Test Notification: Simulate borrower returning this book"
-                                className="px-2.5 py-1.5 rounded-xl bg-emerald-50 text-emerald-800 hover:bg-emerald-100 border border-emerald-200 text-[11px] font-semibold transition active:scale-95 flex items-center gap-1"
+                                className="px-2.5 py-1.5 rounded-lg bg-emerald-50 text-emerald-800 hover:bg-emerald-100 border border-emerald-200 text-[11px] font-semibold transition active:scale-95 flex items-center gap-1"
                               >
                                 <HugeiconsIcon icon={SparklesIcon} size={12} className="text-emerald-600" />
                                 <span>Simulate Return</span>
@@ -322,7 +322,7 @@ export const WishlistModal: React.FC<WishlistModalProps> = ({
                           onClick={() => onRemoveWishlist(book.id)}
                           aria-label="Remove from wishlist"
                           title="Remove from wishlist"
-                          className="p-2 rounded-xl text-slate-500 hover:text-rose-600 hover:bg-rose-50 transition"
+                          className="p-2 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 transition"
                         >
                           <HugeiconsIcon icon={Delete02Icon} size={16} />
                         </button>
@@ -341,7 +341,7 @@ export const WishlistModal: React.FC<WishlistModalProps> = ({
               </span>
               <button
                 onClick={onClose}
-                className="px-4 py-1.5 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 font-medium text-xs transition"
+                className="px-4 py-1.5 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 font-medium text-xs transition"
               >
                 Close
               </button>

@@ -151,7 +151,7 @@ export const AuthModal: React.FC = () => {
             {/* Context Notice (if triggered by a specific action like borrow/claim) */}
             {authPromptContext && (
               <div
-                className={`mb-5 p-3.5 rounded-2xl flex items-start gap-2.5 text-xs animate-in fade-in ${
+                className={`mb-5 p-3.5 rounded-xl flex items-start gap-2.5 text-xs animate-in fade-in ${
                   authPromptContext.targetAction === 'claim'
                     ? 'bg-emerald-50 border border-emerald-200/80 text-emerald-950'
                     : 'bg-amber-50/80 border border-amber-200/70 text-amber-900'
@@ -199,7 +199,7 @@ export const AuthModal: React.FC = () => {
               type="button"
               disabled={isLoading}
               onClick={handleGoogleSignIn}
-              className="w-full py-3 px-4 rounded-xl bg-white hover:bg-slate-50/80 active:scale-[0.98] border border-slate-300 text-slate-800 font-semibold text-xs sm:text-sm shadow-2xs hover:shadow-xs transition flex items-center justify-center gap-3 cursor-pointer disabled:opacity-60 mb-4"
+              className="w-full py-3 px-4 rounded-lg bg-white hover:bg-slate-50/80 active:scale-[0.98] border border-slate-300 text-slate-800 font-semibold text-xs sm:text-sm shadow-2xs hover:shadow-xs transition flex items-center justify-center gap-3 cursor-pointer disabled:opacity-60 mb-4"
               title="Sign in with your Google account"
             >
               <svg className="w-5 h-5 flex-shrink-0" viewBox="0 0 24 24">
@@ -232,14 +232,14 @@ export const AuthModal: React.FC = () => {
             </div>
 
             {/* Segmented Tab Switcher: Sign In vs Create Account */}
-            <div className="flex bg-slate-100 p-1 rounded-2xl mb-5 border border-slate-200/70">
+            <div className="flex bg-slate-100 p-1 rounded-xl mb-5 border border-slate-200/70">
               <button
                 type="button"
                 onClick={() => {
                   setActiveTab('signin');
                   setErrorMessage(null);
                 }}
-                className={`flex-1 py-2 text-xs font-semibold rounded-xl transition ${
+                className={`flex-1 py-2 text-xs font-semibold rounded-lg transition ${
                   activeTab === 'signin'
                     ? 'bg-white text-slate-900 shadow-2xs'
                     : 'text-slate-500 hover:text-slate-700'
@@ -253,7 +253,7 @@ export const AuthModal: React.FC = () => {
                   setActiveTab('signup');
                   setErrorMessage(null);
                 }}
-                className={`flex-1 py-2 text-xs font-semibold rounded-xl transition ${
+                className={`flex-1 py-2 text-xs font-semibold rounded-lg transition ${
                   activeTab === 'signup'
                     ? 'bg-white text-slate-900 shadow-2xs'
                     : 'text-slate-500 hover:text-slate-700'
@@ -299,7 +299,7 @@ export const AuthModal: React.FC = () => {
                       placeholder="e.g. Maya Lin"
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
-                      className="w-full py-2.5 pl-10 pr-3.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand text-xs sm:text-sm font-medium text-slate-900 placeholder:text-slate-400"
+                      className="w-full py-2.5 pl-10 pr-3.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand text-xs sm:text-sm font-medium text-slate-900 placeholder:text-slate-400"
                     />
                   </div>
                 </div>
@@ -344,7 +344,7 @@ export const AuthModal: React.FC = () => {
                     placeholder="••••••••"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="w-full py-2.5 pl-10 pr-10 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand text-xs sm:text-sm font-medium text-slate-900 placeholder:text-slate-400"
+                    className="w-full py-2.5 pl-10 pr-10 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand text-xs sm:text-sm font-medium text-slate-900 placeholder:text-slate-400"
                   />
                   <button
                     type="button"
@@ -364,7 +364,7 @@ export const AuthModal: React.FC = () => {
               <button
                 type="submit"
                 disabled={isLoading}
-                className="w-full py-3 px-4 rounded-xl bg-brand hover:bg-brand-dark text-white font-semibold text-xs sm:text-sm shadow-md transition active:scale-[0.98] flex items-center justify-center gap-2 mt-2 disabled:opacity-75"
+                className="w-full py-3 px-4 rounded-lg bg-brand hover:bg-brand-dark text-white font-semibold text-xs sm:text-sm shadow-md transition active:scale-[0.98] flex items-center justify-center gap-2 mt-2 disabled:opacity-75"
               >
                 {isLoading ? (
                   <>

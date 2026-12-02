@@ -67,7 +67,7 @@ export const CustomTimePopup: React.FC<CustomTimePopupProps> = ({
         <div className="flex items-start justify-between gap-2 mb-3.5">
           <div className="flex items-center gap-2">
             <div
-              className={`w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0 ${
+              className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 ${
                 isGift ? 'bg-emerald-50 text-emerald-700' : 'bg-brand/10 text-brand'
               }`}
             >
@@ -123,7 +123,7 @@ export const CustomTimePopup: React.FC<CustomTimePopupProps> = ({
               autoFocus
               value={draftTime}
               onChange={(e) => setDraftTime(e.target.value)}
-              className={`w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-semibold text-slate-800 focus:outline-none focus:ring-1 shadow-xs ${
+              className={`w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white text-sm font-semibold text-slate-800 focus:outline-none focus:ring-1 shadow-xs ${
                 isGift
                   ? 'focus:border-emerald-600 focus:ring-emerald-600'
                   : 'focus:border-brand focus:ring-brand'
@@ -141,14 +141,14 @@ export const CustomTimePopup: React.FC<CustomTimePopupProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-600 transition"
+              className="px-3.5 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-600 transition"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={!draftTime}
-              className={`px-4 py-2 rounded-xl text-xs font-semibold text-white shadow-sm transition disabled:opacity-50 disabled:cursor-not-allowed ${
+              className={`px-4 py-2 rounded-lg text-xs font-semibold text-white shadow-sm transition disabled:opacity-50 disabled:cursor-not-allowed ${
                 isGift
                   ? 'bg-emerald-600 hover:bg-emerald-700'
                   : 'bg-brand hover:bg-brand/95'
