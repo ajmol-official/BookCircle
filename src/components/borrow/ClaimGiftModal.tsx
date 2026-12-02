@@ -11,6 +11,7 @@ import {
   ArrowLeft01Icon,
   ArrowRight02Icon,
   CheckmarkCircle02Icon,
+  Location01Icon,
   SentIcon,
 } from '@hugeicons/core-free-icons';
 import type { Book, Reader } from '../../types';
@@ -179,9 +180,10 @@ export const ClaimGiftModal: React.FC<ClaimGiftModalProps> = ({
   };
 
   const eyebrowContent = (
-    <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-700 bg-emerald-600/10 px-2.5 py-0.5 rounded-full">
-      Free Community Gift
-    </span>
+    <div className="flex items-center gap-1.5 text-base font-semibold text-slate-600 min-w-0 pr-6">
+      <HugeiconsIcon icon={Location01Icon} size={17} className="text-slate-500 flex-shrink-0" />
+      <span className="truncate">{selectedOwner.distance}</span>
+    </div>
   );
 
   const handleOwnerProfileClick = onSelectOwner

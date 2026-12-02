@@ -276,17 +276,32 @@ export const BookCard: React.FC<BookCardProps> = ({
           </button>
         ) : (
           <div
-            className={`flex items-center gap-1 text-xs font-medium min-w-0 flex-1 ${
+            className={`flex items-center gap-1 text-sm font-medium min-w-0 flex-1 ${
               cardLocation.isUnset ? 'text-slate-500' : 'text-slate-600'
             }`}
             title={cardLocation.fullLabel}
           >
             <HugeiconsIcon
               icon={Location01Icon}
-              size={15}
-              className={`flex-shrink-0 ${cardLocation.isUnset ? 'text-slate-400' : 'text-slate-500'}`}
+              size={16}
+              className={`flex-shrink-0 ${
+                cardLocation.isUnset
+                  ? 'text-slate-400'
+                  : cardLocation.distanceText
+                    ? 'text-slate-600'
+                    : 'text-slate-500'
+              }`}
             />
-            <span className="truncate">{cardLocation.label}</span>
+            <span className="truncate">
+              {cardLocation.distanceText && cardLocation.spotLabel ? (
+                <>
+                  <span className="font-medium text-slate-800">{cardLocation.distanceText}</span>
+                  <span className="font-normal text-slate-500"> · {cardLocation.spotLabel}</span>
+                </>
+              ) : (
+                cardLocation.label
+              )}
+            </span>
           </div>
         )}
 

@@ -4,8 +4,12 @@ import {
   Location01Icon,
   Tick01Icon,
   Loading03Icon,
+  AlertCircleIcon,
 } from '@hugeicons/core-free-icons';
-import { searchPlaceSuggestions, type PlaceSuggestion } from '../../services/geocodingService';
+import {
+  searchPlaceSuggestionsWithStatus,
+  type PlaceSuggestion,
+} from '../../services/geocodingService';
 
 interface LocationAutocompleteInputProps {
   id?: string;
@@ -13,6 +17,7 @@ interface LocationAutocompleteInputProps {
   hasCoordinates?: boolean;
   onChangeText: (nextText: string) => void;
   onSelectSuggestion: (suggestion: { name: string; lat: number; lng: number }) => void;
+  onSearchStatusChange?: (status: { hadNetworkError: boolean }) => void;
   placeholder?: string;
   className?: string;
   autoFocus?: boolean;
@@ -20,8 +25,8 @@ interface LocationAutocompleteInputProps {
 }
 
 /**
- * Reusable place autocomplete input powered by OpenStreetMap / Photon.
- * Allows selecting real places with coordinates (for distance math) while still permitting custom text.
+ * Reusable place autocomplete input powered by Photon + OpenStreetMap Nominatim fallback.
+ * Surfaces verified suggestions with coordinates and an explicit empty state when nothing matches.
  */
 export const LocationAutocompleteInput: React.FC<LocationAutocompleteInputProps> = ({
   id,
@@ -29,19 +34,27 @@ export const LocationAutocompleteInput: React.FC<LocationAutocompleteInputProps>
   hasCoordinates = false,
   onChangeText,
   onSelectSuggestion,
-  placeholder = 'e.g. Zia Park, Camden Coffee Roasters, Parkview',
+  onSearchStatusChange,
+  placeholder = 'Search neighborhood, park, library, or landmark...',
   className = '',
   autoFocus = false,
   ariaLabel,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [hasSearched, setHasSearched] = useState(false);
+  const [hadNetworkError, setHadNetworkError] = useState(false);
   const [suggestions, setSuggestions] = useState<PlaceSuggestion[]>([]);
   const [activeIndex, setActiveIndex] = useState(-1);
   const [justSelectedText, setJustSelectedText] = useState<string | null>(null);
 
   const containerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const onSearchStatusChangeRef = useRef(onSearchStatusChange);
+
+  useEffect(() => {
+    onSearchStatusChangeRef.current = onSearchStatusChange;
+  }, [onSearchStatusChange]);
 
   // Close dropdown on click outside
   useEffect(() => {
@@ -55,7 +68,7 @@ export const LocationAutocompleteInput: React.FC<LocationAutocompleteInputProps>
     return () => document.removeEventListener('mousedown', handleOutsideClick);
   }, []);
 
-  // Debounced geocoding lookup
+  // Debounced geocoding lookup (Photon + Nominatim fallback)
   useEffect(() => {
     const trimmed = value.trim();
     if (trimmed.length < 2 || (justSelectedText !== null && trimmed === justSelectedText)) {
@@ -66,13 +79,20 @@ export const LocationAutocompleteInput: React.FC<LocationAutocompleteInputProps>
     const timer = setTimeout(async () => {
       setIsLoading(true);
       try {
-        const items = await searchPlaceSuggestions(trimmed, controller.signal);
-        setSuggestions(items);
+        const res = await searchPlaceSuggestionsWithStatus(trimmed, controller.signal);
+        setSuggestions(res.suggestions);
+        setHadNetworkError(res.hadNetworkError);
+        setHasSearched(true);
+        onSearchStatusChangeRef.current?.({ hadNetworkError: res.hadNetworkError });
         setActiveIndex(-1);
-        setIsOpen(items.length > 0);
+        setIsOpen(true);
       } catch (err: unknown) {
         if ((err as { name?: string })?.name !== 'AbortError') {
           setSuggestions([]);
+          setHadNetworkError(true);
+          setHasSearched(true);
+          onSearchStatusChangeRef.current?.({ hadNetworkError: true });
+          setIsOpen(true);
         }
       } finally {
         if (!controller.signal.aborted) {
@@ -91,8 +111,11 @@ export const LocationAutocompleteInput: React.FC<LocationAutocompleteInputProps>
   const handlePick = (item: PlaceSuggestion) => {
     setJustSelectedText(item.displayName);
     setSuggestions([]);
+    setHasSearched(false);
+    setHadNetworkError(false);
     setIsOpen(false);
     setActiveIndex(-1);
+    onSearchStatusChange?.({ hadNetworkError: false });
     onSelectSuggestion({
       name: item.displayName,
       lat: item.lat,
@@ -127,6 +150,14 @@ export const LocationAutocompleteInput: React.FC<LocationAutocompleteInputProps>
     }
   };
 
+  const showEmptyDropdown =
+    isOpen &&
+    !isLoading &&
+    hasSearched &&
+    !hasCoordinates &&
+    suggestions.length === 0 &&
+    value.trim().length >= 2;
+
   return (
     <div ref={containerRef} className="relative">
       <div className="relative">
@@ -142,17 +173,20 @@ export const LocationAutocompleteInput: React.FC<LocationAutocompleteInputProps>
           id={id}
           type="text"
           role="combobox"
-          aria-expanded={isOpen && suggestions.length > 0}
+          aria-expanded={isOpen && (suggestions.length > 0 || showEmptyDropdown)}
           aria-autocomplete="list"
           aria-label={ariaLabel}
           autoFocus={autoFocus}
           value={value}
           onFocus={() => {
-            if (suggestions.length > 0) setIsOpen(true);
+            if (suggestions.length > 0 || showEmptyDropdown) setIsOpen(true);
           }}
           onChange={(e) => {
             const nextVal = e.target.value;
             setJustSelectedText(null);
+            setHasSearched(false);
+            setHadNetworkError(false);
+            onSearchStatusChange?.({ hadNetworkError: false });
             if (nextVal.trim().length < 2) {
               setSuggestions([]);
               setIsOpen(false);
@@ -170,7 +204,7 @@ export const LocationAutocompleteInput: React.FC<LocationAutocompleteInputProps>
           ) : hasCoordinates ? (
             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200/80 text-emerald-700 text-[10px] font-semibold">
               <HugeiconsIcon icon={Tick01Icon} size={11} />
-              <span>Pinned</span>
+              <span>Verified</span>
             </span>
           ) : null}
         </div>
@@ -218,6 +252,29 @@ export const LocationAutocompleteInput: React.FC<LocationAutocompleteInputProps>
               </button>
             );
           })}
+        </div>
+      )}
+
+      {/* Explicit Empty / Offline State when no match is returned */}
+      {showEmptyDropdown && (
+        <div className="absolute left-0 right-0 mt-1.5 bg-white rounded-xl border border-slate-200 shadow-xl z-40 px-3.5 py-3 flex items-start gap-2.5 text-xs">
+          <HugeiconsIcon
+            icon={AlertCircleIcon}
+            size={16}
+            className={hadNetworkError ? 'text-amber-600 flex-shrink-0 mt-0.5' : 'text-rose-500 flex-shrink-0 mt-0.5'}
+          />
+          <div>
+            <p className="font-semibold text-slate-800">
+              {hadNetworkError
+                ? 'Map lookup temporarily unavailable'
+                : 'No matching place found'}
+            </p>
+            <p className="text-[11px] text-slate-500 mt-0.5 leading-snug">
+              {hadNetworkError
+                ? 'You can still save your spot right now, or retry in a moment.'
+                : 'Check your spelling or add your neighborhood/city (e.g. "Panchlaish, Chattogram"). Put small cafe or gate names in Specific Meetup Spot below.'}
+            </p>
+          </div>
         </div>
       )}
     </div>

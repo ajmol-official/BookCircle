@@ -87,7 +87,7 @@ export const BaseModal: React.FC<BaseModalProps> = ({
         {/* Pinned Header */}
         <div className={`flex-shrink-0 ${padX} ${headerPadTop} pb-3 bg-white relative`}>
           {headerEyebrow ? (
-            <div className="flex items-center justify-between gap-3 mb-2.5">
+            <div className="flex items-center justify-between gap-3 mb-1">
               <div className="min-w-0">{headerEyebrow}</div>
               <button
                 type="button"

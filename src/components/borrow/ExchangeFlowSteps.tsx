@@ -10,7 +10,6 @@ import {
 import type { Book } from '../../types';
 import type { HandoverDateOption, PublicMeetupSpot } from '../../utils/dateUtils';
 import { cleanAvatarUrl, getUserInitials } from '../../utils/avatarUtils';
-import { formatDistanceLabel } from '../../utils/distanceUtils';
 import { OwnerSummaryStrip } from './OwnerSummaryStrip';
 
 export type ExchangeVariant = 'borrow' | 'gift';
@@ -39,6 +38,7 @@ const VARIANT_THEME = {
     termsValue: '30-day loan period',
     termsClass: 'text-brand',
     pickTimeIcon: 'text-brand',
+    requestLabel: 'Borrow Request',
   },
   gift: {
     cardBg: 'bg-[#E4F2EE] border-emerald-200/80',
@@ -63,6 +63,7 @@ const VARIANT_THEME = {
     termsValue: 'Free to keep permanently',
     termsClass: 'text-[#02804D]',
     pickTimeIcon: 'text-emerald-600',
+    requestLabel: 'Free Gift Claim',
   },
 } as const;
 
@@ -128,12 +129,12 @@ export const ExchangeSummaryHeader: React.FC<ExchangeSummaryHeaderProps> = ({
 
         <div className="hidden sm:block text-right flex-shrink-0">
           <span
-            className={`px-2.5 py-1 rounded-md text-[11px] font-semibold ${theme.badgeClass}`}
+            className={`inline-block px-2.5 py-1 rounded-md text-[11px] font-semibold ${theme.badgeClass}`}
           >
             {theme.badgeText}
           </span>
-          <p className="text-[11px] text-slate-500 mt-1.5 font-medium">
-            {formatDistanceLabel(ownerDistance || book.distance)}
+          <p className="text-[11px] text-slate-500 mt-1.5 font-semibold">
+            {theme.requestLabel}
           </p>
         </div>
       </div>

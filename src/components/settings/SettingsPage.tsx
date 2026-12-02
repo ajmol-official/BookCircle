@@ -162,12 +162,14 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, onRadiusChan
   const [newLocationName, setNewLocationName] = useState('');
   const [newLocationInstructions, setNewLocationInstructions] = useState('');
   const [newLocationCoords, setNewLocationCoords] = useState<{ lat: number; lng: number } | undefined>(undefined);
+  const [addNetworkError, setAddNetworkError] = useState(false);
   const [addError, setAddError] = useState<string | null>(null);
 
   // Form inputs for Edit
   const [editLocationName, setEditLocationName] = useState('');
   const [editLocationInstructions, setEditLocationInstructions] = useState('');
   const [editLocationCoords, setEditLocationCoords] = useState<{ lat: number; lng: number } | undefined>(undefined);
+  const [editNetworkError, setEditNetworkError] = useState(false);
   const [editError, setEditError] = useState<string | null>(null);
 
   // Hydrate preferredHandoverLocations once currentUser resolves (e.g. async auth/profile load on refresh)
@@ -252,6 +254,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, onRadiusChan
     setNewLocationName('');
     setNewLocationInstructions('');
     setNewLocationCoords(undefined);
+    setAddNetworkError(false);
     setAddError(null);
     setEditingLocationId(null);
     setIsAddingLocation(true);
@@ -262,12 +265,17 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, onRadiusChan
     setNewLocationName('');
     setNewLocationInstructions('');
     setNewLocationCoords(undefined);
+    setAddNetworkError(false);
     setAddError(null);
   };
 
   const handleConfirmAdd = () => {
     if (!newLocationName.trim()) {
-      setAddError('Please enter a location name');
+      setAddError('Please enter an area or landmark name');
+      return;
+    }
+    if (!newLocationCoords && !addNetworkError) {
+      setAddError('Please select a verified place from the dropdown suggestions so distance works accurately.');
       return;
     }
     if (settings.preferredHandoverLocations.length >= 2) {
@@ -289,6 +297,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, onRadiusChan
     setNewLocationName('');
     setNewLocationInstructions('');
     setNewLocationCoords(undefined);
+    setAddNetworkError(false);
     setAddError(null);
   };
 
@@ -300,6 +309,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, onRadiusChan
     setEditLocationCoords(
       hasValidCoords(loc) ? { lat: loc.lat, lng: loc.lng } : undefined
     );
+    setEditNetworkError(false);
     setEditError(null);
   };
 
@@ -308,12 +318,17 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, onRadiusChan
     setEditLocationName('');
     setEditLocationInstructions('');
     setEditLocationCoords(undefined);
+    setEditNetworkError(false);
     setEditError(null);
   };
 
   const handleConfirmEdit = (id: string) => {
     if (!editLocationName.trim()) {
-      setEditError('Location name cannot be empty');
+      setEditError('Area or landmark name cannot be empty');
+      return;
+    }
+    if (!editLocationCoords && !editNetworkError) {
+      setEditError('Please select a verified place from the dropdown suggestions so distance works accurately.');
       return;
     }
 
@@ -334,6 +349,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, onRadiusChan
     setEditLocationName('');
     setEditLocationInstructions('');
     setEditLocationCoords(undefined);
+    setEditNetworkError(false);
     setEditError(null);
   };
 
@@ -879,7 +895,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, onRadiusChan
 
                         <div>
                           <label className="block text-xs font-semibold text-slate-700 mb-1">
-                            Location Name <span className="text-rose-500">*</span>
+                            Area or Landmark <span className="text-rose-500">*</span>
                           </label>
                           <LocationAutocompleteInput
                             value={editLocationName}
@@ -894,20 +910,21 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, onRadiusChan
                               setEditLocationCoords({ lat, lng });
                               if (editError) setEditError(null);
                             }}
-                            placeholder="Search place, park, library, or neighborhood..."
+                            onSearchStatusChange={({ hadNetworkError }) => setEditNetworkError(hadNetworkError)}
+                            placeholder="Search neighborhood, park, library, or landmark..."
                             className="w-full py-2 rounded-xl border border-slate-300 focus:border-brand focus:ring-1 focus:ring-brand text-xs sm:text-sm text-slate-800 bg-white"
                           />
                         </div>
 
                         <div>
                           <label className="block text-xs font-semibold text-slate-700 mb-1">
-                            Meeting Details & Instructions (Optional)
+                            Specific Meetup Spot &amp; Details (Optional)
                           </label>
                           <input
                             type="text"
                             value={editLocationInstructions}
                             onChange={(e) => setEditLocationInstructions(e.target.value)}
-                            placeholder="e.g. Main entrance foyer · Usually weekdays 5pm - 7pm"
+                            placeholder="e.g. Camden Coffee entrance, Gate 2 · Usually weekdays 5pm - 7pm"
                             className="w-full px-3.5 py-2 rounded-xl border border-slate-300 focus:border-brand focus:ring-1 focus:ring-brand text-xs sm:text-sm text-slate-800 bg-white"
                           />
                         </div>
@@ -1033,7 +1050,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, onRadiusChan
 
                   <div>
                     <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      Location Name <span className="text-rose-500">*</span>
+                      Area or Landmark <span className="text-rose-500">*</span>
                     </label>
                     <LocationAutocompleteInput
                       value={newLocationName}
@@ -1048,7 +1065,8 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, onRadiusChan
                         setNewLocationCoords({ lat, lng });
                         if (addError) setAddError(null);
                       }}
-                      placeholder="Type a park, library, cafe, or neighborhood..."
+                      onSearchStatusChange={({ hadNetworkError }) => setAddNetworkError(hadNetworkError)}
+                      placeholder="Search neighborhood, park, library, or landmark..."
                       className="w-full py-2 rounded-xl border border-slate-300 focus:border-brand focus:ring-1 focus:ring-brand text-xs sm:text-sm text-slate-800 bg-white"
                       autoFocus
                     />
@@ -1056,13 +1074,13 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, onRadiusChan
 
                   <div>
                     <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      Meeting Details & Instructions (Optional)
+                      Specific Meetup Spot &amp; Details (Optional)
                     </label>
                     <input
                       type="text"
                       value={newLocationInstructions}
                       onChange={(e) => setNewLocationInstructions(e.target.value)}
-                      placeholder="e.g. Main entrance foyer · Usually weekdays 5pm - 7pm"
+                      placeholder="e.g. Camden Coffee entrance, Gate 2 · Usually weekdays 5pm - 7pm"
                       className="w-full px-3.5 py-2 rounded-xl border border-slate-300 focus:border-brand focus:ring-1 focus:ring-brand text-xs sm:text-sm text-slate-800 bg-white"
                     />
                   </div>

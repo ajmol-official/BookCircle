@@ -30,6 +30,7 @@ export const ProfileSetupModal: React.FC = () => {
   const [selectedAvatar, setSelectedAvatar] = useState(cleanAvatarUrl(currentUser?.avatar));
   const [location, setLocation] = useState('');
   const [spotCoords, setSpotCoords] = useState<{ lat: number; lng: number } | undefined>(undefined);
+  const [spotNetworkError, setSpotNetworkError] = useState(false);
   const [bio, setBio] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -56,10 +57,15 @@ export const ProfileSetupModal: React.FC = () => {
       return;
     }
 
+    const trimmedSpot = location.trim();
+    if (trimmedSpot && !spotCoords && !spotNetworkError) {
+      setErrorMessage('Please select a matching area or landmark from the dropdown (or clear it to skip for now).');
+      return;
+    }
+
     setIsSubmitting(true);
     setErrorMessage(null);
     try {
-      const trimmedSpot = location.trim();
       let nextHandoverLocations = currentUser?.preferredHandoverLocations;
 
       if (trimmedSpot) {
@@ -241,6 +247,7 @@ export const ProfileSetupModal: React.FC = () => {
                 setLocation(name);
                 setSpotCoords({ lat, lng });
               }}
+              onSearchStatusChange={({ hadNetworkError }) => setSpotNetworkError(hadNetworkError)}
               placeholder="e.g. Zia Park, Central Library, Parkview"
               className="w-full py-2.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand text-xs sm:text-sm font-medium text-slate-900 placeholder:text-slate-400"
             />

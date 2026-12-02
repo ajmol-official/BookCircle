@@ -12,8 +12,8 @@ export function formatDistanceLabel(rawDistance?: string | null): string {
   if (lower.includes('nearby') || lower.includes('away') || lower.includes('community')) {
     return trimmed;
   }
-  // Only append "away" if it looks like a numeric distance (e.g. "0.6 km", "2 mi")
-  if (/\d/.test(trimmed) && /\b(km|mi|m)\b/i.test(trimmed)) {
+  // Only append "away" when the entire value is a standalone distance (e.g. "0.6 km", "2 mi")
+  if (/^\d+(?:\.\d+)?\s*(?:km|mi|m)$/i.test(trimmed)) {
     return `${trimmed} away`;
   }
   return trimmed;
@@ -177,6 +177,8 @@ export interface ResolvedCardLocation {
   isUnset: boolean;
   isOwnerUnset: boolean;
   distanceKm?: number;
+  distanceText?: string;
+  spotLabel?: string;
 }
 
 /**
@@ -231,6 +233,8 @@ export function resolveCardLocation(params: {
         isUnset: false,
         isOwnerUnset: false,
         distanceKm: closest.distanceKm,
+        distanceText: closest.distanceText,
+        spotLabel: spotShort,
       };
     }
   }

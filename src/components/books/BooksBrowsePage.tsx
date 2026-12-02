@@ -718,10 +718,23 @@ export const BooksBrowsePage: React.FC<BooksBrowsePageProps> = ({
                           >
                             <HugeiconsIcon
                               icon={Location01Icon}
-                              size={13}
-                              className={listLocation.isUnset ? 'text-slate-400' : 'text-slate-500'}
+                              size={14}
+                              className={
+                                listLocation.isUnset
+                                  ? 'text-slate-400'
+                                  : listLocation.distanceText
+                                    ? 'text-slate-600'
+                                    : 'text-slate-500'
+                              }
                             />
-                            {listLocation.label}
+                            {listLocation.distanceText && listLocation.spotLabel ? (
+                              <span>
+                                <span className="font-medium text-slate-800">{listLocation.distanceText}</span>
+                                <span className="font-normal text-slate-500"> · {listLocation.spotLabel}</span>
+                              </span>
+                            ) : (
+                              listLocation.label
+                            )}
                           </span>
                         )}
                         <span>·</span>

@@ -223,6 +223,7 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
   const [inlineSpotName, setInlineSpotName] = useState('');
   const [inlineSpotInstructions, setInlineSpotInstructions] = useState('');
   const [inlineSpotCoords, setInlineSpotCoords] = useState<{ lat: number; lng: number } | undefined>(undefined);
+  const [inlineNetworkError, setInlineNetworkError] = useState(false);
   const [isSavingLocation, setIsSavingLocation] = useState(false);
 
   // Feedback & Validation Errors
@@ -343,6 +344,7 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
     setInlineSpotName('');
     setInlineSpotInstructions('');
     setInlineSpotCoords(undefined);
+    setInlineNetworkError(false);
     setIsSavingLocation(false);
     setFormError(null);
     setIsAiLoading(false);
@@ -858,7 +860,11 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
     const requiresMeetupSpot = classification === 'academic' || availability !== 'personal';
     if (requiresMeetupSpot && savedHandoverSpots.length === 0) {
       if (!inlineSpotName.trim()) {
-        setFormError('Please set a public meetup location for Lending or Donation books.');
+        setFormError('Please set a public meetup area or landmark for Lending or Donation books.');
+        return;
+      }
+      if (!inlineSpotCoords && !inlineNetworkError) {
+        setFormError('Please select a verified place from the dropdown suggestions.');
         return;
       }
 
@@ -1581,7 +1587,8 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
             setInlineSpotCoords({ lat, lng });
             if (formError) setFormError(null);
           }}
-          placeholder="Search a park, library, cafe, or neighborhood..."
+          onSearchStatusChange={({ hadNetworkError }) => setInlineNetworkError(hadNetworkError)}
+          placeholder="Search neighborhood, park, library, or landmark..."
           className="w-full py-2 bg-white rounded-lg border border-slate-300 text-xs sm:text-sm text-slate-800 focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand"
         />
 
@@ -1589,7 +1596,7 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
           type="text"
           value={inlineSpotInstructions}
           onChange={(e) => setInlineSpotInstructions(e.target.value)}
-          placeholder="Optional meeting details (e.g. Main gate · Weekdays 5pm - 7pm)"
+          placeholder="Specific spot & hours (e.g. Cafe counter beside Gate 2 · Weekdays 5pm - 7pm)"
           className="w-full px-3 py-1.5 bg-white rounded-lg border border-slate-200 text-xs text-slate-700 placeholder:text-slate-400 focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand"
         />
       </div>
