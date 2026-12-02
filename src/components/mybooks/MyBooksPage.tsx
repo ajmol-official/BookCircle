@@ -32,8 +32,8 @@ import type { Book, BookCategory, UserReadingStatusValue } from '../../types';
 interface MyBooksPageProps {
   myBooks?: Book[];
   onSelectAuthor?: (authorName: string, authorId?: string) => void;
-  onUpdateBookStatus?: (bookId: string, newMode: 'lending' | 'donation' | 'personal') => void;
-  onDeleteBook?: (bookId: string) => void;
+  onUpdateBookStatus?: (bookId: string, newMode: 'lending' | 'donation' | 'personal') => Promise<void> | void;
+  onDeleteBook?: (bookId: string) => Promise<void> | void;
   onBookAdded?: (newBook: any) => void;
   onUpdateBookDetails?: (updated: {
     id: string;
@@ -42,7 +42,7 @@ interface MyBooksPageProps {
     category: BookCategory;
     condition: 'Like New' | 'Very Good' | 'Good' | 'Fair';
     description?: string;
-  }) => void;
+  }) => Promise<void> | void;
   initialSubTab?: string;
   onNavigateToMessages?: (ownerName: string, bookTitle: string) => void;
 }
@@ -145,6 +145,7 @@ const MyBooksPageContent: React.FC<MyBooksPageProps> = ({
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [editingBook, setEditingBook] = useState<Book | null>(null);
   const [deletingBook, setDeletingBook] = useState<Book | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
   const [activeMenuBookId, setActiveMenuBookId] = useState<string | null>(null);
   const [readingStatusMap, setReadingStatusMap] = useState<Record<string, UserReadingStatusValue>>({});
 
@@ -300,19 +301,25 @@ const MyBooksPageContent: React.FC<MyBooksPageProps> = ({
     applyStatusChange(book.id, newMode);
   };
 
-  const applyStatusChange = (bookId: string, newMode: 'lending' | 'donation' | 'personal') => {
+  const applyStatusChange = async (bookId: string, newMode: 'lending' | 'donation' | 'personal') => {
+    const previousLocalBooks = localBooks;
     setLocalBooks((prev) =>
       prev.map((b) => (b.id === bookId ? { ...b, availabilityMode: newMode } : b))
     );
-    onUpdateBookStatus?.(bookId, newMode);
 
-    const label =
-      newMode === 'personal'
-        ? 'Personal Bookshelf'
-        : newMode === 'donation'
-        ? 'For Donation'
-        : 'For Lending';
-    showToast(`Status updated to “${label}”.`);
+    try {
+      await onUpdateBookStatus?.(bookId, newMode);
+      const label =
+        newMode === 'personal'
+          ? 'Personal Bookshelf'
+          : newMode === 'donation'
+          ? 'For Donation'
+          : 'For Lending';
+      showToast(`Status updated to “${label}”.`);
+    } catch (err: any) {
+      setLocalBooks(previousLocalBooks);
+      showToast(err?.message || 'Could not update book status.', true);
+    }
   };
 
   // Handle delete request with safety check
@@ -343,11 +350,22 @@ const MyBooksPageContent: React.FC<MyBooksPageProps> = ({
     setDeletingBook(book);
   };
 
-  const applyDeleteBook = (bookId: string) => {
+  const applyDeleteBook = async (bookId: string) => {
+    const previousLocalBooks = localBooks;
+    setIsDeleting(true);
     setLocalBooks((prev) => prev.filter((b) => b.id !== bookId));
-    onDeleteBook?.(bookId);
-    showToast('The book was permanently removed from your personal library.');
-    setDeletingBook(null);
+
+    try {
+      await onDeleteBook?.(bookId);
+      showToast('The book was permanently removed from your personal library.');
+      setDeletingBook(null);
+    } catch (err: any) {
+      setLocalBooks(previousLocalBooks);
+      setDeletingBook(null);
+      showToast(err?.message || 'Could not delete book. Please try again.', true);
+    } finally {
+      setIsDeleting(false);
+    }
   };
 
   return (
@@ -839,10 +857,17 @@ const MyBooksPageContent: React.FC<MyBooksPageProps> = ({
               condition: updated.condition,
               description: updated.description,
             };
+            const previousLocalBooks = localBooks;
             setLocalBooks((prev) =>
               prev.map((b) => (b.id === updated.id ? { ...b, ...listingDetails } : b))
             );
-            onUpdateBookDetails?.(listingDetails);
+            try {
+              await onUpdateBookDetails?.(listingDetails);
+            } catch (err: any) {
+              setLocalBooks(previousLocalBooks);
+              showToast(err?.message || 'Could not update book details.', true);
+              return;
+            }
           }
 
           if (readingStatusChanged) {
@@ -881,17 +906,19 @@ const MyBooksPageContent: React.FC<MyBooksPageProps> = ({
             <div className="mt-6 flex items-center gap-3">
               <button
                 type="button"
+                disabled={isDeleting}
                 onClick={() => setDeletingBook(null)}
-                className="flex-1 py-2.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold text-xs sm:text-sm transition"
+                className="flex-1 py-2.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold text-xs sm:text-sm transition disabled:opacity-50"
               >
                 Cancel
               </button>
               <button
                 type="button"
+                disabled={isDeleting}
                 onClick={() => applyDeleteBook(deletingBook.id)}
-                className="flex-1 py-2.5 rounded-lg bg-red-600 hover:bg-red-700 active:scale-[0.98] text-white font-semibold text-xs sm:text-sm shadow-md transition"
+                className="flex-1 py-2.5 rounded-lg bg-red-600 hover:bg-red-700 active:scale-[0.98] text-white font-semibold text-xs sm:text-sm shadow-md transition disabled:opacity-60"
               >
-                Delete Book
+                {isDeleting ? 'Deleting...' : 'Delete Book'}
               </button>
             </div>
           </div>
@@ -994,9 +1021,9 @@ const MyBooksPageContent: React.FC<MyBooksPageProps> = ({
                   );
 
                   if (pendingCancellationModal.isDeleteAction) {
-                    applyDeleteBook(book.id);
+                    await applyDeleteBook(book.id);
                   } else if (pendingCancellationModal.newMode) {
-                    applyStatusChange(book.id, pendingCancellationModal.newMode);
+                    await applyStatusChange(book.id, pendingCancellationModal.newMode);
                   }
                   setPendingCancellationModal(null);
                 }}

@@ -89,10 +89,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           }
         }
 
-        // 2. Fallback to cached local session (for real accounts)
+        // 2. Fallback to cached local session ONLY when Supabase is not configured
         const localSession = authService.getCurrentSession();
-        if (localSession?.user && isMounted) {
-          // If cached session is a legacy demo account, discard it so visitors start unauthenticated
+        if (!isSupabaseConfigured() && localSession?.user && isMounted) {
           if (localSession.user.authProvider === 'demo') {
             storageService.clearSession();
             setCurrentUser(null);
@@ -100,6 +99,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             setCurrentUser(localSession.user);
           }
         } else if (isMounted) {
+          if (localSession?.user) {
+            // Discard stale local-only cache when Supabase has no active JWT session
+            storageService.clearSession();
+          }
+          setCurrentUser(null);
           const dismissed = storageService.isOnboardingDismissed();
           if (!dismissed) {
             setIsOnboardingOpen(true);

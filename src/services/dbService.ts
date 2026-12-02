@@ -10,6 +10,24 @@ function cleanDescription(desc?: string): string {
   return desc.replace(/\[PERSONAL_COLLECTION\]\s*/g, '').replace(/\[PRIVATE_COLLECTION\]\s*/g, '').trim();
 }
 
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+async function requireActiveSupabaseOwnerId(): Promise<string> {
+  const { data: sessionData } = await supabase.auth.getSession();
+  if (sessionData?.session?.user?.id) {
+    return sessionData.session.user.id;
+  }
+
+  const { data: userData } = await supabase.auth.getUser();
+  if (userData?.user?.id) {
+    return userData.user.id;
+  }
+
+  throw new Error(
+    'Your sign-in session expired. Please sign out and sign back in to save or delete books.'
+  );
+}
+
 export function resolveBookCatalogId(book: Pick<Book, 'id' | 'catalogId' | 'title'>): string {
   if (book.catalogId) return book.catalogId;
   const slug = (book.title || '')
@@ -469,60 +487,55 @@ export const dbService = {
       condition: string;
       description?: string;
     },
-    userId?: string
+    _userId?: string
   ): Promise<void> {
     if (!isSupabaseConfigured()) {
       return;
     }
 
-    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(bookId?.trim() || '')) {
-      return;
+    if (!UUID_REGEX.test(bookId?.trim() || '')) {
+      throw new Error('This book is a sample preview item and cannot be edited in the database.');
     }
 
-    try {
-      const authUser = (await supabase.auth.getUser()).data.user;
-      const effectiveOwnerId = userId || authUser?.id;
+    const effectiveOwnerId = await requireActiveSupabaseOwnerId();
 
-      const { data: existingBook } = await supabase
-        .from('books')
-        .select('description, availability_mode')
-        .eq('id', bookId)
-        .single();
+    const { data: existingBook } = await supabase
+      .from('books')
+      .select('description, availability_mode')
+      .eq('id', bookId)
+      .single();
 
-      const rawExistingDesc = existingBook?.description || '';
-      const isPrivate = rawExistingDesc.includes('[PRIVATE_COLLECTION]');
-      const isPersonal =
-        existingBook?.availability_mode === 'personal' ||
-        rawExistingDesc.includes('[PERSONAL_COLLECTION]');
+    const rawExistingDesc = existingBook?.description || '';
+    const isPrivate = rawExistingDesc.includes('[PRIVATE_COLLECTION]');
+    const isPersonal =
+      existingBook?.availability_mode === 'personal' ||
+      rawExistingDesc.includes('[PERSONAL_COLLECTION]');
 
-      let nextDescription = cleanDescription(updates.description);
-      if (isPrivate) {
-        nextDescription = `[PRIVATE_COLLECTION] ${nextDescription}`.trim();
-      } else if (isPersonal) {
-        nextDescription = `[PERSONAL_COLLECTION] ${nextDescription}`.trim();
-      }
+    let nextDescription = cleanDescription(updates.description);
+    if (isPrivate) {
+      nextDescription = `[PRIVATE_COLLECTION] ${nextDescription}`.trim();
+    } else if (isPersonal) {
+      nextDescription = `[PERSONAL_COLLECTION] ${nextDescription}`.trim();
+    }
 
-      let query = supabase
-        .from('books')
-        .update({
-          title: updates.title,
-          author: updates.author,
-          category: updates.category,
-          condition: updates.condition,
-          description: nextDescription,
-        })
-        .eq('id', bookId);
+    const { data, error } = await supabase
+      .from('books')
+      .update({
+        title: updates.title,
+        author: updates.author,
+        category: updates.category,
+        condition: updates.condition,
+        description: nextDescription,
+      })
+      .eq('id', bookId)
+      .eq('owner_id', effectiveOwnerId)
+      .select('id');
 
-      if (effectiveOwnerId) {
-        query = query.eq('owner_id', effectiveOwnerId);
-      }
-
-      const { error } = await query;
-      if (error) {
-        console.warn('Could not update book details in Supabase:', error);
-      }
-    } catch (err) {
-      console.warn('Could not update book details in Supabase:', err);
+    if (error) {
+      throw new Error(error.message || 'Could not update book details.');
+    }
+    if (!data || data.length === 0) {
+      throw new Error('Could not update this book (ownership mismatch or missing record).');
     }
   },
 
@@ -532,107 +545,106 @@ export const dbService = {
   async updateBookStatus(
     bookId: string,
     newMode: 'lending' | 'donation' | 'personal',
-    userId?: string
+    _userId?: string
   ): Promise<void> {
     if (!isSupabaseConfigured()) {
       return;
     }
 
-    // Only query database if bookId is a valid UUID primary key
-    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(bookId?.trim() || '')) {
+    if (!UUID_REGEX.test(bookId?.trim() || '')) {
+      throw new Error('This book is a sample preview item and cannot be updated in the database.');
+    }
+
+    const effectiveOwnerId = await requireActiveSupabaseOwnerId();
+    const newStatus = newMode === 'donation' ? 'donation' : 'available';
+
+    // Fetch current description to maintain [PERSONAL_COLLECTION] tag correctly
+    const { data: existingBook } = await supabase
+      .from('books')
+      .select('description')
+      .eq('id', bookId)
+      .single();
+
+    let currentDesc = existingBook?.description || '';
+    if (newMode === 'personal') {
+      if (!currentDesc.includes('[PERSONAL_COLLECTION]')) {
+        currentDesc = `[PERSONAL_COLLECTION] ${currentDesc}`.trim();
+      }
+    } else {
+      currentDesc = cleanDescription(currentDesc);
+    }
+
+    const { data, error } = await supabase
+      .from('books')
+      .update({
+        availability_mode: newMode,
+        status: newStatus,
+        description: currentDesc,
+      })
+      .eq('id', bookId)
+      .eq('owner_id', effectiveOwnerId)
+      .select('id');
+
+    // If DB constraint check rejects 'personal' (23514), fallback to 'lending' + tag
+    if (error && (error.code === '23514' || error.message.includes('books_availability_mode_check'))) {
+      const { data: fbData, error: fbError } = await supabase
+        .from('books')
+        .update({
+          availability_mode: 'lending',
+          status: newStatus,
+          description: currentDesc.includes('[PERSONAL_COLLECTION]')
+            ? currentDesc
+            : `[PERSONAL_COLLECTION] ${currentDesc}`.trim(),
+        })
+        .eq('id', bookId)
+        .eq('owner_id', effectiveOwnerId)
+        .select('id');
+
+      if (fbError) {
+        throw new Error(fbError.message || 'Could not update book status.');
+      }
+      if (!fbData || fbData.length === 0) {
+        throw new Error('Could not update book status (permission mismatch or missing record).');
+      }
       return;
     }
 
-    try {
-      const authUser = (await supabase.auth.getUser()).data.user;
-      const effectiveOwnerId = userId || authUser?.id;
-      const newStatus = newMode === 'donation' ? 'donation' : 'available';
-
-      // Fetch current description to maintain [PERSONAL_COLLECTION] tag correctly
-      const { data: existingBook } = await supabase
-        .from('books')
-        .select('description')
-        .eq('id', bookId)
-        .single();
-
-      let currentDesc = existingBook?.description || '';
-      if (newMode === 'personal') {
-        if (!currentDesc.includes('[PERSONAL_COLLECTION]')) {
-          currentDesc = `[PERSONAL_COLLECTION] ${currentDesc}`.trim();
-        }
-      } else {
-        currentDesc = cleanDescription(currentDesc);
-      }
-
-      let query = supabase
-        .from('books')
-        .update({
-          availability_mode: newMode,
-          status: newStatus,
-          description: currentDesc,
-        })
-        .eq('id', bookId);
-
-      if (effectiveOwnerId) {
-        query = query.eq('owner_id', effectiveOwnerId);
-      }
-
-      const { error } = await query;
-      // If DB constraint check rejects 'personal' (23514), fallback to 'lending' + tag
-      if (error && (error.code === '23514' || error.message.includes('books_availability_mode_check'))) {
-        let fallbackQuery = supabase
-          .from('books')
-          .update({
-            availability_mode: 'lending',
-            status: newStatus,
-            description: currentDesc.includes('[PERSONAL_COLLECTION]')
-              ? currentDesc
-              : `[PERSONAL_COLLECTION] ${currentDesc}`.trim(),
-          })
-          .eq('id', bookId);
-
-        if (effectiveOwnerId) {
-          fallbackQuery = fallbackQuery.eq('owner_id', effectiveOwnerId);
-        }
-        await fallbackQuery;
-      }
-    } catch (err) {
-      console.warn('Could not update book status in Supabase:', err);
+    if (error) {
+      throw new Error(error.message || 'Could not update book status.');
+    }
+    if (!data || data.length === 0) {
+      throw new Error('Could not update book status (permission mismatch or missing record).');
     }
   },
 
   /**
    * Permanently delete a book listing
    */
-  async deleteBook(bookId: string, userId?: string): Promise<void> {
+  async deleteBook(bookId: string, _userId?: string): Promise<void> {
     if (!isSupabaseConfigured()) {
       return;
     }
 
-    // Only query database if bookId is a valid UUID primary key
-    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(bookId?.trim() || '')) {
-      return;
+    if (!UUID_REGEX.test(bookId?.trim() || '')) {
+      throw new Error('This book is a sample preview item and cannot be deleted from the database.');
     }
 
-    try {
-      const authUser = (await supabase.auth.getUser()).data.user;
-      const effectiveOwnerId = userId || authUser?.id;
+    const effectiveOwnerId = await requireActiveSupabaseOwnerId();
 
-      let query = supabase
-        .from('books')
-        .delete()
-        .eq('id', bookId);
+    const { data, error } = await supabase
+      .from('books')
+      .delete()
+      .eq('id', bookId)
+      .eq('owner_id', effectiveOwnerId)
+      .select('id');
 
-      if (effectiveOwnerId) {
-        query = query.eq('owner_id', effectiveOwnerId);
-      }
-
-      const { error } = await query;
-      if (error) {
-        console.warn('Could not delete book from Supabase:', error.message);
-      }
-    } catch (err) {
-      console.warn('Could not delete book from Supabase:', err);
+    if (error) {
+      throw new Error(error.message || 'Could not delete book from your library.');
+    }
+    if (!data || data.length === 0) {
+      throw new Error(
+        'Book could not be deleted (account session mismatch or book already removed). Please refresh or sign in again.'
+      );
     }
   },
 

@@ -1243,7 +1243,7 @@ const BookCircleMain: React.FC = () => {
     bookId: string,
     newMode: 'lending' | 'donation' | 'personal'
   ) => {
-    // 1. Optimistically update local booksList state
+    const previousBooks = booksList;
     setBooksList((prev) =>
       prev.map((b) =>
         b.id === bookId
@@ -1256,11 +1256,11 @@ const BookCircleMain: React.FC = () => {
       )
     );
 
-    // 2. Persist to Supabase if configured
     try {
-      await dbService.updateBookStatus(bookId, newMode);
+      await dbService.updateBookStatus(bookId, newMode, currentUser?.id);
     } catch (e) {
-      console.warn('Could not update book status in database:', e);
+      setBooksList(previousBooks);
+      throw e;
     }
   };
 
@@ -1272,6 +1272,7 @@ const BookCircleMain: React.FC = () => {
     condition: 'Like New' | 'Very Good' | 'Good' | 'Fair';
     description?: string;
   }) => {
+    const previousBooks = booksList;
     setBooksList((prev) =>
       prev.map((b) => (b.id === updated.id ? { ...b, ...updated } : b))
     );
@@ -1279,19 +1280,20 @@ const BookCircleMain: React.FC = () => {
     try {
       await dbService.updateBookDetails(updated.id, updated, currentUser?.id);
     } catch (e) {
-      console.warn('Could not update book details in database:', e);
+      setBooksList(previousBooks);
+      throw e;
     }
   };
 
   const handleDeleteBook = async (bookId: string) => {
-    // 1. Optimistically remove from local booksList state
+    const previousBooks = booksList;
     setBooksList((prev) => prev.filter((b) => b.id !== bookId));
 
-    // 2. Delete from Supabase if configured
     try {
-      await dbService.deleteBook(bookId);
+      await dbService.deleteBook(bookId, currentUser?.id);
     } catch (e) {
-      console.warn('Could not delete book from database:', e);
+      setBooksList(previousBooks);
+      throw e;
     }
   };
 
