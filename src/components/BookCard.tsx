@@ -295,7 +295,7 @@ export const BookCard: React.FC<BookCardProps> = ({
             <span className="truncate">
               {cardLocation.distanceText && cardLocation.spotLabel ? (
                 <>
-                  <span className="font-medium text-slate-800">{cardLocation.distanceText}</span>
+                  <span className="font-semibold text-slate-700">{cardLocation.distanceText}</span>
                   <span className="font-normal text-slate-500"> · {cardLocation.spotLabel}</span>
                 </>
               ) : (

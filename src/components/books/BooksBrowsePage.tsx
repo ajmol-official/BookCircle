@@ -729,7 +729,7 @@ export const BooksBrowsePage: React.FC<BooksBrowsePageProps> = ({
                             />
                             {listLocation.distanceText && listLocation.spotLabel ? (
                               <span>
-                                <span className="font-medium text-slate-800">{listLocation.distanceText}</span>
+                                <span className="font-semibold text-slate-700">{listLocation.distanceText}</span>
                                 <span className="font-normal text-slate-500"> · {listLocation.spotLabel}</span>
                               </span>
                             ) : (
