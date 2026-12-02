@@ -11,14 +11,21 @@ import {
   Search01Icon,
 } from '@hugeicons/core-free-icons';
 import type { Book, HandoverLocation, UserReadingStatusValue } from '../../types';
+import type { Review } from '../../types/review';
 import { ProfileHeaderCard } from './ProfileHeaderCard';
 import { ProfileBookCard } from './ProfileBookCard';
 import { ProfileMeetupSpotsTab } from './ProfileMeetupSpotsTab';
 import { EditProfileModal } from './EditProfileModal';
 import { ReturnReliabilityModal } from './ReturnReliabilityModal';
+import { ReaderMilestonesModal } from './ReaderMilestonesModal';
 import { useAuth } from '../../context/AuthContext';
 import { useExchanges } from '../../context/ExchangeContext';
 import { dbService, resolveBookCatalogId } from '../../services/dbService';
+import { reviewService, normalizeCatalogKey } from '../../services/reviewService';
+import {
+  computeReaderAchievements,
+  type AchievementPillarId,
+} from '../../utils/readerAchievements';
 import { isSupabaseConfigured } from '../../lib/supabase';
 
 interface ProfilePageProps {
@@ -38,6 +45,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
 
   const [readingStatusMap, setReadingStatusMap] = useState<Record<string, UserReadingStatusValue>>({});
   const [extraClaimedBooks, setExtraClaimedBooks] = useState<Book[]>([]);
+  const [userReviews, setUserReviews] = useState<Review[]>([]);
 
   const [profile, setProfile] = useState({
     name: currentUser?.displayName || 'Reader',
@@ -53,6 +61,10 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isReliabilityModalOpen, setIsReliabilityModalOpen] = useState(false);
+  const [milestonesHighlight, setMilestonesHighlight] = useState<AchievementPillarId | undefined>(
+    undefined
+  );
+  const [isMilestonesModalOpen, setIsMilestonesModalOpen] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
 
   // Sync profile when currentUser updates
@@ -95,10 +107,16 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
       });
     }
 
+    reviewService.getUserReviews(currentUser?.id, currentUser?.displayName || profile.name).then((revs) => {
+      if (isMounted) {
+        setUserReviews(revs);
+      }
+    });
+
     return () => {
       isMounted = false;
     };
-  }, [currentUser?.id, myBooks]);
+  }, [currentUser?.id, currentUser?.displayName, profile.name, myBooks]);
 
   // Merge myBooks with any claimed donation books fetched from user's own DB records
   const ownProfileBooks = useMemo(() => {
@@ -202,35 +220,44 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
     }
   };
 
-  const reviewsWritten = [
-    {
-      id: 'my-rev-1',
-      book: 'Pachinko',
-      author: 'Min Jin Lee',
-      cover: 'https://images.unsplash.com/photo-1543002588-bfa74002ed7e?auto=format&fit=crop&q=80&w=200',
-      rating: 5,
-      date: 'March 14, 2026',
-      text: 'One of the most extraordinary family sagas I have read in years. Every character carries their pain with grace.',
-    },
-    {
-      id: 'my-rev-2',
-      book: 'The Night Circus',
-      author: 'Erin Morgenstern',
-      cover: 'https://images.unsplash.com/photo-1544947950-fa07a98d237f?auto=format&fit=crop&q=80&w=200',
-      rating: 4.5,
-      date: 'February 2, 2026',
-      text: 'Rich atmospheric prose that feels like magic. Best read with warm tea by the window.',
-    },
-    {
-      id: 'my-rev-3',
-      book: 'Stoner',
-      author: 'John Williams',
-      cover: 'https://images.unsplash.com/photo-1532012164546-f432f2e3777f?auto=format&fit=crop&q=80&w=200',
-      rating: 5,
-      date: 'January 18, 2026',
-      text: 'Quiet, profound, and deeply human. An unforgettable meditation on ordinary devotion.',
-    },
-  ];
+  const reviewsWritten = useMemo(() => {
+    return userReviews.map((rev) => {
+      const matchedBook = ownProfileBooks.find(
+        (b) =>
+          normalizeCatalogKey(b.catalogId || b.title) === normalizeCatalogKey(rev.bookCatalogId)
+      );
+      const formattedBookName =
+        matchedBook?.title ||
+        rev.bookTitle ||
+        rev.bookCatalogId
+          .split('-')
+          .map((w) => (w ? w[0].toUpperCase() + w.slice(1) : ''))
+          .join(' ');
+
+      return {
+        id: rev.id,
+        book: formattedBookName,
+        author: matchedBook?.author || rev.title || 'Community Edition',
+        cover: matchedBook?.coverImage || '',
+        rating: rev.rating,
+        date: rev.date,
+        text: rev.text,
+      };
+    });
+  }, [userReviews, ownProfileBooks]);
+
+  const achievementsSummary = useMemo(
+    () =>
+      computeReaderAchievements({
+        userId: currentUser?.id,
+        userName: profile.name,
+        books: ownProfileBooks,
+        exchanges,
+        reviews: userReviews,
+        readingStatuses: readingStatusMap,
+      }),
+    [currentUser?.id, profile.name, ownProfileBooks, exchanges, userReviews, readingStatusMap]
+  );
 
   const communityFeedback = [
     {
@@ -305,19 +332,15 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
             availableDonation: availableDonationCount,
             lentOut: lentOutCount,
           }}
-          trustStats={{
-            onTimeReturnsRatio:
-              currentUser?.borrowsCount && currentUser.borrowsCount > 0
-                ? `${currentUser.borrowsCount}/${currentUser.borrowsCount}`
-                : '0/0',
-            communityContributions: availableDonationCount,
-            activeBorrows: currentUser?.borrowsCount || 0,
-            generousListerBooks: totalBooksCount,
-          }}
+          achievements={achievementsSummary.slots}
           isOwnProfile={true}
           onEditProfile={() => setIsEditModalOpen(true)}
           onShareProfile={handleShareProfile}
           onOpenReliabilityModal={() => setIsReliabilityModalOpen(true)}
+          onOpenMilestonesModal={(pillarId) => {
+            setMilestonesHighlight(pillarId);
+            setIsMilestonesModalOpen(true);
+          }}
           copiedLink={copiedLink}
         />
 
@@ -467,57 +490,69 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
               Reviews by {profile.name} ({reviewsWritten.length})
             </h2>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              {reviewsWritten.map((rev) => (
-                <div
-                  key={rev.id}
-                  className="bg-white rounded-2xl p-6 border border-slate-200/90 shadow-card flex flex-col justify-between space-y-4"
-                >
-                  <div>
-                    <div className="flex items-center gap-3.5 mb-3">
-                      {coverErrors[rev.id] || !rev.cover ? (
-                        <div className="w-12 h-16 rounded-lg bg-gradient-to-br from-brand/10 via-[#FDF8F2] to-amber-500/10 border border-slate-200 flex flex-col items-center justify-center p-1 text-center select-none flex-shrink-0">
-                          <HugeiconsIcon icon={BookOpen01Icon} size={16} className="text-brand/60" />
-                        </div>
-                      ) : (
-                        <img
-                          src={rev.cover}
-                          alt={rev.book}
-                          onError={() => setCoverErrors((prev) => ({ ...prev, [rev.id]: true }))}
-                          className="w-12 h-16 object-cover rounded-lg shadow-sm flex-shrink-0"
-                        />
-                      )}
-                      <div>
-                        <h4 className="font-serif text-base font-semibold text-slate-800">{rev.book}</h4>
-                        <p className="text-xs text-slate-500">{rev.author}</p>
-                        <div className="flex items-center gap-1 text-amber-500 mt-1">
-                          {[...Array(5)].map((_, i) => (
-                            <HugeiconsIcon
-                              key={i}
-                              icon={StarIcon}
-                              size={12}
-                              className={
-                                i < Math.floor(rev.rating)
-                                  ? 'fill-amber-400 text-amber-500'
-                                  : 'text-slate-200'
-                              }
-                            />
-                          ))}
+            {reviewsWritten.length > 0 ? (
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                {reviewsWritten.map((rev) => (
+                  <div
+                    key={rev.id}
+                    className="bg-white rounded-2xl p-6 border border-slate-200/90 shadow-card flex flex-col justify-between space-y-4"
+                  >
+                    <div>
+                      <div className="flex items-center gap-3.5 mb-3">
+                        {coverErrors[rev.id] || !rev.cover ? (
+                          <div className="w-12 h-16 rounded-lg bg-gradient-to-br from-brand/10 via-[#FDF8F2] to-amber-500/10 border border-slate-200 flex flex-col items-center justify-center p-1 text-center select-none flex-shrink-0">
+                            <HugeiconsIcon icon={BookOpen01Icon} size={16} className="text-brand/60" />
+                          </div>
+                        ) : (
+                          <img
+                            src={rev.cover}
+                            alt={rev.book}
+                            onError={() => setCoverErrors((prev) => ({ ...prev, [rev.id]: true }))}
+                            className="w-12 h-16 object-cover rounded-lg shadow-sm flex-shrink-0"
+                          />
+                        )}
+                        <div>
+                          <h4 className="font-serif text-base font-semibold text-slate-800">{rev.book}</h4>
+                          <p className="text-xs text-slate-500">{rev.author}</p>
+                          <div className="flex items-center gap-1 text-amber-500 mt-1">
+                            {[...Array(5)].map((_, i) => (
+                              <HugeiconsIcon
+                                key={i}
+                                icon={StarIcon}
+                                size={12}
+                                className={
+                                  i < Math.floor(rev.rating)
+                                    ? 'fill-amber-400 text-amber-500'
+                                    : 'text-slate-200'
+                                }
+                              />
+                            ))}
+                          </div>
                         </div>
                       </div>
+
+                      <p className="text-xs sm:text-sm text-slate-600 leading-relaxed italic">
+                        “{rev.text}”
+                      </p>
                     </div>
 
-                    <p className="text-xs sm:text-sm text-slate-600 leading-relaxed italic">
-                      “{rev.text}”
-                    </p>
+                    <div className="pt-3 border-t border-slate-100 text-[11px] text-slate-500">
+                      Reviewed on {rev.date}
+                    </div>
                   </div>
-
-                  <div className="pt-3 border-t border-slate-100 text-[11px] text-slate-500">
-                    Reviewed on {rev.date}
-                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center space-y-2">
+                <div className="w-10 h-10 rounded-xl bg-purple-50 text-brand mx-auto flex items-center justify-center">
+                  <HugeiconsIcon icon={StarIcon} size={20} />
                 </div>
-              ))}
-            </div>
+                <h4 className="font-serif font-semibold text-base text-slate-800">No book reviews written yet</h4>
+                <p className="text-xs sm:text-sm text-slate-500 max-w-md mx-auto">
+                  Share a review on any book page to guide nearby readers and earn the First Margin Note milestone.
+                </p>
+              </div>
+            )}
           </div>
         )}
 
@@ -613,9 +648,19 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
           isOpen={isReliabilityModalOpen}
           onClose={() => setIsReliabilityModalOpen(false)}
           userName={profile.name}
-          userTier={5}
-          onTimeCount={32}
-          totalReturns={32}
+          userTier={achievementsSummary.reliabilityStats.tier}
+          onTimeCount={achievementsSummary.reliabilityStats.onTimeCount}
+          totalReturns={achievementsSummary.reliabilityStats.totalReturns}
+        />
+
+        <ReaderMilestonesModal
+          isOpen={isMilestonesModalOpen}
+          onClose={() => setIsMilestonesModalOpen(false)}
+          readerName={profile.name}
+          isOwnProfile={true}
+          slots={achievementsSummary.slots}
+          highlightedPillar={milestonesHighlight}
+          onOpenReliabilityModal={() => setIsReliabilityModalOpen(true)}
         />
       </div>
     </>

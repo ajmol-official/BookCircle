@@ -569,6 +569,89 @@ class ReviewService {
   }
 
   /**
+   * Fetch all reviews authored by a given reader (combining local session cache and Supabase).
+   */
+  async getUserReviews(userId?: string, authorName?: string): Promise<Review[]> {
+    this.loadFromStorage();
+    const normalizedAuthor = authorName ? authorName.trim().toLowerCase() : '';
+
+    const matchesUser = (rev: Review): boolean => {
+      if (userId && rev.userId && rev.userId === userId) return true;
+      if (normalizedAuthor && rev.author && rev.author.trim().toLowerCase() === normalizedAuthor) {
+        return true;
+      }
+      return false;
+    };
+
+    const merged = new Map<string, Review>();
+    for (const rev of this.memoryReviews) {
+      if (matchesUser(rev)) {
+        merged.set(rev.id, rev);
+      }
+    }
+
+    if (isSupabaseConfigured() && (userId || normalizedAuthor)) {
+      try {
+        const query = supabase
+          .from('reviews')
+          .select('id, book_catalog_id, user_id, author_name, author_avatar, rating, title, text, upvotes_count, created_at')
+          .order('created_at', { ascending: false })
+          .limit(50);
+
+        const isUuid = Boolean(
+          userId &&
+            /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(userId)
+        );
+
+        const { data, error } = isUuid
+          ? await query.eq('user_id', userId!)
+          : authorName
+          ? await query.ilike('author_name', authorName.trim())
+          : { data: null, error: null };
+
+        if (!error && Array.isArray(data)) {
+          for (const row of data) {
+            const mapped: Review = {
+              id: row.id,
+              bookCatalogId: row.book_catalog_id || 'general',
+              bookTitle: (row.book_catalog_id || '')
+                .split('-')
+                .map((w: string) => (w ? w[0].toUpperCase() + w.slice(1) : ''))
+                .join(' '),
+              userId: row.user_id || userId || 'reader',
+              author: row.author_name || authorName || 'Community Reader',
+              avatar: row.author_avatar || '',
+              rating: Number(row.rating) || 5,
+              title: row.title || undefined,
+              text: row.text || '',
+              date: row.created_at
+                ? new Date(row.created_at).toLocaleDateString('en-US', {
+                    month: 'short',
+                    day: 'numeric',
+                    year: 'numeric',
+                  })
+                : 'Recently',
+              createdAt: row.created_at || new Date().toISOString(),
+              upvotesCount: Number(row.upvotes_count) || 0,
+              upvotedBy: [],
+              verifiedReader: true,
+            };
+            if (!merged.has(mapped.id)) {
+              merged.set(mapped.id, mapped);
+            }
+          }
+        }
+      } catch (err) {
+        console.warn('Could not fetch user reviews from Supabase:', err);
+      }
+    }
+
+    return Array.from(merged.values()).sort(
+      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    );
+  }
+
+  /**
    * Update an existing user review.
    */
   async updateReview(

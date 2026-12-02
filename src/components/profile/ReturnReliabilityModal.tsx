@@ -115,31 +115,44 @@ export const ReturnReliabilityModal: React.FC<ReturnReliabilityModalProps> = ({
         </div>
 
         {/* Current User Standing Banner */}
-        <div className="p-4 sm:p-5 rounded-2xl bg-emerald-50/90 border border-emerald-200/90 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-emerald-600 text-white flex items-center justify-center flex-shrink-0 shadow-xs">
-              <HugeiconsIcon icon={StarIcon} size={20} className="fill-white" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="font-serif font-bold text-base text-emerald-950">
-                  {userName} — Tier {userTier} Exemplary Patron
-                </span>
-                <span className="text-[10px] uppercase font-bold bg-emerald-200 text-emerald-900 px-2 py-0.5 rounded-full">
-                  Top 2%
-                </span>
+        {(() => {
+          const activeTier = tiers.find((t) => t.tier === userTier) || tiers[0];
+          const punctualityPct =
+            totalReturns > 0 ? Math.round((onTimeCount / totalReturns) * 100) : null;
+          return (
+            <div className="p-4 sm:p-5 rounded-2xl bg-emerald-50/90 border border-emerald-200/90 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-full bg-emerald-600 text-white flex items-center justify-center flex-shrink-0 shadow-xs">
+                  <HugeiconsIcon icon={StarIcon} size={20} className="fill-white" />
+                </div>
+                <div>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="font-serif font-bold text-base text-emerald-950">
+                      {userName} — Tier {activeTier.tier} {activeTier.name}
+                    </span>
+                    {activeTier.tier >= 5 && (
+                      <span className="text-[10px] uppercase font-bold bg-emerald-200 text-emerald-900 px-2 py-0.5 rounded-full">
+                        Top 2%
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-xs text-emerald-800 mt-0.5">
+                    {totalReturns > 0
+                      ? `${onTimeCount}/${totalReturns} returns on schedule (${punctualityPct}% punctuality rate)`
+                      : '0 completed returns yet · Onboarded community member'}
+                  </p>
+                </div>
               </div>
-              <p className="text-xs text-emerald-800 mt-0.5">
-                {onTimeCount}/{totalReturns} returns on schedule (100% punctuality rate) · Avg response &lt; 2 hrs
-              </p>
-            </div>
-          </div>
 
-          <div className="text-left sm:text-right flex-shrink-0">
-            <span className="text-xs font-semibold text-emerald-900 block">Verified Status</span>
-            <span className="text-[11px] text-emerald-700">Protected by Community Guarantee</span>
-          </div>
-        </div>
+              <div className="text-left sm:text-right flex-shrink-0">
+                <span className="text-xs font-semibold text-emerald-900 block">
+                  {totalReturns > 0 ? 'Verified Standing' : 'Baseline Standing'}
+                </span>
+                <span className="text-[11px] text-emerald-700">Protected by Community Guarantee</span>
+              </div>
+            </div>
+          );
+        })()}
 
         {/* The 5 Tiers List */}
         <div className="space-y-3 mb-6">

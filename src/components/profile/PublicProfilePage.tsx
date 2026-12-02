@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { HugeiconsIcon } from '@hugeicons/react';
@@ -11,13 +11,22 @@ import {
   CheckmarkCircle02Icon,
   Bookmark02Icon,
 } from '@hugeicons/core-free-icons';
-import type { Book, Reader, HandoverLocation } from '../../types';
+import type { Book, Reader, HandoverLocation, UserReadingStatusValue } from '../../types';
+import type { Review } from '../../types/review';
 import { ProfileHeaderCard } from './ProfileHeaderCard';
 import { ProfileBookCard } from './ProfileBookCard';
 import { ProfileMeetupSpotsTab } from './ProfileMeetupSpotsTab';
 import { ReturnReliabilityModal } from './ReturnReliabilityModal';
+import { ReaderMilestonesModal } from './ReaderMilestonesModal';
 import { EditProfileModal } from './EditProfileModal';
 import { useAuth } from '../../context/AuthContext';
+import { useExchanges } from '../../context/ExchangeContext';
+import { dbService } from '../../services/dbService';
+import { reviewService } from '../../services/reviewService';
+import {
+  computeReaderAchievements,
+  type AchievementPillarId,
+} from '../../utils/readerAchievements';
 import { cleanAvatarUrl } from '../../utils/avatarUtils';
 
 interface PublicProfilePageProps {
@@ -39,6 +48,7 @@ export const PublicProfilePage: React.FC<PublicProfilePageProps> = ({
   onSendMessage,
 }) => {
   const { currentUser, updateProfile } = useAuth();
+  const { exchanges } = useExchanges();
   const firstName = reader.name.split(' ')[0];
 
   const isOwnProfile = Boolean(
@@ -66,8 +76,35 @@ export const PublicProfilePage: React.FC<PublicProfilePageProps> = ({
   >('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [isReliabilityModalOpen, setIsReliabilityModalOpen] = useState(false);
+  const [milestonesHighlight, setMilestonesHighlight] = useState<AchievementPillarId | undefined>(
+    undefined
+  );
+  const [isMilestonesModalOpen, setIsMilestonesModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
+  const [readerReviews, setReaderReviews] = useState<Review[]>([]);
+  const [readingStatuses, setReadingStatuses] = useState<Record<string, UserReadingStatusValue>>({});
+
+  useEffect(() => {
+    let isMounted = true;
+    reviewService.getUserReviews(reader.id, reader.name).then((revs) => {
+      if (isMounted) setReaderReviews(revs);
+    });
+
+    if (reader.id && !isMockProfile) {
+      dbService.getUserReadingStatuses(reader.id).then((statuses) => {
+        if (isMounted) setReadingStatuses(statuses);
+      });
+    } else if (isOwnProfile && currentUser?.id) {
+      dbService.getUserReadingStatuses(currentUser.id).then((statuses) => {
+        if (isMounted) setReadingStatuses(statuses);
+      });
+    }
+
+    return () => {
+      isMounted = false;
+    };
+  }, [reader.id, reader.name, isMockProfile, isOwnProfile, currentUser?.id]);
 
   // Derive initials for avatar fallback
   const initials = useMemo(() => {
@@ -157,6 +194,21 @@ export const PublicProfilePage: React.FC<PublicProfilePageProps> = ({
   const personalCount = readerBooks.filter((b) => b.availabilityMode === 'personal').length;
   const lentOutCount = readerBooks.filter((b) => b.status === 'lent_out').length;
   const totalBooksCount = readerBooks.length;
+
+  const achievementsSummary = useMemo(
+    () =>
+      computeReaderAchievements({
+        userId: reader.id,
+        userName: reader.name,
+        books: readerBooks,
+        exchanges,
+        reviews: readerReviews,
+        readingStatuses,
+        fallbackTotalBorrows: reader.totalBorrows || 0,
+        isMockProfile,
+      }),
+    [reader.id, reader.name, reader.totalBorrows, readerBooks, exchanges, readerReviews, readingStatuses, isMockProfile]
+  );
 
   // Filtered books on shelf
   const filteredBooks = useMemo(() => {
@@ -280,17 +332,7 @@ export const PublicProfilePage: React.FC<PublicProfilePageProps> = ({
             lentOut: lentOutCount,
             onShelf: personalCount,
           }}
-          trustStats={{
-            onTimeReturnsRatio:
-              reader.totalBorrows && reader.totalBorrows > 0
-                ? `${reader.totalBorrows}/${reader.totalBorrows}`
-                : isMockProfile
-                ? '32/32'
-                : '0/0',
-            communityContributions: donationCount,
-            activeBorrows: reader.totalBorrows || 0,
-            generousListerBooks: totalBooksCount,
-          }}
+          achievements={achievementsSummary.slots}
           isOwnProfile={isOwnProfile}
           onEditProfile={isOwnProfile ? () => setIsEditModalOpen(true) : undefined}
           onShareProfile={handleShareProfile}
@@ -298,6 +340,10 @@ export const PublicProfilePage: React.FC<PublicProfilePageProps> = ({
             !isOwnProfile && onSendMessage ? () => onSendMessage(reader.name) : undefined
           }
           onOpenReliabilityModal={() => setIsReliabilityModalOpen(true)}
+          onOpenMilestonesModal={(pillarId) => {
+            setMilestonesHighlight(pillarId);
+            setIsMilestonesModalOpen(true);
+          }}
           copiedLink={copiedLink}
         />
 
@@ -704,9 +750,19 @@ export const PublicProfilePage: React.FC<PublicProfilePageProps> = ({
           isOpen={isReliabilityModalOpen}
           onClose={() => setIsReliabilityModalOpen(false)}
           userName={reader.name}
-          userTier={5}
-          onTimeCount={reader.totalBorrows || 42}
-          totalReturns={reader.totalBorrows || 42}
+          userTier={achievementsSummary.reliabilityStats.tier}
+          onTimeCount={achievementsSummary.reliabilityStats.onTimeCount}
+          totalReturns={achievementsSummary.reliabilityStats.totalReturns}
+        />
+
+        <ReaderMilestonesModal
+          isOpen={isMilestonesModalOpen}
+          onClose={() => setIsMilestonesModalOpen(false)}
+          readerName={reader.name}
+          isOwnProfile={isOwnProfile}
+          slots={achievementsSummary.slots}
+          highlightedPillar={milestonesHighlight}
+          onOpenReliabilityModal={() => setIsReliabilityModalOpen(true)}
         />
 
         {isOwnProfile && (

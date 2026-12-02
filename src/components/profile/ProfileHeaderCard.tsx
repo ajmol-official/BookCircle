@@ -9,6 +9,7 @@ import {
   CheckmarkCircle02Icon,
 } from '@hugeicons/core-free-icons';
 import { cleanAvatarUrl } from '../../utils/avatarUtils';
+import type { AchievementPillarId, ReaderAchievementSlot } from '../../utils/readerAchievements';
 
 export interface ProfileHeaderCardProps {
   name: string;
@@ -24,17 +25,19 @@ export interface ProfileHeaderCardProps {
     lentOut: number;
     onShelf?: number;
   };
-  trustStats: {
+  trustStats?: {
     onTimeReturnsRatio: string;
     communityContributions: number;
     activeBorrows: number;
     generousListerBooks: number;
   };
+  achievements?: ReaderAchievementSlot[];
   isOwnProfile: boolean;
   onEditProfile?: () => void;
   onShareProfile: () => void;
   onSendMessage?: () => void;
   onOpenReliabilityModal: () => void;
+  onOpenMilestonesModal?: (pillarId?: AchievementPillarId) => void;
   copiedLink?: boolean;
 }
 
@@ -47,11 +50,13 @@ export const ProfileHeaderCard: React.FC<ProfileHeaderCardProps> = ({
   initials,
   stats,
   trustStats,
+  achievements,
   isOwnProfile,
   onEditProfile,
   onShareProfile,
   onSendMessage,
   onOpenReliabilityModal,
+  onOpenMilestonesModal,
   copiedLink = false,
 }) => {
   const [avatarError, setAvatarError] = React.useState(false);
@@ -209,58 +214,91 @@ export const ProfileHeaderCard: React.FC<ProfileHeaderCardProps> = ({
       {/* Horizontal Divider */}
       <div className="my-6 border-t border-slate-200/80" />
 
-      {/* Trust & Activity Badges */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
-        {/* Badge 1: Always returned on time */}
-        <div
-          onClick={onOpenReliabilityModal}
-          className="flex items-center gap-3 p-2.5 rounded-xl hover:bg-slate-50 transition cursor-pointer group"
-          title="Click to view 5-Tier Return Reliability System"
-        >
-          <span className="w-3.5 h-3.5 rounded-full bg-[#0F6E56] flex-shrink-0 shadow-2xs group-hover:scale-110 transition-transform" />
-          <div className="min-w-0">
-            <p className="text-xs sm:text-sm font-semibold text-slate-700 group-hover:text-brand transition-colors">
-              Always returned on time
-            </p>
-            <p className="text-xs text-slate-500 font-medium">
-              {trustStats.onTimeReturnsRatio} on schedule
-            </p>
-          </div>
-        </div>
+      {/* Trust & Recognition Badges (4 Priority Pillars) */}
+      {achievements && achievements.length > 0 ? (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+          {achievements.map((slot) => {
+            const handleClick =
+              slot.id === 'reliability'
+                ? onOpenReliabilityModal
+                : () => (onOpenMilestonesModal ? onOpenMilestonesModal(slot.id) : onOpenReliabilityModal());
 
-        {/* Badge 2: Community Contribution */}
-        <div className="flex items-center gap-3 p-2.5 rounded-xl">
-          <span className="w-3.5 h-3.5 rounded-full bg-[#3C3489] flex-shrink-0 shadow-2xs" />
-          <div className="min-w-0">
-            <p className="text-xs sm:text-sm font-semibold text-slate-700">Community Contribution</p>
-            <p className="text-xs text-slate-500 font-medium">
-              {trustStats.communityContributions} Books shared
-            </p>
-          </div>
+            return (
+              <button
+                key={slot.id}
+                type="button"
+                onClick={handleClick}
+                className="w-full text-left flex items-center gap-3 p-2.5 rounded-xl hover:bg-slate-50 transition cursor-pointer group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
+                title={
+                  slot.id === 'reliability'
+                    ? 'Click to view 5-Tier Return Reliability System'
+                    : `Click to view ${slot.pillarLabel} milestones`
+                }
+              >
+                <span
+                  className={`w-3.5 h-3.5 rounded-full flex-shrink-0 shadow-2xs group-hover:scale-110 transition-transform ${slot.dotClass}`}
+                />
+                <div className="min-w-0">
+                  <p className="text-xs sm:text-sm font-semibold text-slate-700 group-hover:text-brand transition-colors truncate">
+                    {slot.title}
+                  </p>
+                  <p className="text-xs text-slate-500 font-medium truncate">
+                    {slot.subtitle}
+                  </p>
+                </div>
+              </button>
+            );
+          })}
         </div>
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+          <div
+            onClick={onOpenReliabilityModal}
+            className="flex items-center gap-3 p-2.5 rounded-xl hover:bg-slate-50 transition cursor-pointer group"
+            title="Click to view 5-Tier Return Reliability System"
+          >
+            <span className="w-3.5 h-3.5 rounded-full bg-[#0F6E56] flex-shrink-0 shadow-2xs group-hover:scale-110 transition-transform" />
+            <div className="min-w-0">
+              <p className="text-xs sm:text-sm font-semibold text-slate-700 group-hover:text-brand transition-colors">
+                Return Reliability
+              </p>
+              <p className="text-xs text-slate-500 font-medium">
+                {trustStats?.onTimeReturnsRatio || '0/0'} on schedule
+              </p>
+            </div>
+          </div>
 
-        {/* Badge 3: Active Borrower */}
-        <div className="flex items-center gap-3 p-2.5 rounded-xl">
-          <span className="w-3.5 h-3.5 rounded-full bg-[#EF9F27] flex-shrink-0 shadow-2xs" />
-          <div className="min-w-0">
-            <p className="text-xs sm:text-sm font-semibold text-slate-700">Active borrower</p>
-            <p className="text-xs text-slate-500 font-medium">
-              {trustStats.activeBorrows} Borrows completed
-            </p>
+          <div className="flex items-center gap-3 p-2.5 rounded-xl">
+            <span className="w-3.5 h-3.5 rounded-full bg-[#3C3489] flex-shrink-0 shadow-2xs" />
+            <div className="min-w-0">
+              <p className="text-xs sm:text-sm font-semibold text-slate-700">Community Contribution</p>
+              <p className="text-xs text-slate-500 font-medium">
+                {trustStats?.communityContributions || 0} Books shared
+              </p>
+            </div>
           </div>
-        </div>
 
-        {/* Badge 4: Generous Lister */}
-        <div className="flex items-center gap-3 p-2.5 rounded-xl">
-          <span className="w-3.5 h-3.5 rounded-full bg-[#3C3489] flex-shrink-0 shadow-2xs" />
-          <div className="min-w-0">
-            <p className="text-xs sm:text-sm font-semibold text-slate-700">Generous Lister</p>
-            <p className="text-xs text-slate-500 font-medium">
-              {trustStats.generousListerBooks} Books listed
-            </p>
+          <div className="flex items-center gap-3 p-2.5 rounded-xl">
+            <span className="w-3.5 h-3.5 rounded-full bg-[#EF9F27] flex-shrink-0 shadow-2xs" />
+            <div className="min-w-0">
+              <p className="text-xs sm:text-sm font-semibold text-slate-700">Active borrower</p>
+              <p className="text-xs text-slate-500 font-medium">
+                {trustStats?.activeBorrows || 0} Borrows completed
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3 p-2.5 rounded-xl">
+            <span className="w-3.5 h-3.5 rounded-full bg-[#3C3489] flex-shrink-0 shadow-2xs" />
+            <div className="min-w-0">
+              <p className="text-xs sm:text-sm font-semibold text-slate-700">Generous Lister</p>
+              <p className="text-xs text-slate-500 font-medium">
+                {trustStats?.generousListerBooks || 0} Books listed
+              </p>
+            </div>
           </div>
         </div>
-      </div>
+      )}
     </div>
   );
 };
