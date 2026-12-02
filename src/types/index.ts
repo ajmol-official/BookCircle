@@ -65,6 +65,7 @@ export interface Book {
   readingStatus?: UserReadingStatusValue;
   wishlistCount?: number;
   publishedYear?: string;
+  ownerHandoverLocations?: HandoverLocation[];
   owner?: {
     name: string;
     avatar: string;

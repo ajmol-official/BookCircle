@@ -7,6 +7,7 @@ import {
 } from '@hugeicons/core-free-icons';
 import type { Book } from '../../types';
 import { cleanAvatarUrl, getUserInitials } from '../../utils/avatarUtils';
+import { formatDistanceLabel } from '../../utils/distanceUtils';
 
 export interface FormattedCopy {
   id: string;
@@ -45,12 +46,8 @@ export const ReaderCopyCard: React.FC<ReaderCopyCardProps> = ({
 
   const conditionLabel = copy.condition || 'Like New';
 
-  // Format clean distance string without duplicate "away"
-  const cleanDistance = copy.distance
-    ? copy.distance.toLowerCase().includes('away') || copy.distance.toLowerCase().includes('nearby')
-      ? copy.distance
-      : `${copy.distance} away`
-    : '2.1 km away';
+  // Format clean location/distance string without duplicate "away" or fake defaults
+  const cleanDistance = formatDistanceLabel(copy.distance);
 
   return (
     <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/90 shadow-2xs hover:shadow-card transition-all flex flex-col justify-between group">

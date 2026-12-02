@@ -3,7 +3,6 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
   UserCircle02Icon,
-  Location01Icon,
   CheckmarkCircle02Icon,
   ShieldCheckIcon
 } from '@hugeicons/core-free-icons';
@@ -11,6 +10,9 @@ import { useAuth } from '../../context/AuthContext';
 import { modalBackdropVariants, modalContentVariants } from '../../animations/motionVariants';
 import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
 import { cleanAvatarUrl } from '../../utils/avatarUtils';
+import { LocationAutocompleteInput } from '../common/LocationAutocompleteInput';
+import { saveHandoverLocationsToSettingsStorage } from '../../utils/distanceUtils';
+import type { HandoverLocation } from '../../types';
 
 const PRESET_AVATARS = [
   'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&q=80&w=200',
@@ -27,6 +29,7 @@ export const ProfileSetupModal: React.FC = () => {
   const [displayName, setDisplayName] = useState('');
   const [selectedAvatar, setSelectedAvatar] = useState(cleanAvatarUrl(currentUser?.avatar));
   const [location, setLocation] = useState('');
+  const [spotCoords, setSpotCoords] = useState<{ lat: number; lng: number } | undefined>(undefined);
   const [bio, setBio] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -35,7 +38,13 @@ export const ProfileSetupModal: React.FC = () => {
     if (currentUser) {
       setDisplayName(currentUser.displayName || '');
       setSelectedAvatar(cleanAvatarUrl(currentUser.avatar));
-      setLocation(currentUser.location || '');
+      const existingSpot = currentUser.preferredHandoverLocations?.[0];
+      setLocation(existingSpot?.name || '');
+      setSpotCoords(
+        existingSpot && typeof existingSpot.lat === 'number' && typeof existingSpot.lng === 'number'
+          ? { lat: existingSpot.lat, lng: existingSpot.lng }
+          : undefined
+      );
       setBio(currentUser.bio || '');
     }
   }, [currentUser]);
@@ -50,11 +59,30 @@ export const ProfileSetupModal: React.FC = () => {
     setIsSubmitting(true);
     setErrorMessage(null);
     try {
+      const trimmedSpot = location.trim();
+      let nextHandoverLocations = currentUser?.preferredHandoverLocations;
+
+      if (trimmedSpot) {
+        const existingFirst = currentUser?.preferredHandoverLocations?.[0];
+        const primarySpot: HandoverLocation = {
+          id: existingFirst?.id || `loc-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
+          name: trimmedSpot,
+          instructions: existingFirst?.instructions,
+          ...(spotCoords ? { lat: spotCoords.lat, lng: spotCoords.lng } : {}),
+        };
+        const secondary = currentUser?.preferredHandoverLocations?.slice(1) || [];
+        nextHandoverLocations = [primarySpot, ...secondary].slice(0, 2);
+        saveHandoverLocationsToSettingsStorage(nextHandoverLocations);
+      }
+
       await updateProfile({
         displayName: displayName.trim(),
         avatar: selectedAvatar,
-        location: location.trim() || 'Local Neighborhood',
+        location: trimmedSpot || currentUser?.location || 'Local Community Reader',
         bio: bio.trim(),
+        ...(nextHandoverLocations !== undefined
+          ? { preferredHandoverLocations: nextHandoverLocations }
+          : {}),
         isProfileComplete: true,
       });
       setIsProfileSetupOpen(false);
@@ -197,28 +225,28 @@ export const ProfileSetupModal: React.FC = () => {
             <p className="text-[11px] text-slate-500 mt-1">Visible to other community readers.</p>
           </div>
 
-          {/* Location / Neighborhood (Optional) */}
+          {/* Primary Meetup Spot (Optional) */}
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-              Neighborhood or Area (Optional)
+              Primary Meetup Location (Optional)
             </label>
-            <div className="relative">
-              <HugeiconsIcon
-                icon={Location01Icon}
-                size={18}
-                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
-              />
-              <input
-                type="text"
-                placeholder="e.g. Elm Park, North London"
-                value={location}
-                onChange={(e) => setLocation(e.target.value)}
-                className="w-full py-2.5 pl-10 pr-3.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand text-xs sm:text-sm font-medium text-slate-900 placeholder:text-slate-400"
-              />
-            </div>
+            <LocationAutocompleteInput
+              value={location}
+              hasCoordinates={Boolean(spotCoords)}
+              onChangeText={(nextText) => {
+                setLocation(nextText);
+                setSpotCoords(undefined);
+              }}
+              onSelectSuggestion={({ name, lat, lng }) => {
+                setLocation(name);
+                setSpotCoords({ lat, lng });
+              }}
+              placeholder="e.g. Zia Park, Central Library, Parkview"
+              className="w-full py-2.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand text-xs sm:text-sm font-medium text-slate-900 placeholder:text-slate-400"
+            />
             <div className="flex items-center gap-1.5 mt-1 text-[11px] text-amber-700 bg-amber-50/80 p-2 rounded-lg border border-amber-200/50">
               <HugeiconsIcon icon={ShieldCheckIcon} size={14} className="flex-shrink-0" />
-              <span>Used only to estimate book walking distance. Your exact address is never shown.</span>
+              <span>Choose a safe public cafe, park, or library. Your exact address is never shared.</span>
             </div>
           </div>
 

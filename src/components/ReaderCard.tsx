@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
   Location01Icon,
@@ -8,19 +9,18 @@ import {
   BookOpen01Icon
 } from '@hugeicons/core-free-icons';
 import type { Reader } from '../types';
+import { useAuth } from '../context/AuthContext';
 import { cleanAvatarUrl } from '../utils/avatarUtils';
+import { resolveCardLocation } from '../utils/distanceUtils';
 
 interface ReaderCardProps {
   reader: Reader;
   onBrowseShelf: (reader: Reader) => void;
 }
 
-interface LocationDetails {
-  area: string | null;
-  distanceFormatted: string | null;
-}
-
 export const ReaderCard: React.FC<ReaderCardProps> = ({ reader, onBrowseShelf }) => {
+  const { currentUser } = useAuth();
+  const navigate = useNavigate();
   const [avatarError, setAvatarError] = useState(false);
 
   React.useEffect(() => {
@@ -42,32 +42,18 @@ export const ReaderCard: React.FC<ReaderCardProps> = ({ reader, onBrowseShelf })
     return match ? match[0] : reader.memberSince;
   }, [reader.memberSince]);
 
-  // Location & distance parsing adhering to privacy rules
-  const locationDetails = useMemo<LocationDetails>(() => {
-    let area: string | null = null;
-    let distanceFormatted: string | null = null;
-
-    if (reader.location) {
-      if (reader.location.includes('·')) {
-        const parts = reader.location.split('·').map((s) => s.trim());
-        area = parts[0] || null;
-        if (parts[1] && /\d/.test(parts[1])) {
-          distanceFormatted = parts[1].toLowerCase().includes('away')
-            ? parts[1]
-            : `${parts[1]} away`;
-        }
-      } else {
-        area = reader.location.trim();
-      }
-    }
-
-    if (!distanceFormatted && reader.distance && reader.distance.trim()) {
-      const d = reader.distance.trim();
-      distanceFormatted = d.toLowerCase().includes('away') ? d : `${d} away`;
-    }
-
-    return { area, distanceFormatted };
-  }, [reader.location, reader.distance]);
+  // Unified primary handover spot resolution (never falls back to fake distances)
+  const readerLocation = useMemo(
+    () =>
+      resolveCardLocation({
+        ownerId: reader.id,
+        ownerName: reader.name,
+        handoverLocations: reader.preferredHandoverLocations,
+        currentUser,
+        publicFallbackLabel: 'Community Shelf',
+      }),
+    [reader.id, reader.name, reader.preferredHandoverLocations, currentUser]
+  );
 
   // Number of books currently available to borrow (preferred over historical total shared)
   const booksAvailableCount = useMemo(() => {
@@ -272,25 +258,37 @@ export const ReaderCard: React.FC<ReaderCardProps> = ({ reader, onBrowseShelf })
               )}
             </div>
 
-            {/* Row 2: Location and Distance (Strong Visual Emphasis) */}
-            {(locationDetails.area || locationDetails.distanceFormatted) && (
-              <div className="flex items-center gap-1.5 text-xs text-slate-600 mt-0.5 flex-wrap">
-                <HugeiconsIcon icon={Location01Icon} size={14} className="text-brand flex-shrink-0" />
-                {locationDetails.area && (
-                  <span className="font-medium text-slate-700 truncate">
-                    {locationDetails.area}
-                  </span>
-                )}
-                {locationDetails.area && locationDetails.distanceFormatted && (
-                  <span className="text-slate-300">·</span>
-                )}
-                {locationDetails.distanceFormatted && (
-                  <span className="inline-flex items-center px-1.5 py-0.2 rounded-md bg-brand/8 text-brand font-semibold text-[11px] whitespace-nowrap">
-                    {locationDetails.distanceFormatted}
-                  </span>
-                )}
-              </div>
-            )}
+            {/* Row 2: Unified Primary Meetup Spot */}
+            <div className="flex items-center gap-1.5 text-xs text-slate-600 mt-0.5 flex-wrap">
+              {readerLocation.isOwnerUnset ? (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    navigate('/settings#section-handover');
+                  }}
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 hover:bg-amber-100 border border-amber-200/80 text-amber-800 text-[11px] font-semibold cursor-pointer transition"
+                  title="Click to add your meetup spot in Settings"
+                >
+                  <HugeiconsIcon icon={Location01Icon} size={13} className="text-amber-700 flex-shrink-0" />
+                  <span>{readerLocation.label}</span>
+                </button>
+              ) : (
+                <div
+                  className={`flex items-center gap-1 font-medium min-w-0 ${
+                    readerLocation.isUnset ? 'text-slate-500' : 'text-slate-600'
+                  }`}
+                  title={readerLocation.fullLabel}
+                >
+                  <HugeiconsIcon
+                    icon={Location01Icon}
+                    size={14}
+                    className={`flex-shrink-0 ${readerLocation.isUnset ? 'text-slate-400' : 'text-slate-500'}`}
+                  />
+                  <span className="truncate">{readerLocation.label}</span>
+                </div>
+              )}
+            </div>
 
             {/* Row 3: Trust Badge & Secondary Metadata (Joined Year) */}
             <div className="flex items-center gap-2 mt-1.5 flex-wrap">

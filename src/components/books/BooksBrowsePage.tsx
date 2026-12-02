@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
@@ -25,6 +26,7 @@ import { useWriter } from '../../context/WriterContext';
 import { authorMatchesSearch, getAuthorByName, normalizeAuthorText } from '../../data/authors';
 import { getAuthorCountry, getCountryFlag } from '../../utils/countryData';
 import { cleanAvatarUrl, getUserInitials } from '../../utils/avatarUtils';
+import { resolveCardLocation } from '../../utils/distanceUtils';
 
 const SafeListBookThumb: React.FC<{ src?: string; title: string }> = ({ src, title }) => {
   const [hasError, setHasError] = useState(false);
@@ -96,7 +98,8 @@ export const BooksBrowsePage: React.FC<BooksBrowsePageProps> = ({
   onQuickBorrow,
   onSelectOwner,
 }) => {
-  const { toggleWishlist, isWishlisted } = useAuth();
+  const { currentUser, toggleWishlist, isWishlisted } = useAuth();
+  const navigate = useNavigate();
   const { allAuthors } = useWriter();
 
   // Always scroll to top when page mounts
@@ -275,20 +278,27 @@ export const BooksBrowsePage: React.FC<BooksBrowsePageProps> = ({
           }
         }
 
-        // 5. Distance Radius Filter
+        // 5. Distance Radius Filter (uses real Haversine distance when both users have pinned spots)
         if (selectedDistance !== 'all') {
-          const distNum = parseFloat(book.distance);
-          if (!isNaN(distNum)) {
-            const maxDist =
-              selectedDistance === '1km'
-                ? 1.0
-                : selectedDistance === '2km'
-                ? 2.0
-                : selectedDistance === '5km'
-                ? 5.0
-                : 10.0;
-            if (distNum > maxDist) return false;
+          const resolvedLoc = resolveCardLocation({
+            ownerId: book.ownerId,
+            ownerName: book.ownerName,
+            handoverLocations: book.ownerHandoverLocations,
+            currentUser,
+          });
+          const distNum = resolvedLoc.distanceKm;
+          if (typeof distNum !== 'number') {
+            return false;
           }
+          const maxDist =
+            selectedDistance === '1km'
+              ? 1.0
+              : selectedDistance === '2km'
+              ? 2.0
+              : selectedDistance === '5km'
+              ? 5.0
+              : 10.0;
+          if (distNum > maxDist) return false;
         }
 
         // 6. Minimum Rating Filter
@@ -308,7 +318,21 @@ export const BooksBrowsePage: React.FC<BooksBrowsePageProps> = ({
       })
       .sort((a, b) => {
         if (sortBy === 'distance-asc') {
-          return parseFloat(a.distance) - parseFloat(b.distance);
+          const da =
+            resolveCardLocation({
+              ownerId: a.ownerId,
+              ownerName: a.ownerName,
+              handoverLocations: a.ownerHandoverLocations,
+              currentUser,
+            }).distanceKm ?? Number.POSITIVE_INFINITY;
+          const db =
+            resolveCardLocation({
+              ownerId: b.ownerId,
+              ownerName: b.ownerName,
+              handoverLocations: b.ownerHandoverLocations,
+              currentUser,
+            }).distanceKm ?? Number.POSITIVE_INFINITY;
+          return da - db;
         }
         if (sortBy === 'rating-desc') {
           return b.rating - a.rating;
@@ -323,6 +347,7 @@ export const BooksBrowsePage: React.FC<BooksBrowsePageProps> = ({
       });
   }, [
     books,
+    currentUser,
     searchQuery,
     activeAvailabilityTab,
     selectedCategory,
@@ -612,6 +637,12 @@ export const BooksBrowsePage: React.FC<BooksBrowsePageProps> = ({
               const isDonation = book.availabilityMode === 'donation' || book.status === 'donation';
               const isSaved = isWishlisted(book.id);
               const authorCountry = getAuthorCountry(book.author, book.authorCountry);
+              const listLocation = resolveCardLocation({
+                ownerId: book.ownerId,
+                ownerName: book.ownerName,
+                handoverLocations: book.ownerHandoverLocations,
+                currentUser,
+              });
 
               return (
                 <div
@@ -665,10 +696,34 @@ export const BooksBrowsePage: React.FC<BooksBrowsePageProps> = ({
                           <span className="font-normal text-slate-400">({book.reviewsCount})</span>
                         </span>
                         <span>·</span>
-                        <span className="flex items-center gap-1">
-                          <HugeiconsIcon icon={Location01Icon} size={13} className="text-brand" />
-                          {book.distance}
-                        </span>
+                        {listLocation.isOwnerUnset ? (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              navigate('/settings#section-handover');
+                            }}
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 hover:bg-amber-100 border border-amber-200/80 text-amber-800 text-[11px] font-semibold cursor-pointer transition"
+                            title="Click to add your meetup spot in Settings"
+                          >
+                            <HugeiconsIcon icon={Location01Icon} size={12} className="text-amber-700" />
+                            <span>{listLocation.label}</span>
+                          </button>
+                        ) : (
+                          <span
+                            className={`flex items-center gap-1 font-medium ${
+                              listLocation.isUnset ? 'text-slate-500' : 'text-slate-600'
+                            }`}
+                            title={listLocation.fullLabel}
+                          >
+                            <HugeiconsIcon
+                              icon={Location01Icon}
+                              size={13}
+                              className={listLocation.isUnset ? 'text-slate-400' : 'text-slate-500'}
+                            />
+                            {listLocation.label}
+                          </span>
+                        )}
                         <span>·</span>
                         <span className="text-slate-600 bg-slate-100 px-2 py-0.5 rounded-md text-[11px]">
                           {book.condition || 'Good'}

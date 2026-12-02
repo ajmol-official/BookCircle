@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
   Cancel01Icon,
@@ -7,10 +8,14 @@ import {
   Upload01Icon,
   Image01Icon,
   Tick01Icon,
+  Location01Icon,
+  Settings01Icon,
 } from '@hugeicons/core-free-icons';
+import { useAuth } from '../../context/AuthContext';
 import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
 import { cleanAvatarUrl } from '../../utils/avatarUtils';
 import { compressImageFile } from '../../utils/imageUtils';
+import { resolveViewerHandoverLocations } from '../../utils/distanceUtils';
 
 export const PRESET_AVATARS = [
   'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&q=80&w=250',
@@ -58,6 +63,10 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
   userProfile,
   onSave,
 }) => {
+  const { currentUser } = useAuth();
+  const navigate = useNavigate();
+  const savedSpots = resolveViewerHandoverLocations(currentUser);
+  const primarySpotName = savedSpots[0]?.name || '';
   const [name, setName] = useState(userProfile.name);
   const [location, setLocation] = useState(userProfile.location);
   const [bio, setBio] = useState(userProfile.bio);
@@ -386,15 +395,35 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
 
               <div>
                 <label className="block text-sm font-medium text-slate-700 mb-1.5">
-                  Neighborhood Location
+                  Primary Meetup Location
                 </label>
-                <input
-                  type="text"
-                  value={location}
-                  onChange={(e) => setLocation(e.target.value)}
-                  placeholder="e.g. Bloomsbury, North London"
-                  className="w-full px-4 py-2.5 rounded-lg border border-slate-200 text-sm text-slate-800 focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand transition"
-                />
+                <div className="w-full px-3.5 py-2.5 rounded-lg border border-slate-200 bg-slate-50/80 flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <HugeiconsIcon
+                      icon={Location01Icon}
+                      size={16}
+                      className={primarySpotName ? 'text-brand flex-shrink-0' : 'text-slate-400 flex-shrink-0'}
+                    />
+                    <span
+                      className={`text-sm truncate ${
+                        primarySpotName ? 'font-medium text-slate-800' : 'text-slate-500'
+                      }`}
+                    >
+                      {primarySpotName || 'Not set yet'}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose();
+                      navigate('/settings#section-handover');
+                    }}
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-brand hover:text-brand-dark bg-brand/10 hover:bg-brand/15 px-2.5 py-1 rounded-md transition flex-shrink-0 cursor-pointer"
+                  >
+                    <HugeiconsIcon icon={Settings01Icon} size={13} />
+                    <span>{primarySpotName ? 'Manage' : 'Set spot'}</span>
+                  </button>
+                </div>
               </div>
             </div>
 

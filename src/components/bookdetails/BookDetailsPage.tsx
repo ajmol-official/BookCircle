@@ -11,6 +11,7 @@ import { useAuth } from '../../context/AuthContext';
 import { isSupabaseConfigured } from '../../lib/supabase';
 import { cleanAvatarUrl } from '../../utils/avatarUtils';
 import { isPublicDiscoveryBook } from '../../utils/bookVisibility';
+import { resolveCardLocation } from '../../utils/distanceUtils';
 import { BookHeroCard } from './BookHeroCard';
 import { NearbyReadersSection } from './NearbyReadersSection';
 import { CommunityReviewsSection } from './CommunityReviewsSection';
@@ -162,12 +163,19 @@ export const BookDetailsPage: React.FC<BookDetailsPageProps> = ({
           ? 'donation'
           : 'available';
 
+        const resolvedCopyLoc = resolveCardLocation({
+          ownerId: copy.ownerId,
+          ownerName: copy.ownerName,
+          handoverLocations: copy.ownerHandoverLocations,
+          currentUser,
+        });
+
         return {
           id: copy.id || `copy-${idx}`,
           copyId: copy.id || `copy-${idx}`,
           name: copy.ownerName || 'Neighbor',
           avatar: cleanAvatarUrl(copy.ownerAvatar),
-          distance: copy.distance || 'Nearby',
+          distance: resolvedCopyLoc.isOwnerUnset ? 'Community Copy' : resolvedCopyLoc.label,
           memberSince: '2025',
           condition: (copy.condition || 'Like New') as NonNullable<Book['condition']>,
           status,
@@ -208,7 +216,7 @@ export const BookDetailsPage: React.FC<BookDetailsPageProps> = ({
         status: demo.status === 'donation' ? 'donation' : 'available'
       }
     }));
-  }, [communityCopies, book]);
+  }, [communityCopies, book, currentUser]);
 
   const availableCopiesCount = resolvedCopies.filter(
     (c) => c.status === 'available' || c.status === 'donation'

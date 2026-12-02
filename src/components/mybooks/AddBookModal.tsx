@@ -14,7 +14,8 @@ import {
   ArrowDown01Icon,
   Image01Icon,
   Delete02Icon,
-  SparklesIcon
+  SparklesIcon,
+  Location01Icon
 } from '@hugeicons/core-free-icons';
 import { canonicalCatalogBooks } from '../../data/canonicalCatalog';
 import {
@@ -25,6 +26,11 @@ import {
 import { dbService, resolveBookCatalogId } from '../../services/dbService';
 import { requestBookAssist, type BookAssistSuggestion } from '../../services/bookAssistService';
 import { compressImageFile } from '../../utils/imageUtils';
+import {
+  resolveViewerHandoverLocations,
+  saveHandoverLocationsToSettingsStorage,
+} from '../../utils/distanceUtils';
+import { LocationAutocompleteInput } from '../common/LocationAutocompleteInput';
 import { useAuth } from '../../context/AuthContext';
 import { useWriter } from '../../context/WriterContext';
 import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
@@ -44,7 +50,8 @@ import type {
   AcademicEducationLevel,
   CollegeAcademicGroup,
   AcademicMetadata,
-  UserReadingStatusValue
+  UserReadingStatusValue,
+  HandoverLocation
 } from '../../types';
 
 interface AddBookModalProps {
@@ -155,7 +162,7 @@ interface CatalogMatchItem {
 }
 
 export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, initialBook, onBookAdded }) => {
-  const { currentUser } = useAuth();
+  const { currentUser, updateProfile } = useAuth();
   const { allAuthors } = useWriter();
 
   // Navigation / Step state
@@ -211,6 +218,12 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
   const [submittedBookInfo, setSubmittedBookInfo] = useState<{ title: string; catalogId: string } | null>(null);
   const [readingStatusError, setReadingStatusError] = useState<string | null>(null);
   const [showAcademicThankYou, setShowAcademicThankYou] = useState(false);
+
+  // Inline Meetup Location (required for Lending & Donation when owner hasn't set any yet)
+  const [inlineSpotName, setInlineSpotName] = useState('');
+  const [inlineSpotInstructions, setInlineSpotInstructions] = useState('');
+  const [inlineSpotCoords, setInlineSpotCoords] = useState<{ lat: number; lng: number } | undefined>(undefined);
+  const [isSavingLocation, setIsSavingLocation] = useState(false);
 
   // Feedback & Validation Errors
   const [formError, setFormError] = useState<string | null>(null);
@@ -327,6 +340,10 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
     setUniversityDepartment('');
     setProfessionalField('');
     setCommunityMatches([]);
+    setInlineSpotName('');
+    setInlineSpotInstructions('');
+    setInlineSpotCoords(undefined);
+    setIsSavingLocation(false);
     setFormError(null);
     setIsAiLoading(false);
     setAiSuggestion(null);
@@ -820,9 +837,12 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
     setAcademicStep(2); // Advances directly to Step 2: Copy Condition & Donation
   };
 
+  const savedHandoverSpots = resolveViewerHandoverLocations(currentUser);
+
   // Final Submission Handler
-  const handleFinalSubmit = (e: React.FormEvent) => {
+  const handleFinalSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSavingLocation) return;
 
     if (!condition) {
       setFormError('Please select the physical condition of your book.');
@@ -833,6 +853,34 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
     if (!finalCover) {
       setFormError('Please upload a cover image for your book.');
       return;
+    }
+
+    const requiresMeetupSpot = classification === 'academic' || availability !== 'personal';
+    if (requiresMeetupSpot && savedHandoverSpots.length === 0) {
+      if (!inlineSpotName.trim()) {
+        setFormError('Please set a public meetup location for Lending or Donation books.');
+        return;
+      }
+
+      const firstSpot: HandoverLocation = {
+        id: `loc-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
+        name: inlineSpotName.trim(),
+        instructions: inlineSpotInstructions.trim() || undefined,
+        ...(inlineSpotCoords ? { lat: inlineSpotCoords.lat, lng: inlineSpotCoords.lng } : {}),
+      };
+
+      setIsSavingLocation(true);
+      try {
+        const nextSpots = [firstSpot];
+        saveHandoverLocationsToSettingsStorage(nextSpots);
+        if (currentUser && updateProfile) {
+          await updateProfile({ preferredHandoverLocations: nextSpots });
+        }
+      } catch (err) {
+        console.warn('Could not sync new meetup spot to profile:', err);
+      } finally {
+        setIsSavingLocation(false);
+      }
     }
 
     setFormError(null);
@@ -1487,6 +1535,67 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
     </div>
   );
 
+  const renderMeetupLocationField = () => {
+    if (savedHandoverSpots.length > 0) {
+      const primary = savedHandoverSpots[0];
+      return (
+        <div className="px-3.5 py-2.5 rounded-xl bg-surface-subtle border border-surface-border flex items-center justify-between gap-2 text-xs">
+          <div className="flex items-center gap-2 min-w-0">
+            <HugeiconsIcon icon={Location01Icon} size={15} className="text-brand flex-shrink-0" />
+            <span className="text-ink-muted flex-shrink-0">Meetup spot:</span>
+            <span className="font-semibold text-ink-primary truncate">{primary.name}</span>
+          </div>
+          <span className="text-[11px] text-ink-muted flex-shrink-0">From Settings</span>
+        </div>
+      );
+    }
+
+    return (
+      <div className="p-3.5 sm:p-4 rounded-xl bg-amber-50/70 border border-amber-200/80 space-y-2.5">
+        <div>
+          <label
+            htmlFor="add-book-inline-meetup"
+            className="text-xs sm:text-sm font-semibold text-slate-800 flex items-center gap-1.5"
+          >
+            <HugeiconsIcon icon={Location01Icon} size={15} className="text-amber-700" />
+            <span>
+              Primary Meetup Location <span className="text-red-500">*</span>
+            </span>
+          </label>
+          <p className="text-[11px] text-slate-600 mt-0.5 leading-snug">
+            Required for Lending &amp; Donation so readers know a safe public spot to meet. Saved to your Settings for future books too.
+          </p>
+        </div>
+
+        <LocationAutocompleteInput
+          id="add-book-inline-meetup"
+          value={inlineSpotName}
+          hasCoordinates={Boolean(inlineSpotCoords)}
+          onChangeText={(nextText) => {
+            setInlineSpotName(nextText);
+            setInlineSpotCoords(undefined);
+            if (formError) setFormError(null);
+          }}
+          onSelectSuggestion={({ name, lat, lng }) => {
+            setInlineSpotName(name);
+            setInlineSpotCoords({ lat, lng });
+            if (formError) setFormError(null);
+          }}
+          placeholder="Search a park, library, cafe, or neighborhood..."
+          className="w-full py-2 bg-white rounded-lg border border-slate-300 text-xs sm:text-sm text-slate-800 focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand"
+        />
+
+        <input
+          type="text"
+          value={inlineSpotInstructions}
+          onChange={(e) => setInlineSpotInstructions(e.target.value)}
+          placeholder="Optional meeting details (e.g. Main gate · Weekdays 5pm - 7pm)"
+          className="w-full px-3 py-1.5 bg-white rounded-lg border border-slate-200 text-xs text-slate-700 placeholder:text-slate-400 focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand"
+        />
+      </div>
+    );
+  };
+
   return (
     <div className={MODAL_BACKDROP_CLASS}>
       <div
@@ -1958,6 +2067,9 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
                     {/* Upload Book Cover (Required) */}
                     {renderCoverUploadField('Upload a photo of your book cover')}
 
+                    {/* Meetup Location (Required for public Lending / Donation listings) */}
+                    {availability !== 'personal' && renderMeetupLocationField()}
+
                     {/* Step 2 Actions */}
                     <div className="pt-4 border-t border-surface-border flex items-center justify-between gap-3">
                       <button
@@ -1970,6 +2082,7 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
                       </button>
                       <button
                         type="submit"
+                        disabled={isSavingLocation}
                         className={FOOTER_PRIMARY_BTN_CLASS}
                       >
                         <HugeiconsIcon
@@ -2205,6 +2318,9 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
                     {/* Upload Book Cover (Required) */}
                     {renderCoverUploadField('Upload a photo of textbook cover')}
 
+                    {/* Meetup Location (Required for Academic Donations) */}
+                    {renderMeetupLocationField()}
+
                     {/* Step 2 Actions */}
                     <div className="pt-4 border-t border-surface-border flex items-center justify-between gap-3">
                       <button
@@ -2217,6 +2333,7 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
                       </button>
                       <button
                         type="submit"
+                        disabled={isSavingLocation}
                         className={FOOTER_DONATION_BTN_CLASS}
                       >
                         <HugeiconsIcon icon={GiftIcon} size={16} />

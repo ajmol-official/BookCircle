@@ -778,8 +778,11 @@ const BookCircleMain: React.FC = () => {
     });
   }, [readersList, booksList, currentUser, exchanges]);
 
-  // Enrich book ownerAvatar and ownerName from syncedReadersList so profile photo updates reflect everywhere
+  // Enrich book ownerAvatar, ownerName, and ownerHandoverLocations from syncedReadersList / currentUser
   const syncedBooksList = useMemo(() => {
+    const currentUserIdNorm = (currentUser?.id || '').toLowerCase().trim();
+    const currentUserNameNorm = (currentUser?.displayName || '').toLowerCase().trim();
+
     return booksList.map((book) => {
       const ownerIdNorm = (book.ownerId || '').toLowerCase().trim();
       const ownerNameNorm = (book.ownerName || '').toLowerCase().trim();
@@ -789,15 +792,31 @@ const BookCircleMain: React.FC = () => {
           (ownerNameNorm && r.name.toLowerCase().trim() === ownerNameNorm)
       );
 
-      if (!matchedReader) return book;
+      if (matchedReader) {
+        return {
+          ...book,
+          ownerName: matchedReader.name || book.ownerName,
+          ownerAvatar: matchedReader.avatar,
+          ownerHandoverLocations: matchedReader.preferredHandoverLocations,
+        };
+      }
 
-      return {
-        ...book,
-        ownerName: matchedReader.name || book.ownerName,
-        ownerAvatar: matchedReader.avatar,
-      };
+      const isCurrentUserOwner = Boolean(
+        currentUser &&
+          ((ownerIdNorm && currentUserIdNorm && ownerIdNorm === currentUserIdNorm) ||
+            (!ownerIdNorm && ownerNameNorm && currentUserNameNorm && ownerNameNorm === currentUserNameNorm))
+      );
+
+      if (isCurrentUserOwner && currentUser?.preferredHandoverLocations !== undefined) {
+        return {
+          ...book,
+          ownerHandoverLocations: currentUser.preferredHandoverLocations,
+        };
+      }
+
+      return book;
     });
-  }, [booksList, syncedReadersList]);
+  }, [booksList, syncedReadersList, currentUser]);
 
   // Public discovery books: strictly For Lending & For Donation (excludes Personal Bookshelf & claimed gifts)
   const discoveryBooksList = useMemo(() => {

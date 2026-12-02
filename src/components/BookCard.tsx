@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
   StarIcon,
@@ -11,6 +12,7 @@ import {
 import type { Book } from '../types';
 import { useAuth } from '../context/AuthContext';
 import { cleanAvatarUrl, getUserInitials } from '../utils/avatarUtils';
+import { resolveCardLocation } from '../utils/distanceUtils';
 
 interface BookCardProps {
   book: Book;
@@ -27,7 +29,8 @@ export const BookCard: React.FC<BookCardProps> = ({
   onQuickBorrow,
   onSelectOwner
 }) => {
-  const { toggleWishlist, isWishlisted } = useAuth();
+  const { currentUser, toggleWishlist, isWishlisted } = useAuth();
+  const navigate = useNavigate();
   const [imageLoaded, setImageLoaded] = useState(false);
   const [imageError, setImageError] = useState(false);
   const [ownerAvatarError, setOwnerAvatarError] = useState(false);
@@ -50,11 +53,12 @@ export const BookCard: React.FC<BookCardProps> = ({
       ? 0
       : Math.max(1, book.ownersCount || 1);
 
-  const rawDistance = book.distance || '1 km';
-  const formattedDistance =
-    rawDistance.toLowerCase().includes('away') || rawDistance.toLowerCase().includes('nearby')
-      ? rawDistance
-      : `${rawDistance} away`;
+  const cardLocation = resolveCardLocation({
+    ownerId: book.ownerId,
+    ownerName: book.ownerName,
+    handoverLocations: book.ownerHandoverLocations,
+    currentUser,
+  });
 
   return (
     <div
@@ -254,13 +258,37 @@ export const BookCard: React.FC<BookCardProps> = ({
         </div>
       </div>
 
-      {/* Row 4: Subtle Divider & Footer (Distance paired with Primary CTA) */}
+      {/* Row 4: Subtle Divider & Footer (Unified Meetup Spot paired with Primary CTA) */}
       <div className="mt-4 pt-3 border-t border-slate-200/80 flex items-center justify-between gap-2">
-        {/* Distance on Left */}
-        <div className="flex items-center gap-1 text-sm font-semibold text-brand min-w-0 truncate">
-          <HugeiconsIcon icon={Location01Icon} size={18} className="text-brand flex-shrink-0" />
-          <span className="truncate">{formattedDistance}</span>
-        </div>
+        {/* Location on Left */}
+        {cardLocation.isOwnerUnset ? (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              navigate('/settings#section-handover');
+            }}
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-50 hover:bg-amber-100 border border-amber-200/80 text-amber-800 text-xs font-semibold min-w-0 max-w-full cursor-pointer transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+            title="Click to add your meetup spot in Settings"
+          >
+            <HugeiconsIcon icon={Location01Icon} size={14} className="text-amber-700 flex-shrink-0" />
+            <span className="truncate">{cardLocation.label}</span>
+          </button>
+        ) : (
+          <div
+            className={`flex items-center gap-1 text-xs font-medium min-w-0 flex-1 ${
+              cardLocation.isUnset ? 'text-slate-500' : 'text-slate-600'
+            }`}
+            title={cardLocation.fullLabel}
+          >
+            <HugeiconsIcon
+              icon={Location01Icon}
+              size={15}
+              className={`flex-shrink-0 ${cardLocation.isUnset ? 'text-slate-400' : 'text-slate-500'}`}
+            />
+            <span className="truncate">{cardLocation.label}</span>
+          </div>
+        )}
 
         {/* Primary Action Button on Right matching Figma */}
         {isClaimed ? (

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
@@ -20,6 +21,8 @@ import {
 } from '@hugeicons/core-free-icons';
 import { useAuth } from '../../context/AuthContext';
 import type { HandoverLocation } from '../../types';
+import { LocationAutocompleteInput } from '../common/LocationAutocompleteInput';
+import { hasValidCoords } from '../../utils/distanceUtils';
 
 export interface UserSettings {
   // Notifications
@@ -53,18 +56,7 @@ export const DEFAULT_USER_SETTINGS: UserSettings = {
   showRecentActivity: false,
   radius: 'Nearby',
   showLocation: true,
-  preferredHandoverLocations: [
-    {
-      id: 'loc-1',
-      name: 'Camden Coffee Roasters',
-      instructions: 'Main entrance foyer · Usually weekdays 5pm - 7pm',
-    },
-    {
-      id: 'loc-2',
-      name: 'Primrose Hill Community Library',
-      instructions: 'Front reception desk · Saturdays 10am - 1pm',
-    },
-  ],
+  preferredHandoverLocations: [],
 };
 
 const STORAGE_KEY = 'bookcircle_user_settings';
@@ -115,6 +107,21 @@ const ToggleRow: React.FC<ToggleRowProps> = ({ id, label, description, value, on
 
 export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, onRadiusChange }) => {
   const { currentUser, updateProfile } = useAuth();
+  const routeLocation = useLocation();
+
+  // Scroll straight to target section when linked via hash (e.g. /settings#section-handover)
+  useEffect(() => {
+    if (!routeLocation.hash) return;
+    const targetId = routeLocation.hash.replace(/^#/, '');
+    const timer = setTimeout(() => {
+      const el = document.getElementById(targetId);
+      if (el) {
+        const y = el.getBoundingClientRect().top + window.pageYOffset - 100;
+        window.scrollTo({ top: y, behavior: 'smooth' });
+      }
+    }, 80);
+    return () => clearTimeout(timer);
+  }, [routeLocation.hash]);
 
   // Load initial settings from localStorage or fallback to defaults
   const [savedSettings, setSavedSettings] = useState<UserSettings>(() => {
@@ -154,11 +161,13 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, onRadiusChan
   // Form inputs for Add
   const [newLocationName, setNewLocationName] = useState('');
   const [newLocationInstructions, setNewLocationInstructions] = useState('');
+  const [newLocationCoords, setNewLocationCoords] = useState<{ lat: number; lng: number } | undefined>(undefined);
   const [addError, setAddError] = useState<string | null>(null);
 
   // Form inputs for Edit
   const [editLocationName, setEditLocationName] = useState('');
   const [editLocationInstructions, setEditLocationInstructions] = useState('');
+  const [editLocationCoords, setEditLocationCoords] = useState<{ lat: number; lng: number } | undefined>(undefined);
   const [editError, setEditError] = useState<string | null>(null);
 
   // Hydrate preferredHandoverLocations once currentUser resolves (e.g. async auth/profile load on refresh)
@@ -242,6 +251,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, onRadiusChan
     }
     setNewLocationName('');
     setNewLocationInstructions('');
+    setNewLocationCoords(undefined);
     setAddError(null);
     setEditingLocationId(null);
     setIsAddingLocation(true);
@@ -251,6 +261,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, onRadiusChan
     setIsAddingLocation(false);
     setNewLocationName('');
     setNewLocationInstructions('');
+    setNewLocationCoords(undefined);
     setAddError(null);
   };
 
@@ -268,6 +279,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, onRadiusChan
       id: `loc-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
       name: newLocationName.trim(),
       instructions: newLocationInstructions.trim() || undefined,
+      ...(newLocationCoords ? { lat: newLocationCoords.lat, lng: newLocationCoords.lng } : {}),
     };
 
     const nextLocations = [...settings.preferredHandoverLocations, newLoc].slice(0, 2);
@@ -276,6 +288,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, onRadiusChan
     setIsAddingLocation(false);
     setNewLocationName('');
     setNewLocationInstructions('');
+    setNewLocationCoords(undefined);
     setAddError(null);
   };
 
@@ -284,6 +297,9 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, onRadiusChan
     setEditingLocationId(loc.id);
     setEditLocationName(loc.name);
     setEditLocationInstructions(loc.instructions || '');
+    setEditLocationCoords(
+      hasValidCoords(loc) ? { lat: loc.lat, lng: loc.lng } : undefined
+    );
     setEditError(null);
   };
 
@@ -291,6 +307,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, onRadiusChan
     setEditingLocationId(null);
     setEditLocationName('');
     setEditLocationInstructions('');
+    setEditLocationCoords(undefined);
     setEditError(null);
   };
 
@@ -306,6 +323,8 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, onRadiusChan
             ...loc,
             name: editLocationName.trim(),
             instructions: editLocationInstructions.trim() || undefined,
+            lat: editLocationCoords?.lat,
+            lng: editLocationCoords?.lng,
           }
         : loc
     );
@@ -314,6 +333,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, onRadiusChan
     setEditingLocationId(null);
     setEditLocationName('');
     setEditLocationInstructions('');
+    setEditLocationCoords(undefined);
     setEditError(null);
   };
 
@@ -323,6 +343,13 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, onRadiusChan
     }
     const nextLocations = settings.preferredHandoverLocations.filter((loc) => loc.id !== id);
     void persistHandoverLocations(nextLocations);
+  };
+
+  const handleMakePrimary = (id: string) => {
+    const target = settings.preferredHandoverLocations.find((loc) => loc.id === id);
+    if (!target) return;
+    const rest = settings.preferredHandoverLocations.filter((loc) => loc.id !== id);
+    void persistHandoverLocations([target, ...rest]);
   };
 
   const handleSave = async () => {
@@ -854,15 +881,21 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, onRadiusChan
                           <label className="block text-xs font-semibold text-slate-700 mb-1">
                             Location Name <span className="text-rose-500">*</span>
                           </label>
-                          <input
-                            type="text"
+                          <LocationAutocompleteInput
                             value={editLocationName}
-                            onChange={(e) => {
-                              setEditLocationName(e.target.value);
+                            hasCoordinates={Boolean(editLocationCoords)}
+                            onChangeText={(nextText) => {
+                              setEditLocationName(nextText);
+                              setEditLocationCoords(undefined);
                               if (editError) setEditError(null);
                             }}
-                            placeholder="e.g. Camden Coffee Roasters, Central Library Steps"
-                            className="w-full px-3.5 py-2 rounded-xl border border-slate-300 focus:border-brand focus:ring-1 focus:ring-brand text-xs sm:text-sm text-slate-800 bg-white"
+                            onSelectSuggestion={({ name, lat, lng }) => {
+                              setEditLocationName(name);
+                              setEditLocationCoords({ lat, lng });
+                              if (editError) setEditError(null);
+                            }}
+                            placeholder="Search place, park, library, or neighborhood..."
+                            className="w-full py-2 rounded-xl border border-slate-300 focus:border-brand focus:ring-1 focus:ring-brand text-xs sm:text-sm text-slate-800 bg-white"
                           />
                         </div>
 
@@ -913,13 +946,28 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, onRadiusChan
                           <HugeiconsIcon icon={Location01Icon} size={18} />
                         </div>
                         <div className="min-w-0 flex-1">
-                          <div className="flex items-center gap-2">
+                          <div className="flex items-center gap-2 flex-wrap">
                             <h4 className="font-semibold text-slate-800 text-xs sm:text-sm truncate">
                               {loc.name}
                             </h4>
-                            <span className="text-[10px] font-mono text-slate-400 bg-slate-200/60 px-1.5 py-0.5 rounded">
-                              Spot {idx + 1}
+                            <span
+                              className={`text-[10px] font-semibold px-2 py-0.5 rounded ${
+                                idx === 0
+                                  ? 'text-brand bg-brand/10'
+                                  : 'font-mono text-slate-400 bg-slate-200/60'
+                              }`}
+                              title={idx === 0 ? 'Shown on your book & reader cards' : undefined}
+                            >
+                              {idx === 0 ? 'Primary · Spot 1' : `Spot ${idx + 1}`}
                             </span>
+                            {hasValidCoords(loc) && (
+                              <span
+                                className="text-[10px] font-semibold px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200/70"
+                                title="Pinned coordinates active for real distance matching"
+                              >
+                                Distance ready
+                              </span>
+                            )}
                           </div>
                           {loc.instructions && (
                             <p className="text-[11px] sm:text-xs text-slate-500 mt-1 leading-relaxed">
@@ -930,6 +978,16 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, onRadiusChan
                       </div>
 
                       <div className="flex items-center gap-1.5 flex-shrink-0">
+                        {idx > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => handleMakePrimary(loc.id)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-brand/25 text-brand hover:bg-brand/5 text-xs font-semibold transition"
+                            title="Make this your primary spot shown on book cards"
+                          >
+                            <span>Make Primary</span>
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={() => handleStartEdit(loc)}
@@ -977,15 +1035,21 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, onRadiusChan
                     <label className="block text-xs font-semibold text-slate-700 mb-1">
                       Location Name <span className="text-rose-500">*</span>
                     </label>
-                    <input
-                      type="text"
+                    <LocationAutocompleteInput
                       value={newLocationName}
-                      onChange={(e) => {
-                        setNewLocationName(e.target.value);
+                      hasCoordinates={Boolean(newLocationCoords)}
+                      onChangeText={(nextText) => {
+                        setNewLocationName(nextText);
+                        setNewLocationCoords(undefined);
                         if (addError) setAddError(null);
                       }}
-                      placeholder="e.g. Camden Coffee Roasters, Central Library Steps"
-                      className="w-full px-3.5 py-2 rounded-xl border border-slate-300 focus:border-brand focus:ring-1 focus:ring-brand text-xs sm:text-sm text-slate-800 bg-white"
+                      onSelectSuggestion={({ name, lat, lng }) => {
+                        setNewLocationName(name);
+                        setNewLocationCoords({ lat, lng });
+                        if (addError) setAddError(null);
+                      }}
+                      placeholder="Type a park, library, cafe, or neighborhood..."
+                      className="w-full py-2 rounded-xl border border-slate-300 focus:border-brand focus:ring-1 focus:ring-brand text-xs sm:text-sm text-slate-800 bg-white"
                       autoFocus
                     />
                   </div>

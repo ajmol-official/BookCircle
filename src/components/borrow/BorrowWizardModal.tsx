@@ -4,6 +4,7 @@ import {
   resolveProposedMeetupSpots,
   formatTime24To12,
 } from '../../utils/dateUtils';
+import { resolveCardLocation } from '../../utils/distanceUtils';
 import { useAuth } from '../../context/AuthContext';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
@@ -80,18 +81,23 @@ export const BorrowWizardModal: React.FC<BorrowWizardModalProps> = ({
   const activeTargetName = initialOwnerName || targetOwnerName;
   const activeTargetId = targetOwnerId || book?.ownerId || 'owner-target';
 
-  const selectedOwner: OwnerOption = useMemo(
-    () => ({
+  const selectedOwner: OwnerOption = useMemo(() => {
+    const resolvedLoc = resolveCardLocation({
+      ownerId: activeTargetId,
+      ownerName: activeTargetName || book?.ownerName,
+      handoverLocations: book?.ownerHandoverLocations,
+      currentUser,
+    });
+    return {
       id: activeTargetId,
       name: activeTargetName || book?.ownerName || 'Neighbor',
       avatar: book?.ownerAvatar || '',
-      distance: book?.distance || 'Nearby',
+      distance: resolvedLoc.isOwnerUnset ? 'Community Copy' : resolvedLoc.label,
       memberSince: '2025',
       lendsCount: 0,
       trust: book?.ownerTrust || 'Verified Neighbor',
-    }),
-    [activeTargetId, activeTargetName, book]
-  );
+    };
+  }, [activeTargetId, activeTargetName, book, currentUser]);
 
   // Flow steps: 1 = Time & Date, 2 = Location, 3 = Confirm (Owner Selection removed)
   const [step, setStep] = useState<1 | 2 | 3>(1);

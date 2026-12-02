@@ -46,6 +46,12 @@ export function formatTime24To12(time24: string): string {
 }
 
 import type { HandoverLocation, Reader } from '../types';
+import {
+  calculateHaversineKm,
+  formatCardLocationLabel,
+  formatShortDistanceKm,
+  hasValidCoords,
+} from './distanceUtils';
 
 export interface PublicMeetupSpot {
   id: string;
@@ -53,6 +59,7 @@ export interface PublicMeetupSpot {
   distanceText: string;
   popular: boolean;
   source?: 'owner' | 'viewer';
+  distanceKm?: number;
 }
 
 export interface ResolvedMeetupSpotsResult {
@@ -78,21 +85,46 @@ function readStoredUserHandoverLocations(): HandoverLocation[] | undefined {
 
 function mapHandoverLocationsToSpots(
   locations: HandoverLocation[],
-  source: 'owner' | 'viewer'
+  source: 'owner' | 'viewer',
+  viewerLocationsForDistance: HandoverLocation[] = []
 ): PublicMeetupSpot[] {
-  return locations
+  const mapped = locations
     .filter((loc) => Boolean(loc?.name?.trim()))
     .slice(0, 2)
     .map((loc, idx) => {
       const details = loc.instructions?.trim();
-      const fallbackSubtitle =
-        source === 'owner'
-          ? "Owner's preferred meetup spot"
-          : 'Your saved meetup spot';
-      const subtitle =
-        source === 'viewer' && details
-          ? `Your saved spot · ${details}`
-          : details || fallbackSubtitle;
+
+      let distanceKm: number | undefined;
+      let closestViewerName = '';
+
+      if (source === 'owner' && hasValidCoords(loc) && viewerLocationsForDistance.length > 0) {
+        for (const vLoc of viewerLocationsForDistance) {
+          if (!hasValidCoords(vLoc)) continue;
+          const d = calculateHaversineKm(vLoc.lat, vLoc.lng, loc.lat, loc.lng);
+          if (distanceKm === undefined || d < distanceKm) {
+            distanceKm = d;
+            closestViewerName = formatCardLocationLabel(vLoc.name).display || vLoc.name;
+          }
+        }
+      }
+
+      let subtitle: string;
+      if (distanceKm !== undefined) {
+        const distLabel = formatShortDistanceKm(distanceKm);
+        const distancePhrase = closestViewerName
+          ? `${distLabel} from ${closestViewerName}`
+          : `${distLabel} from you`;
+        subtitle = details ? `${distancePhrase} · ${details}` : distancePhrase;
+      } else {
+        const fallbackSubtitle =
+          source === 'owner'
+            ? "Owner's preferred meetup spot"
+            : 'Your saved meetup spot';
+        subtitle =
+          source === 'viewer' && details
+            ? `Your saved spot · ${details}`
+            : details || fallbackSubtitle;
+      }
 
       return {
         id: loc.id || `${source}-spot-${idx}`,
@@ -100,8 +132,22 @@ function mapHandoverLocationsToSpots(
         distanceText: subtitle,
         popular: idx === 0,
         source,
+        distanceKm,
       };
     });
+
+  // Sort closest-first when real coordinates are available
+  if (mapped.some((s) => typeof s.distanceKm === 'number')) {
+    return [...mapped]
+      .sort((a, b) => {
+        const da = typeof a.distanceKm === 'number' ? a.distanceKm : Number.POSITIVE_INFINITY;
+        const db = typeof b.distanceKm === 'number' ? b.distanceKm : Number.POSITIVE_INFINITY;
+        return da - db;
+      })
+      .map((s, idx) => ({ ...s, popular: idx === 0 }));
+  }
+
+  return mapped;
 }
 
 /**
@@ -160,7 +206,11 @@ export function resolveProposedMeetupSpots(params: {
   }
 
   if (resolvedOwnerLocations && resolvedOwnerLocations.length > 0) {
-    const spots = mapHandoverLocationsToSpots(resolvedOwnerLocations, 'owner');
+    const spots = mapHandoverLocationsToSpots(
+      resolvedOwnerLocations,
+      'owner',
+      isSelfOwner ? [] : resolvedViewerLocations
+    );
     if (spots.length > 0) {
       return { spots, source: 'owner' };
     }

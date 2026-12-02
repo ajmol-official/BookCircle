@@ -4,6 +4,8 @@ export interface HandoverLocation {
   id: string;
   name: string;
   instructions?: string;
+  lat?: number;
+  lng?: number;
 }
 
 export interface User {
