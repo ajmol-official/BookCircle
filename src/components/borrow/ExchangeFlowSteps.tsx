@@ -359,6 +359,7 @@ interface MeetupLocationStepProps {
   variant: ExchangeVariant;
   ownerName: string;
   spots: PublicMeetupSpot[];
+  spotSource?: 'owner' | 'viewer' | 'none';
   selectedSpot: string;
   customSpot: string;
   isCustomFocused: boolean;
@@ -374,6 +375,7 @@ export const MeetupLocationStep: React.FC<MeetupLocationStepProps> = ({
   variant,
   ownerName,
   spots,
+  spotSource = 'owner',
   selectedSpot,
   customSpot,
   isCustomFocused,
@@ -396,9 +398,21 @@ export const MeetupLocationStep: React.FC<MeetupLocationStepProps> = ({
       />
 
       <div>
-        <label className="block text-sm font-medium text-slate-700 mb-2.5">
+        <label className="block text-sm font-medium text-slate-700 mb-1.5">
           Proposed Location
         </label>
+
+        {spotSource === 'viewer' && spots.length > 0 && (
+          <p className="text-[11px] text-slate-500 mb-2.5">
+            {ownerName} hasn&apos;t set meetup spots yet — pick from your saved spots or enter one below.
+          </p>
+        )}
+
+        {spots.length === 0 && (
+          <div className="mb-2.5 px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200/80 text-xs text-slate-600">
+            {ownerName} hasn&apos;t set preferred meetup spots yet. Type a safe public cafe, library, or landmark below.
+          </div>
+        )}
 
         <div role="radiogroup" aria-label="Proposed meetup locations" className="space-y-2.5">
           {spots.map((spot) => {

@@ -25,10 +25,11 @@ import { GuestActivityShowcase } from './GuestActivityShowcase';
 import { ReviewModal } from '../bookdetails/ReviewModal';
 import { reviewService } from '../../services/reviewService';
 import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
-import type { ExchangeTransaction } from '../../types';
+import type { ExchangeTransaction, Reader } from '../../types';
 
 interface ActivityPageProps {
   initialTab?: 'lending' | 'borrowing' | 'history';
+  readers?: Reader[];
   onNavigateToMessages?: (participantName: string, bookTitle: string) => void;
   onOpenAddBook?: () => void;
 }
@@ -93,6 +94,7 @@ export const ActivityPage: React.FC<ActivityPageProps> = (props) => {
 
 const ActivityPageContent: React.FC<ActivityPageProps> = ({
   initialTab = 'lending',
+  readers,
   onNavigateToMessages,
   onOpenAddBook,
 }) => {
@@ -650,6 +652,7 @@ const ActivityPageContent: React.FC<ActivityPageProps> = ({
       title: returnModalTarget.bookTitle,
       author: returnModalTarget.bookAuthor,
       cover: returnModalTarget.bookCover,
+      ownerId: returnModalTarget.ownerId,
       owner: returnModalTarget.ownerName,
       ownerAvatar: returnModalTarget.ownerAvatar,
       collectedDate: returnModalTarget.handoverDate || 'Recently',
@@ -1667,6 +1670,7 @@ const ActivityPageContent: React.FC<ActivityPageProps> = ({
       <ReturnWizardModal
         isOpen={Boolean(returnModalTarget)}
         book={borrowedBookForModal}
+        readers={readers}
         onClose={() => setReturnModalTarget(null)}
         onReturnScheduled={handleReturnScheduledCallback}
       />

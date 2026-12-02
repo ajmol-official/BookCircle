@@ -232,6 +232,12 @@ export class AuthService {
         ? cleanAvatarUrl(profile.avatar_url)
         : avatar;
 
+    const resolvedHandoverLocations = Array.isArray(profile?.preferred_handover_locations)
+      ? profile.preferred_handover_locations.slice(0, 2)
+      : Array.isArray(localUser?.preferredHandoverLocations)
+        ? localUser.preferredHandoverLocations.slice(0, 2)
+        : undefined;
+
     // Map to canonical BookCircle User object
     const user: User = {
       id: userId,
@@ -253,6 +259,9 @@ export class AuthService {
       favoriteGenres: localUser?.favoriteGenres?.length
         ? localUser.favoriteGenres
         : ['Fiction', 'Non-fiction'],
+      ...(resolvedHandoverLocations !== undefined
+        ? { preferredHandoverLocations: resolvedHandoverLocations }
+        : {}),
       isProfileComplete: Boolean(profile?.full_name && profile?.location),
       notificationPreferences: {
         email: true,
@@ -472,15 +481,40 @@ export class AuthService {
     };
 
     if (isSupabaseConfigured() && userId && userId.includes('-') && !userId.startsWith('user-')) {
-      const { error } = await supabase
+      const basePayload = {
+        full_name: updatedUser.displayName,
+        avatar_url: updatedUser.avatar,
+        location: updatedUser.location,
+        bio: updatedUser.bio,
+      };
+
+      const fullPayload =
+        updates.preferredHandoverLocations !== undefined
+          ? {
+              ...basePayload,
+              preferred_handover_locations: updatedUser.preferredHandoverLocations ?? [],
+            }
+          : basePayload;
+
+      let { error } = await supabase
         .from('profiles')
-        .update({
-          full_name: updatedUser.displayName,
-          avatar_url: updatedUser.avatar,
-          location: updatedUser.location,
-          bio: updatedUser.bio,
-        })
+        .update(fullPayload)
         .eq('id', userId);
+
+      // Gracefully retry without preferred_handover_locations if DB migration has not been run yet
+      if (
+        error &&
+        updates.preferredHandoverLocations !== undefined &&
+        (error.code === 'PGRST204' ||
+          error.message.includes('column') ||
+          error.message.includes('schema cache'))
+      ) {
+        const retry = await supabase
+          .from('profiles')
+          .update(basePayload)
+          .eq('id', userId);
+        error = retry.error;
+      }
 
       if (error) {
         console.error('Could not sync profile update to Supabase:', error.message);

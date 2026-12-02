@@ -123,6 +123,7 @@ create table if not exists public.profiles (
   distance text default 'Nearby',
   member_since text default to_char(now(), 'Month YYYY'),
   bio text,
+  preferred_handover_locations jsonb,
   trust_tier text default 'Tier 1 · Novice Reader',
   trust_score text default 'No returns yet',
   total_borrows integer default 0,

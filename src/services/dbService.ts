@@ -207,6 +207,9 @@ export const dbService = {
               : 'No returns yet',
           bio: item.bio,
           verified: item.verified ?? true,
+          preferredHandoverLocations: Array.isArray(item.preferred_handover_locations)
+            ? item.preferred_handover_locations.slice(0, 2)
+            : undefined,
         };
       });
     } catch (err: any) {

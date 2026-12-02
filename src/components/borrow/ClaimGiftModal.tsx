@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import {
   getUpcomingHandoverDates,
-  DEFAULT_PUBLIC_MEETUP_SPOTS,
+  resolveProposedMeetupSpots,
   formatTime24To12,
 } from '../../utils/dateUtils';
+import { useAuth } from '../../context/AuthContext';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
   ArrowLeft01Icon,
@@ -11,7 +12,7 @@ import {
   CheckmarkCircle02Icon,
   SentIcon,
 } from '@hugeicons/core-free-icons';
-import type { Book } from '../../types';
+import type { Book, Reader } from '../../types';
 import { BaseModal } from '../common/BaseModal';
 import {
   MODAL_FOOTER_EMERALD_BTN_CLASS,
@@ -51,6 +52,7 @@ export interface ClaimGiftModalProps {
   initialOwnerName?: string;
   targetOwnerName?: string;
   targetOwnerId?: string;
+  readers?: Reader[];
   onClose: () => void;
   onSelectOwner?: (ownerName: string) => void;
   onClaimSubmitted?: (details: ClaimGiftDetails) => void;
@@ -67,10 +69,12 @@ export const ClaimGiftModal: React.FC<ClaimGiftModalProps> = ({
   initialOwnerName,
   targetOwnerName,
   targetOwnerId,
+  readers,
   onClose,
   onSelectOwner,
   onClaimSubmitted,
 }) => {
+  const { currentUser } = useAuth();
   const activeTargetName = initialOwnerName || targetOwnerName;
   const activeTargetId = targetOwnerId || book?.ownerId || 'owner-target';
 
@@ -90,7 +94,18 @@ export const ClaimGiftModal: React.FC<ClaimGiftModalProps> = ({
   // Flow steps: 1 = Time & Date, 2 = Location, 3 = Confirm (Owner Selection removed)
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const dates = useMemo(() => getUpcomingHandoverDates(), []);
-  const spots = DEFAULT_PUBLIC_MEETUP_SPOTS;
+  const { spots, source: spotSource } = useMemo(
+    () =>
+      resolveProposedMeetupSpots({
+        ownerId: activeTargetId,
+        ownerName: selectedOwner.name,
+        readers,
+        currentUserId: currentUser?.id,
+        currentUserName: currentUser?.displayName,
+        currentUserHandoverLocations: currentUser?.preferredHandoverLocations,
+      }),
+    [activeTargetId, selectedOwner.name, readers, currentUser]
+  );
 
   const [selectedDate, setSelectedDate] = useState('');
   const [selectedTime, setSelectedTime] = useState('');
@@ -291,6 +306,7 @@ export const ClaimGiftModal: React.FC<ClaimGiftModalProps> = ({
           variant="gift"
           ownerName={selectedOwner.name}
           spots={spots}
+          spotSource={spotSource}
           selectedSpot={selectedSpot}
           customSpot={customSpot}
           isCustomFocused={isCustomSpotFocused}

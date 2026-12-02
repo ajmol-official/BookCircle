@@ -45,30 +45,140 @@ export function formatTime24To12(time24: string): string {
   return `${displayHours}:${displayMinutes} ${period}`;
 }
 
+import type { HandoverLocation, Reader } from '../types';
+
 export interface PublicMeetupSpot {
   id: string;
   name: string;
   distanceText: string;
   popular: boolean;
+  source?: 'owner' | 'viewer';
+}
+
+export interface ResolvedMeetupSpotsResult {
+  spots: PublicMeetupSpot[];
+  source: 'owner' | 'viewer' | 'none';
+}
+
+const USER_SETTINGS_STORAGE_KEY = 'bookcircle_user_settings';
+
+function readStoredUserHandoverLocations(): HandoverLocation[] | undefined {
+  try {
+    const raw = localStorage.getItem(USER_SETTINGS_STORAGE_KEY);
+    if (!raw) return undefined;
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed?.preferredHandoverLocations)) {
+      return parsed.preferredHandoverLocations.slice(0, 2);
+    }
+  } catch {
+    // ignore malformed localStorage
+  }
+  return undefined;
+}
+
+function mapHandoverLocationsToSpots(
+  locations: HandoverLocation[],
+  source: 'owner' | 'viewer'
+): PublicMeetupSpot[] {
+  return locations
+    .filter((loc) => Boolean(loc?.name?.trim()))
+    .slice(0, 2)
+    .map((loc, idx) => {
+      const details = loc.instructions?.trim();
+      const fallbackSubtitle =
+        source === 'owner'
+          ? "Owner's preferred meetup spot"
+          : 'Your saved meetup spot';
+      const subtitle =
+        source === 'viewer' && details
+          ? `Your saved spot · ${details}`
+          : details || fallbackSubtitle;
+
+      return {
+        id: loc.id || `${source}-spot-${idx}`,
+        name: loc.name.trim(),
+        distanceText: subtitle,
+        popular: idx === 0,
+        source,
+      };
+    });
 }
 
 /**
- * The 2 standard, highly practical community public meetup spots:
- * 1) A bustling, safe local cafe
- * 2) A neighborhood community public library
+ * Resolve proposed meetup locations for Borrow / Claim / Return flows:
+ * 1. Owner's saved preferred handover spots (from currentUser if self, matched Reader, or cached owner profile).
+ * 2. Fallback to the current viewer's own saved spots (from Settings / localStorage) if owner hasn't set any.
+ * 3. Empty list when neither has saved spots, prompting custom location entry without fake defaults.
  */
-export const DEFAULT_PUBLIC_MEETUP_SPOTS: PublicMeetupSpot[] = [
-  {
-    id: 'spot-1',
-    name: 'Riverside Coffee, Rampura',
-    distanceText: '0.4 km from you · 0.3 km from owner',
-    popular: true,
-  },
-  {
-    id: 'spot-2',
-    name: 'Elm Park Library entrance',
-    distanceText: '0.8 km from you · 0.6 km from owner',
-    popular: false,
-  },
-];
+export function resolveProposedMeetupSpots(params: {
+  ownerId?: string;
+  ownerName?: string;
+  readers?: Reader[];
+  currentUserId?: string;
+  currentUserName?: string;
+  currentUserHandoverLocations?: HandoverLocation[];
+}): ResolvedMeetupSpotsResult {
+  const {
+    ownerId,
+    ownerName,
+    readers = [],
+    currentUserId,
+    currentUserName,
+    currentUserHandoverLocations,
+  } = params;
+
+  const ownerIdNorm = (ownerId || '').toLowerCase().trim();
+  const ownerNameNorm = (ownerName || '').toLowerCase().trim();
+  const userIdNorm = (currentUserId || '').toLowerCase().trim();
+  const userNameNorm = (currentUserName || '').toLowerCase().trim();
+
+  const isSelfOwner = Boolean(
+    (ownerIdNorm && userIdNorm && ownerIdNorm === userIdNorm) ||
+      (!ownerIdNorm && ownerNameNorm && userNameNorm && ownerNameNorm === userNameNorm) ||
+      (ownerIdNorm === 'owner-target' && ownerNameNorm && userNameNorm && ownerNameNorm === userNameNorm)
+  );
+
+  const storedViewerSpots = readStoredUserHandoverLocations();
+  const resolvedViewerLocations =
+    currentUserHandoverLocations !== undefined
+      ? currentUserHandoverLocations
+      : storedViewerSpots ?? [];
+
+  let resolvedOwnerLocations: HandoverLocation[] | undefined;
+
+  if (isSelfOwner) {
+    resolvedOwnerLocations = resolvedViewerLocations;
+  } else {
+    const matchedReader = readers.find(
+      (r) =>
+        (ownerIdNorm && r.id.toLowerCase().trim() === ownerIdNorm) ||
+        (ownerNameNorm && r.name.toLowerCase().trim() === ownerNameNorm)
+    );
+    if (matchedReader?.preferredHandoverLocations !== undefined) {
+      resolvedOwnerLocations = matchedReader.preferredHandoverLocations;
+    }
+  }
+
+  if (resolvedOwnerLocations && resolvedOwnerLocations.length > 0) {
+    const spots = mapHandoverLocationsToSpots(resolvedOwnerLocations, 'owner');
+    if (spots.length > 0) {
+      return { spots, source: 'owner' };
+    }
+  }
+
+  if (resolvedViewerLocations.length > 0) {
+    const spots = mapHandoverLocationsToSpots(resolvedViewerLocations, 'viewer');
+    if (spots.length > 0) {
+      return { spots, source: 'viewer' };
+    }
+  }
+
+  return { spots: [], source: 'none' };
+}
+
+/**
+ * Legacy fallback list kept only for any external references; exchange wizards
+ * now use resolveProposedMeetupSpots instead of hardcoded locations.
+ */
+export const DEFAULT_PUBLIC_MEETUP_SPOTS: PublicMeetupSpot[] = [];
 

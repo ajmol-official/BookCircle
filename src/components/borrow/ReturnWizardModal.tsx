@@ -1,9 +1,11 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import {
   getUpcomingHandoverDates,
-  DEFAULT_PUBLIC_MEETUP_SPOTS,
+  resolveProposedMeetupSpots,
   formatTime24To12,
 } from '../../utils/dateUtils';
+import { useAuth } from '../../context/AuthContext';
+import type { Reader } from '../../types';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
   Cancel01Icon,
@@ -23,6 +25,7 @@ export interface BorrowedBookItem {
   title: string;
   author: string;
   cover: string;
+  ownerId?: string;
   owner: string;
   ownerAvatar: string;
   collectedDate: string;
@@ -52,6 +55,7 @@ export interface ReturnHandoverDetails {
 interface ReturnWizardModalProps {
   isOpen: boolean;
   book: BorrowedBookItem | null;
+  readers?: Reader[];
   onClose: () => void;
   onReturnScheduled: (details: ReturnHandoverDetails) => void;
 }
@@ -59,9 +63,11 @@ interface ReturnWizardModalProps {
 export const ReturnWizardModal: React.FC<ReturnWizardModalProps> = ({
   isOpen,
   book,
+  readers,
   onClose,
   onReturnScheduled,
 }) => {
+  const { currentUser } = useAuth();
   // 2-step flow: 1 (Set Meetup), 2 (Review & Confirm)
   const [step, setStep] = useState<1 | 2>(1);
 
@@ -75,9 +81,20 @@ export const ReturnWizardModal: React.FC<ReturnWizardModalProps> = ({
   const [isCustomTime, setIsCustomTime] = useState(false);
   const [customTimeRaw, setCustomTimeRaw] = useState('16:00'); // default 4:00 PM for custom picker
 
-  // Meetup locations (2 highly practical public spots)
-  const spots = DEFAULT_PUBLIC_MEETUP_SPOTS;
-  const [selectedSpot, setSelectedSpot] = useState(spots[0].name);
+  // Owner's preferred handover locations (fallback to borrower's saved spots or custom input)
+  const { spots, source: spotSource } = useMemo(
+    () =>
+      resolveProposedMeetupSpots({
+        ownerId: book?.ownerId,
+        ownerName: book?.owner,
+        readers,
+        currentUserId: currentUser?.id,
+        currentUserName: currentUser?.displayName,
+        currentUserHandoverLocations: currentUser?.preferredHandoverLocations,
+      }),
+    [book?.ownerId, book?.owner, readers, currentUser]
+  );
+  const [selectedSpot, setSelectedSpot] = useState('');
   const [customSpot, setCustomSpot] = useState('');
 
   // Note for return
@@ -91,14 +108,17 @@ export const ReturnWizardModal: React.FC<ReturnWizardModalProps> = ({
 
   useBodyScrollLock(isOpen);
 
-  // Reset states when opened
+  // Reset states only when opening or switching books (avoid resetting on background reader updates)
   useEffect(() => {
     if (isOpen) {
       setStep(1);
       setIsSuccess(false);
       setIsCustomTime(false);
       setCustomTimeRaw('16:00');
+      setSelectedSpot(spots[0]?.name || '');
+      setCustomSpot('');
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, book?.id]);
 
   if (!isOpen || !book) return null;
@@ -339,11 +359,22 @@ export const ReturnWizardModal: React.FC<ReturnWizardModalProps> = ({
                 )}
               </div>
 
-              {/* Predefined Public Meetup Spots (Reduced to 2 highly practical choices) */}
+              {/* Owner Preferred Public Meetup Spots (with viewer/custom fallback) */}
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-2">
+                <label className="block text-sm font-medium text-slate-700 mb-1.5">
                   Public Meetup Location
                 </label>
+                {spotSource === 'viewer' && spots.length > 0 && (
+                  <p className="text-[11px] text-slate-500 mb-2">
+                    {book.owner} hasn&apos;t set meetup spots yet — pick from your saved spots or enter one below.
+                  </p>
+                )}
+                {spots.length === 0 && (
+                  <div className="mb-2 px-3 py-2 rounded-lg bg-slate-50 border border-slate-200/80 text-xs text-slate-600">
+                    {book.owner} hasn&apos;t set preferred meetup spots yet. Type a safe public meetup spot below.
+                  </div>
+                )}
+                {spots.length > 0 && (
                 <div className="space-y-2">
                   {spots.map((spot) => {
                     const isSelected = selectedSpot === spot.name && !customSpot.trim();
@@ -381,6 +412,7 @@ export const ReturnWizardModal: React.FC<ReturnWizardModalProps> = ({
                     );
                   })}
                 </div>
+                )}
 
                 {/* Custom Location input */}
                 <div className="mt-2.5">

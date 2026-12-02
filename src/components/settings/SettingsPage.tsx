@@ -161,10 +161,68 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, onRadiusChan
   const [editLocationInstructions, setEditLocationInstructions] = useState('');
   const [editError, setEditError] = useState<string | null>(null);
 
-  // Sync state if savedSettings changed
+  // Hydrate preferredHandoverLocations once currentUser resolves (e.g. async auth/profile load on refresh)
   useEffect(() => {
-    setSettings(savedSettings);
-  }, [savedSettings]);
+    if (!currentUser?.preferredHandoverLocations) return;
+    const synced = currentUser.preferredHandoverLocations.slice(0, 2);
+
+    setSavedSettings((prev) => {
+      if (JSON.stringify(prev.preferredHandoverLocations) === JSON.stringify(synced)) {
+        return prev;
+      }
+      const nextSaved = { ...prev, preferredHandoverLocations: synced };
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(nextSaved));
+      } catch (e) {
+        console.warn('Failed to sync settings to localStorage:', e);
+      }
+      return nextSaved;
+    });
+
+    setSettings((prev) => {
+      if (isAddingLocation || editingLocationId) return prev;
+      if (JSON.stringify(prev.preferredHandoverLocations) === JSON.stringify(synced)) {
+        return prev;
+      }
+      return { ...prev, preferredHandoverLocations: synced };
+    });
+  }, [currentUser?.preferredHandoverLocations, isAddingLocation, editingLocationId]);
+
+  const showSavedFeedback = () => {
+    setSavedToast(true);
+    setTimeout(() => {
+      setSavedToast(false);
+    }, 2500);
+  };
+
+  const persistHandoverLocations = async (nextLocations: HandoverLocation[]) => {
+    const normalized = nextLocations.slice(0, 2);
+
+    setSettings((prev) => ({
+      ...prev,
+      preferredHandoverLocations: normalized,
+    }));
+
+    setSavedSettings((prev) => {
+      const nextSaved = { ...prev, preferredHandoverLocations: normalized };
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(nextSaved));
+      } catch (e) {
+        console.warn('Failed to persist handover locations:', e);
+      }
+      return nextSaved;
+    });
+
+    if (currentUser && updateProfile) {
+      try {
+        await updateProfile({ preferredHandoverLocations: normalized });
+      } catch (err) {
+        console.warn('Could not sync handover locations to profile:', err);
+      }
+    }
+
+    showSavedFeedback();
+  };
 
   // Compute dirty state
   const isDirty = useMemo(() => {
@@ -212,10 +270,8 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, onRadiusChan
       instructions: newLocationInstructions.trim() || undefined,
     };
 
-    setSettings((prev) => ({
-      ...prev,
-      preferredHandoverLocations: [...prev.preferredHandoverLocations, newLoc].slice(0, 2),
-    }));
+    const nextLocations = [...settings.preferredHandoverLocations, newLoc].slice(0, 2);
+    void persistHandoverLocations(nextLocations);
 
     setIsAddingLocation(false);
     setNewLocationName('');
@@ -244,18 +300,16 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, onRadiusChan
       return;
     }
 
-    setSettings((prev) => ({
-      ...prev,
-      preferredHandoverLocations: prev.preferredHandoverLocations.map((loc) =>
-        loc.id === id
-          ? {
-              ...loc,
-              name: editLocationName.trim(),
-              instructions: editLocationInstructions.trim() || undefined,
-            }
-          : loc
-      ),
-    }));
+    const nextLocations = settings.preferredHandoverLocations.map((loc) =>
+      loc.id === id
+        ? {
+            ...loc,
+            name: editLocationName.trim(),
+            instructions: editLocationInstructions.trim() || undefined,
+          }
+        : loc
+    );
+    void persistHandoverLocations(nextLocations);
 
     setEditingLocationId(null);
     setEditLocationName('');
@@ -267,10 +321,8 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, onRadiusChan
     if (editingLocationId === id) {
       setEditingLocationId(null);
     }
-    setSettings((prev) => ({
-      ...prev,
-      preferredHandoverLocations: prev.preferredHandoverLocations.filter((loc) => loc.id !== id),
-    }));
+    const nextLocations = settings.preferredHandoverLocations.filter((loc) => loc.id !== id);
+    void persistHandoverLocations(nextLocations);
   };
 
   const handleSave = async () => {
@@ -290,10 +342,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, onRadiusChan
           console.warn('Could not sync handover locations to profile:', err);
         }
       }
-      setSavedToast(true);
-      setTimeout(() => {
-        setSavedToast(false);
-      }, 2500);
+      showSavedFeedback();
     } catch (err) {
       console.error('Failed to save settings:', err);
     } finally {

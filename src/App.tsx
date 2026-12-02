@@ -757,6 +757,10 @@ const BookCircleMain: React.FC = () => {
         avatar: isCurrentUser ? currentUser!.avatar : reader.avatar,
         location: isCurrentUser && currentUser?.location ? currentUser.location : reader.location,
         bio: isCurrentUser && currentUser?.bio !== undefined ? currentUser.bio : reader.bio,
+        preferredHandoverLocations:
+          isCurrentUser && currentUser?.preferredHandoverLocations !== undefined
+            ? currentUser.preferredHandoverLocations
+            : reader.preferredHandoverLocations,
         booksAvailable,
         booksForLending,
         booksForDonation,
@@ -1479,6 +1483,7 @@ const BookCircleMain: React.FC = () => {
             path="/activity"
             element={
               <ActivityPage
+                readers={syncedReadersList}
                 onNavigateToMessages={(name, bookTitle) => {
                   handleOpenFloatingChat(name, bookTitle);
                 }}
@@ -1493,6 +1498,7 @@ const BookCircleMain: React.FC = () => {
             element={
               <ActivityPage
                 initialTab="lending"
+                readers={syncedReadersList}
                 onNavigateToMessages={(name, bookTitle) => {
                   handleOpenFloatingChat(name, bookTitle);
                 }}
@@ -1666,6 +1672,7 @@ const BookCircleMain: React.FC = () => {
         book={selectedBorrowBook}
         initialOwnerName={selectedBorrowBook?.ownerName}
         targetOwnerId={selectedBorrowBook?.ownerId}
+        readers={syncedReadersList}
         onClose={() => setSelectedBorrowBook(null)}
         onSelectOwner={handleSelectOwner}
         onRequestSubmitted={handleBorrowSubmitted}
@@ -1677,6 +1684,7 @@ const BookCircleMain: React.FC = () => {
         book={selectedClaimBook}
         initialOwnerName={selectedClaimBook?.ownerName}
         targetOwnerId={selectedClaimBook?.ownerId}
+        readers={syncedReadersList}
         onClose={() => setSelectedClaimBook(null)}
         onSelectOwner={handleSelectOwner}
         onClaimSubmitted={handleClaimSubmitted}
