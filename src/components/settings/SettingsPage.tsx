@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { HugeiconsIcon } from '@hugeicons/react';
@@ -17,6 +17,7 @@ import {
   Add01Icon,
   PencilEdit02Icon,
   Delete02Icon,
+  MoreVerticalIcon,
 } from '@hugeicons/core-free-icons';
 import { useAuth } from '../../context/AuthContext';
 import type { HandoverLocation } from '../../types';
@@ -201,6 +202,28 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, onRadiusChan
   // Handover Location Form States
   const [isAddingLocation, setIsAddingLocation] = useState(false);
   const [editingLocationId, setEditingLocationId] = useState<string | null>(null);
+  const [openLocationMenuId, setOpenLocationMenuId] = useState<string | null>(null);
+  const locationMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!openLocationMenuId) return;
+    const handleClickOutside = (e: MouseEvent) => {
+      if (locationMenuRef.current && !locationMenuRef.current.contains(e.target as Node)) {
+        setOpenLocationMenuId(null);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setOpenLocationMenuId(null);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [openLocationMenuId]);
 
   // Form inputs for Add
   const [newLocationName, setNewLocationName] = useState('');
@@ -389,6 +412,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, onRadiusChan
   };
 
   const handleStartEdit = (loc: HandoverLocation) => {
+    setOpenLocationMenuId(null);
     setIsAddingLocation(false);
     setEditingLocationId(loc.id);
     setEditLocationName(loc.name);
@@ -446,6 +470,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, onRadiusChan
   };
 
   const handleRemoveLocation = (id: string) => {
+    setOpenLocationMenuId(null);
     if (editingLocationId === id) {
       setEditingLocationId(null);
     }
@@ -454,6 +479,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, onRadiusChan
   };
 
   const handleMakePrimary = (id: string) => {
+    setOpenLocationMenuId(null);
     const target = settings.preferredHandoverLocations.find((loc) => loc.id === id);
     if (!target) return;
     const rest = settings.preferredHandoverLocations.filter((loc) => loc.id !== id);
@@ -970,10 +996,6 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, onRadiusChan
                 }
               />
               <div className="pt-3.5 space-y-3">
-                <p className="text-xs text-slate-500 leading-normal">
-                  These locations are displayed under the <strong className="text-slate-700">About & Meetup Spots</strong> tab on your public profile. We recommend safe, bustling public places like neighborhood cafes or local libraries.
-                </p>
-
                 {/* List of Saved Locations */}
                 <div className="space-y-2.5">
                   {settings.preferredHandoverLocations.map((loc, idx) => {
@@ -1059,10 +1081,13 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, onRadiusChan
                       );
                     }
 
+                    const isMenuOpen = openLocationMenuId === loc.id;
                     return (
                       <div
                         key={loc.id}
-                        className="p-3.5 sm:p-4 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-start justify-between gap-3 group hover:border-brand/30 hover:bg-slate-50/90 transition"
+                        className={`relative p-3.5 sm:p-4 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-start justify-between gap-3 group hover:border-brand/30 hover:bg-slate-50/90 transition ${
+                          isMenuOpen ? 'z-20' : ''
+                        }`}
                       >
                         <div className="flex items-start gap-3 min-w-0 flex-1">
                           <div className="w-9 h-9 rounded-xl bg-brand/10 text-brand flex items-center justify-center flex-shrink-0 mt-0.5">
@@ -1101,34 +1126,75 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, onRadiusChan
                         </div>
 
                         <div className="flex items-center gap-1.5 flex-shrink-0">
-                          {idx > 0 && (
-                            <button
-                              type="button"
-                              onClick={() => handleMakePrimary(loc.id)}
-                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-brand/25 text-brand hover:bg-brand/5 text-xs font-semibold transition"
-                              title="Make this your primary spot shown on book cards"
-                            >
-                              <span>Make Primary</span>
-                            </button>
-                          )}
                           <button
                             type="button"
                             onClick={() => handleStartEdit(loc)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-slate-200 text-slate-600 hover:text-brand hover:border-brand/40 hover:bg-brand/5 text-xs font-semibold transition"
+                            className="inline-flex items-center gap-1 h-8 px-2.5 rounded-xl border border-slate-200 text-slate-600 hover:text-brand hover:border-brand/40 hover:bg-brand/5 text-xs font-semibold transition cursor-pointer"
                             title="Edit this location"
                           >
                             <HugeiconsIcon icon={PencilEdit02Icon} size={14} />
                             <span className="hidden sm:inline">Edit</span>
                           </button>
-                          <button
-                            type="button"
-                            onClick={() => handleRemoveLocation(loc.id)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-slate-200 text-slate-600 hover:text-rose-600 hover:border-rose-200 hover:bg-rose-50 text-xs font-semibold transition"
-                            title="Remove this location"
+
+                          <div
+                            className="relative"
+                            ref={isMenuOpen ? locationMenuRef : undefined}
                           >
-                            <HugeiconsIcon icon={Delete02Icon} size={14} />
-                            <span className="hidden sm:inline">Remove</span>
-                          </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setOpenLocationMenuId(isMenuOpen ? null : loc.id)
+                              }
+                              aria-label="More options"
+                              title="More options"
+                              aria-haspopup="menu"
+                              aria-expanded={isMenuOpen}
+                              className={`inline-flex items-center justify-center w-8 h-8 rounded-xl border text-xs font-semibold transition cursor-pointer ${
+                                isMenuOpen
+                                  ? 'border-brand/40 bg-brand/5 text-brand'
+                                  : 'border-slate-200 text-slate-600 hover:text-brand hover:border-brand/40 hover:bg-brand/5'
+                              }`}
+                            >
+                              <HugeiconsIcon icon={MoreVerticalIcon} size={15} />
+                            </button>
+
+                            {isMenuOpen && (
+                              <div
+                                role="menu"
+                                aria-label={`Actions for ${loc.name}`}
+                                className="absolute right-0 top-full mt-1.5 w-44 bg-white rounded-xl shadow-xl border border-slate-200 py-1.5 z-30 animate-in fade-in zoom-in-95 duration-150"
+                              >
+                                {idx > 0 && (
+                                  <button
+                                    type="button"
+                                    role="menuitem"
+                                    onClick={() => handleMakePrimary(loc.id)}
+                                    className="w-full px-3 py-2 text-left text-xs font-semibold text-slate-700 hover:bg-purple-50/70 hover:text-brand flex items-center gap-2 transition cursor-pointer"
+                                  >
+                                    <HugeiconsIcon
+                                      icon={Location01Icon}
+                                      size={14}
+                                      className="text-brand flex-shrink-0"
+                                    />
+                                    <span>Make Primary</span>
+                                  </button>
+                                )}
+                                <button
+                                  type="button"
+                                  role="menuitem"
+                                  onClick={() => handleRemoveLocation(loc.id)}
+                                  className="w-full px-3 py-2 text-left text-xs font-semibold text-rose-600 hover:bg-rose-50 flex items-center gap-2 transition cursor-pointer"
+                                >
+                                  <HugeiconsIcon
+                                    icon={Delete02Icon}
+                                    size={14}
+                                    className="text-rose-500 flex-shrink-0"
+                                  />
+                                  <span>Remove</span>
+                                </button>
+                              </div>
+                            )}
+                          </div>
                         </div>
                       </div>
                     );
