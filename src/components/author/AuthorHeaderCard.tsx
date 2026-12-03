@@ -1,7 +1,6 @@
 import React from 'react';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
-  CheckmarkCircle02Icon,
   Award01Icon,
   Globe02Icon,
   Share01Icon,
@@ -67,18 +66,6 @@ export const AuthorHeaderCard: React.FC<AuthorHeaderCardProps> = ({
               </span>
               <span className="text-[10px] tracking-widest uppercase font-semibold text-purple-200 mt-2">
                 Author
-              </span>
-            </div>
-          )}
-
-          {/* Verified Badge Icon on Avatar */}
-          {author.isVerified && (
-            <div
-              className="absolute -bottom-2 -right-2 bg-white rounded-full p-1 shadow-md border border-slate-200"
-              title="Verified Author Profile"
-            >
-              <span className="w-6 h-6 rounded-full bg-brand text-white flex items-center justify-center">
-                <HugeiconsIcon icon={CheckmarkCircle02Icon} size={14} className="fill-white" />
               </span>
             </div>
           )}
@@ -200,7 +187,7 @@ export const AuthorHeaderCard: React.FC<AuthorHeaderCardProps> = ({
             </span>
             <span className="text-slate-300">|</span>
             <span>
-              <strong className="font-semibold text-slate-700">{followersCount}</strong> readers following
+              <strong className="font-semibold text-slate-700">{followersCount}</strong> {followersCount === 1 ? 'reader' : 'readers'} following
             </span>
           </div>
 
@@ -220,30 +207,34 @@ export const AuthorHeaderCard: React.FC<AuthorHeaderCardProps> = ({
         </div>
       </div>
 
-      {/* ─── Bottom Section: Literary Achievements & Recognition ─── */}
-      {author.literaryAchievements && author.literaryAchievements.length > 0 && (
+      {/* ─── Bottom Section: Literary Achievements & Official Website ─── */}
+      {((author.literaryAchievements && author.literaryAchievements.length > 0) || author.websiteUrl) && (
         <div className="mt-6 pt-6 border-t border-slate-200/80 space-y-3.5">
-          <div className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-brand">
-            <HugeiconsIcon icon={Award01Icon} size={18} className="text-amber-500" />
-            <span>Literary achievements & Recognition</span>
-          </div>
-
-          {/* Award Pills Row */}
-          <div className="flex flex-wrap gap-2.5 sm:gap-3">
-            {author.literaryAchievements.map((achievement, idx) => (
-              <div
-                key={idx}
-                className="inline-flex items-center gap-2 px-3 sm:px-3.5 py-1.5 rounded-full bg-[#FFFCEF] border border-amber-200/80 text-amber-900 text-xs font-medium shadow-2xs"
-              >
-                <span className="w-2 h-2 rounded-full bg-amber-500 flex-shrink-0" />
-                <span>{achievement}</span>
+          {author.literaryAchievements && author.literaryAchievements.length > 0 && (
+            <>
+              <div className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-brand">
+                <HugeiconsIcon icon={Award01Icon} size={18} className="text-amber-500" />
+                <span>Literary achievements & Recognition</span>
               </div>
-            ))}
-          </div>
+
+              {/* Award Pills Row */}
+              <div className="flex flex-wrap gap-2.5 sm:gap-3">
+                {author.literaryAchievements.map((achievement, idx) => (
+                  <div
+                    key={idx}
+                    className="inline-flex items-center gap-2 px-3 sm:px-3.5 py-1.5 rounded-full bg-[#FFFCEF] border border-amber-200/80 text-amber-900 text-xs font-medium shadow-2xs"
+                  >
+                    <span className="w-2 h-2 rounded-full bg-amber-500 flex-shrink-0" />
+                    <span>{achievement}</span>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
 
           {/* Official Website link */}
           {author.websiteUrl && (
-            <div className="pt-1">
+            <div className={author.literaryAchievements && author.literaryAchievements.length > 0 ? 'pt-1' : ''}>
               <a
                 href={author.websiteUrl}
                 target="_blank"

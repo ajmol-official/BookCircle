@@ -41,8 +41,13 @@ function mapDbRowToAuthor(row: any): Author {
   };
 }
 
-async function upsertWriterProfileToSupabase(author: Author, ownerUserId?: string): Promise<boolean> {
-  if (!isSupabaseConfigured() || !isUuid(ownerUserId)) return false;
+async function upsertWriterProfileToSupabase(
+  author: Author,
+  ownerUserId?: string
+): Promise<{ synced: boolean; error?: string }> {
+  if (!isSupabaseConfigured() || !isUuid(ownerUserId)) {
+    return { synced: false };
+  }
   try {
     const payload = {
       id: author.id,
@@ -72,12 +77,12 @@ async function upsertWriterProfileToSupabase(author: Author, ownerUserId?: strin
       .upsert(payload, { onConflict: 'id' });
     if (error) {
       console.warn('Could not sync writer profile to Supabase:', error.message);
-      return false;
+      return { synced: false, error: error.message };
     }
-    return true;
-  } catch (err) {
+    return { synced: true };
+  } catch (err: any) {
     console.warn('Error syncing writer profile to Supabase:', err);
-    return false;
+    return { synced: false, error: err?.message || 'Failed to sync author profile' };
   }
 }
 
@@ -577,6 +582,11 @@ export const WriterProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         claimedUserId: currentUser.id,
       };
 
+      const syncResult = await upsertWriterProfileToSupabase(updatedAuthor, currentUser.id);
+      if (syncResult.error) {
+        throw new Error(syncResult.error);
+      }
+
       setCustomAuthors((prev) => {
         const filtered = prev.filter((a) => a.id !== updatedAuthor.id);
         return [updatedAuthor, ...filtered];
@@ -585,7 +595,6 @@ export const WriterProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         const filtered = prev.filter((a) => a.id !== updatedAuthor.id);
         return [updatedAuthor, ...filtered];
       });
-      await upsertWriterProfileToSupabase(updatedAuthor, currentUser.id);
     },
     [currentUser, activeWriterProfile]
   );

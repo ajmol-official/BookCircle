@@ -75,6 +75,8 @@ export const WriterEditPage: React.FC<WriterEditPageProps> = ({ booksList = [] }
   } = useWriter();
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const hydratedProfileIdRef = useRef<string | null>(null);
+  const photoTouchedRef = useRef(false);
 
   // Writer identity & biography fields
   const [name, setName] = useState('');
@@ -84,7 +86,8 @@ export const WriterEditPage: React.FC<WriterEditPageProps> = ({ booksList = [] }
   const [nationality, setNationality] = useState('');
   const [born, setBorn] = useState('');
   const [bio, setBio] = useState('');
-  const [achievements, setAchievements] = useState('');
+  const [awardsList, setAwardsList] = useState<string[]>([]);
+  const [awardInput, setAwardInput] = useState('');
   const [websiteUrl, setWebsiteUrl] = useState('');
   const [twitter, setTwitter] = useState('');
   const [instagram, setInstagram] = useState('');
@@ -100,27 +103,41 @@ export const WriterEditPage: React.FC<WriterEditPageProps> = ({ booksList = [] }
 
   // UI feedback states
   const [activeNav, setActiveNav] = useState<'identity' | 'online' | 'bibliography' | 'verification' | 'readers'>('identity');
-  const [isSaving, setIsSaving] = useState(false);
+  const [isSavingIdentity, setIsSavingIdentity] = useState(false);
+  const [isSavingOnline, setIsSavingOnline] = useState(false);
+  const [identityError, setIdentityError] = useState<string | null>(null);
+  const [onlineError, setOnlineError] = useState<string | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   const fallbackReaderPhoto = cleanAvatarUrl(currentUser?.avatar);
 
-  // Hydrate fields whenever activeWriterProfile resolves or changes
+  // Hydrate fields when switching/loading the active author profile without clobbering edits across sections
   useEffect(() => {
     if (!activeWriterProfile) return;
-    setName(activeWriterProfile.name || '');
-    setPenName(activeWriterProfile.penName || '');
-    setProfession(activeWriterProfile.profession || '');
-    setPhoto(cleanAvatarUrl(activeWriterProfile.photo) || cleanAvatarUrl(currentUser?.avatar));
-    setNationality(activeWriterProfile.nationality || '');
-    setBorn(activeWriterProfile.born || '');
-    setBio(activeWriterProfile.bio || '');
-    setAchievements((activeWriterProfile.literaryAchievements || []).join('\n'));
-    setWebsiteUrl(activeWriterProfile.websiteUrl || '');
-    setTwitter(activeWriterProfile.socialLinks?.twitter || '');
-    setInstagram(activeWriterProfile.socialLinks?.instagram || '');
-  }, [activeWriterProfile, currentUser?.avatar]);
+    if (hydratedProfileIdRef.current !== activeWriterProfile.id) {
+      hydratedProfileIdRef.current = activeWriterProfile.id;
+      photoTouchedRef.current = false;
+      setName(activeWriterProfile.name || '');
+      setPenName(activeWriterProfile.penName || '');
+      setProfession(activeWriterProfile.profession || '');
+      setPhoto(cleanAvatarUrl(activeWriterProfile.photo) || cleanAvatarUrl(currentUser?.avatar));
+      setNationality(activeWriterProfile.nationality || '');
+      setBorn(activeWriterProfile.born || '');
+      setBio(activeWriterProfile.bio || '');
+      setAwardsList(activeWriterProfile.literaryAchievements || []);
+      setAwardInput('');
+      setWebsiteUrl(activeWriterProfile.websiteUrl || '');
+      setTwitter(activeWriterProfile.socialLinks?.twitter || '');
+      setInstagram(activeWriterProfile.socialLinks?.instagram || '');
+      return;
+    }
+
+    // Late avatar hydration if user hasn't explicitly modified/removed photo yet
+    if (!photoTouchedRef.current && !activeWriterProfile.photo && fallbackReaderPhoto) {
+      setPhoto((prev) => prev || fallbackReaderPhoto);
+    }
+  }, [activeWriterProfile, currentUser?.avatar, fallbackReaderPhoto]);
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
@@ -169,23 +186,42 @@ export const WriterEditPage: React.FC<WriterEditPageProps> = ({ booksList = [] }
     setUploadError(null);
     try {
       const compressed = await compressImageFile(file, 400, 0.85);
+      photoTouchedRef.current = true;
       setPhoto(compressed);
     } catch (err: any) {
       setUploadError(err?.message || 'Failed to process image file.');
     }
   };
 
-  const handleSaveProfile = async (e: React.FormEvent) => {
+  const handleAddAward = () => {
+    const trimmed = awardInput.trim();
+    if (!trimmed) return;
+    setAwardsList((prev) => {
+      if (prev.some((item) => item.toLowerCase() === trimmed.toLowerCase())) {
+        return prev;
+      }
+      return [...prev, trimmed];
+    });
+    setAwardInput('');
+  };
+
+  const handleRemoveAward = (index: number) => {
+    setAwardsList((prev) => prev.filter((_, idx) => idx !== index));
+  };
+
+  const handleSaveIdentity = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!activeWriterProfile || isSaving) return;
+    if (!activeWriterProfile || isSavingIdentity) return;
 
-    setIsSaving(true);
+    const pendingAward = awardInput.trim();
+    const finalAwards =
+      pendingAward && !awardsList.some((item) => item.toLowerCase() === pendingAward.toLowerCase())
+        ? [...awardsList, pendingAward]
+        : awardsList;
+
+    setIsSavingIdentity(true);
+    setIdentityError(null);
     try {
-      const achievementsList = achievements
-        .split('\n')
-        .map((a) => a.trim())
-        .filter(Boolean);
-
       await updateWriterProfile({
         name: name.trim() || activeWriterProfile.name,
         penName: penName.trim() || undefined,
@@ -194,16 +230,39 @@ export const WriterEditPage: React.FC<WriterEditPageProps> = ({ booksList = [] }
         nationality: nationality.trim() || undefined,
         born: born.trim() || undefined,
         bio: bio.trim() || undefined,
-        literaryAchievements: achievementsList.length > 0 ? achievementsList : undefined,
+        literaryAchievements: finalAwards.length > 0 ? finalAwards : undefined,
+      });
+      if (pendingAward) {
+        setAwardsList(finalAwards);
+        setAwardInput('');
+      }
+      showToast('Identity & biography updated!');
+    } catch (err: any) {
+      setIdentityError(err?.message || 'Could not save your author details. Please try again.');
+    } finally {
+      setIsSavingIdentity(false);
+    }
+  };
+
+  const handleSaveOnline = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!activeWriterProfile || isSavingOnline) return;
+
+    setIsSavingOnline(true);
+    setOnlineError(null);
+    try {
+      await updateWriterProfile({
         websiteUrl: websiteUrl.trim() || undefined,
         socialLinks: {
           twitter: twitter.trim() || undefined,
           instagram: instagram.trim() || undefined,
         },
       });
-      showToast('Author profile updated successfully!');
+      showToast('Online presence updated!');
+    } catch (err: any) {
+      setOnlineError(err?.message || 'Could not save your online links. Please try again.');
     } finally {
-      setIsSaving(false);
+      setIsSavingOnline(false);
     }
   };
 
@@ -511,269 +570,354 @@ export const WriterEditPage: React.FC<WriterEditPageProps> = ({ booksList = [] }
 
         {/* Right Main Content Column */}
         <div className="lg:col-span-8 space-y-6">
-          <form onSubmit={handleSaveProfile} className="space-y-6">
-            {/* CARD 1: IDENTITY & BIOGRAPHY */}
-            <section id="writer-identity" aria-labelledby="heading-writer-identity">
-              <div className="bg-white rounded-3xl border border-slate-200/90 shadow-card p-5 sm:p-6">
-                <SectionCardHeader
-                  headingId="heading-writer-identity"
-                  title="Identity & Biography"
-                  subtitle="Update your author portrait, literary designation, biography, and awards."
-                  icon={UserCircle02Icon}
-                  iconBoxClass="bg-brand/10 text-brand"
-                />
+          {/* CARD 1: IDENTITY & BIOGRAPHY */}
+          <section id="writer-identity" aria-labelledby="heading-writer-identity">
+            <form
+              onSubmit={handleSaveIdentity}
+              autoComplete="off"
+              className="bg-white rounded-3xl border border-slate-200/90 shadow-card p-5 sm:p-6"
+            >
+              <SectionCardHeader
+                headingId="heading-writer-identity"
+                title="Identity & Biography"
+                subtitle="Update your author portrait, literary designation, biography, and awards."
+                icon={UserCircle02Icon}
+                iconBoxClass="bg-brand/10 text-brand"
+              />
 
-                <div className="pt-4 space-y-4">
-                  {/* Author Portrait Photo */}
-                  <div className="p-4 rounded-2xl bg-slate-50/80 border border-slate-200/80 space-y-3">
-                    <div className="flex items-center justify-between gap-2 flex-wrap">
-                      <label className="block text-sm font-medium text-slate-700">
-                        Author Portrait
-                      </label>
-                      <div className="flex items-center gap-2">
+              <div className="pt-4 space-y-4">
+                {/* Author Portrait Photo */}
+                <div className="p-4 rounded-2xl bg-slate-50/80 border border-slate-200/80 space-y-3">
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <label className="block text-sm font-medium text-slate-700">
+                      Author Portrait
+                    </label>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => fileInputRef.current?.click()}
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:border-brand hover:text-brand transition shadow-2xs cursor-pointer"
+                      >
+                        <HugeiconsIcon icon={Upload01Icon} size={13} />
+                        <span>Upload Photo</span>
+                      </button>
+                      {fallbackReaderPhoto && photo !== fallbackReaderPhoto && (
                         <button
                           type="button"
-                          onClick={() => fileInputRef.current?.click()}
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:border-brand hover:text-brand transition shadow-2xs"
+                          onClick={() => {
+                            photoTouchedRef.current = true;
+                            setPhoto(fallbackReaderPhoto);
+                          }}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-600 hover:border-brand hover:text-brand transition shadow-2xs cursor-pointer"
                         >
-                          <HugeiconsIcon icon={Upload01Icon} size={13} />
-                          <span>Upload Photo</span>
+                          <span>Use Reader Photo</span>
                         </button>
-                        {fallbackReaderPhoto && photo !== fallbackReaderPhoto && (
-                          <button
-                            type="button"
-                            onClick={() => setPhoto(fallbackReaderPhoto)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-600 hover:border-brand hover:text-brand transition shadow-2xs"
-                          >
-                            <span>Use Reader Photo</span>
-                          </button>
-                        )}
-                        {photo && (
-                          <button
-                            type="button"
-                            onClick={() => setPhoto('')}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-600 hover:text-rose-600 hover:border-rose-200 hover:bg-rose-50 transition shadow-2xs"
-                          >
-                            <HugeiconsIcon icon={Delete02Icon} size={13} />
-                            <span>Remove</span>
-                          </button>
-                        )}
-                      </div>
-                    </div>
-
-                    <input
-                      ref={fileInputRef}
-                      type="file"
-                      accept="image/*"
-                      onChange={handlePhotoUpload}
-                      className="hidden"
-                    />
-
-                    {uploadError && (
-                      <p className="text-xs text-rose-600 bg-rose-50 p-2 rounded-lg border border-rose-200">
-                        {uploadError}
-                      </p>
-                    )}
-
-                    <div className="flex items-center gap-4">
-                      {photo ? (
-                        <img
-                          src={photo}
-                          alt={name || activeWriterProfile.name}
-                          className="w-16 h-20 rounded-xl object-cover ring-2 ring-slate-200 shadow-xs flex-shrink-0"
-                        />
-                      ) : (
-                        <div className="w-16 h-20 rounded-xl bg-gradient-to-br from-brand via-[#4F46E5] to-[#7C3AED] text-white font-serif font-bold text-lg flex items-center justify-center shadow-xs flex-shrink-0">
-                          {initials}
-                        </div>
                       )}
-                      <p className="text-xs text-slate-500 leading-relaxed">
-                        Shown on your public author card. Upload a portrait photo or reuse your BookCircle profile picture (PNG, JPG, or WebP up to 10MB).
-                      </p>
+                      {photo && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            photoTouchedRef.current = true;
+                            setPhoto('');
+                          }}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-600 hover:text-rose-600 hover:border-rose-200 hover:bg-rose-50 transition shadow-2xs cursor-pointer"
+                        >
+                          <HugeiconsIcon icon={Delete02Icon} size={13} />
+                          <span>Remove</span>
+                        </button>
+                      )}
                     </div>
                   </div>
 
-                  {/* Name & Pen Name */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <label htmlFor="writer-name" className="block text-sm font-medium text-slate-700 mb-1.5">
-                        Author Name <span className="text-red-500">*</span>
-                      </label>
-                      <input
-                        id="writer-name"
-                        type="text"
-                        required
-                        value={name}
-                        onChange={(e) => setName(e.target.value)}
-                        className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-slate-200 text-slate-800 focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand transition"
-                      />
-                    </div>
-                    <div>
-                      <label htmlFor="writer-pen-name" className="block text-sm font-medium text-slate-700 mb-1.5">
-                        Pen Name / Pseudonym
-                      </label>
-                      <input
-                        id="writer-pen-name"
-                        type="text"
-                        value={penName}
-                        onChange={(e) => setPenName(e.target.value)}
-                        placeholder="Optional"
-                        className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-slate-200 text-slate-800 focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand transition"
-                      />
-                    </div>
-                  </div>
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/*"
+                    onChange={handlePhotoUpload}
+                    className="hidden"
+                  />
 
-                  {/* Profession, Nationality & Birth Year */}
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                    <div>
-                      <label htmlFor="writer-profession" className="block text-sm font-medium text-slate-700 mb-1.5">
-                        Profession / Headline
-                      </label>
-                      <input
-                        id="writer-profession"
-                        type="text"
-                        value={profession}
-                        onChange={(e) => setProfession(e.target.value)}
-                        placeholder="e.g. Novelist & Essayist"
-                        className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-slate-200 text-slate-800 focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand transition"
-                      />
-                    </div>
-                    <div>
-                      <label htmlFor="writer-nationality" className="block text-sm font-medium text-slate-700 mb-1.5">
-                        Nationality
-                      </label>
-                      <input
-                        id="writer-nationality"
-                        type="text"
-                        value={nationality}
-                        onChange={(e) => setNationality(e.target.value)}
-                        placeholder="e.g. Bangladeshi"
-                        className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-slate-200 text-slate-800 focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand transition"
-                      />
-                    </div>
-                    <div>
-                      <label htmlFor="writer-born" className="block text-sm font-medium text-slate-700 mb-1.5">
-                        Birth Year
-                      </label>
-                      <input
-                        id="writer-born"
-                        type="text"
-                        value={born}
-                        onChange={(e) => setBorn(e.target.value)}
-                        placeholder="e.g. 1978"
-                        className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-slate-200 text-slate-800 focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand transition"
-                      />
-                    </div>
-                  </div>
+                  {uploadError && (
+                    <p className="text-xs text-rose-600 bg-rose-50 p-2 rounded-lg border border-rose-200">
+                      {uploadError}
+                    </p>
+                  )}
 
-                  {/* Biographical Narrative */}
+                  <div className="flex items-center gap-4">
+                    {photo ? (
+                      <img
+                        src={photo}
+                        alt={name || activeWriterProfile.name}
+                        className="w-16 h-20 rounded-xl object-cover ring-2 ring-slate-200 shadow-xs flex-shrink-0"
+                      />
+                    ) : (
+                      <div className="w-16 h-20 rounded-xl bg-gradient-to-br from-brand via-[#4F46E5] to-[#7C3AED] text-white font-serif font-bold text-lg flex items-center justify-center shadow-xs flex-shrink-0">
+                        {initials}
+                      </div>
+                    )}
+                    <p className="text-xs text-slate-500 leading-relaxed">
+                      Shown on your public author card. Upload a portrait photo or reuse your BookCircle profile picture (PNG, JPG, or WebP up to 10MB).
+                    </p>
+                  </div>
+                </div>
+
+                {/* Name & Pen Name */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label htmlFor="writer-bio" className="block text-sm font-medium text-slate-700 mb-1.5">
-                      Author Biography
+                    <label htmlFor="writer-name" className="block text-sm font-medium text-slate-700 mb-1.5">
+                      Author Name <span className="text-red-500">*</span>
                     </label>
-                    <textarea
-                      id="writer-bio"
-                      rows={4}
-                      value={bio}
-                      onChange={(e) => setBio(e.target.value)}
-                      placeholder="Share your literary background, notable accomplishments, and themes..."
-                      className="block w-full p-3.5 text-sm rounded-lg border border-slate-200 text-slate-800 focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand resize-none transition"
+                    <input
+                      id="writer-name"
+                      type="text"
+                      required
+                      autoComplete="off"
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-slate-200 text-slate-800 focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand transition"
                     />
                   </div>
-
-                  {/* Literary Achievements & Awards */}
                   <div>
-                    <label htmlFor="writer-awards" className="block text-sm font-medium text-slate-700 mb-1.5">
-                      Awards &amp; Fellowships
+                    <label htmlFor="writer-pen-name" className="block text-sm font-medium text-slate-700 mb-1.5">
+                      Pen Name / Pseudonym
                     </label>
-                    <textarea
-                      id="writer-awards"
-                      rows={2}
-                      value={achievements}
-                      onChange={(e) => setAchievements(e.target.value)}
-                      placeholder="One per line (e.g. Man Booker Prize Shortlist)"
-                      className="block w-full p-3.5 text-sm rounded-lg border border-slate-200 text-slate-800 focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand resize-none transition"
+                    <input
+                      id="writer-pen-name"
+                      type="text"
+                      autoComplete="off"
+                      value={penName}
+                      onChange={(e) => setPenName(e.target.value)}
+                      placeholder="Optional"
+                      className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-slate-200 text-slate-800 focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand transition"
                     />
                   </div>
                 </div>
-              </div>
-            </section>
 
-            {/* CARD 2: ONLINE PRESENCE */}
-            <section id="writer-online" aria-labelledby="heading-writer-online">
-              <div className="bg-white rounded-3xl border border-slate-200/90 shadow-card p-5 sm:p-6">
-                <SectionCardHeader
-                  headingId="heading-writer-online"
-                  title="Online Presence & Socials"
-                  subtitle="Connect readers to your official website and verified social profiles."
-                  icon={Globe02Icon}
-                  iconBoxClass="bg-purple-100 text-brand"
-                />
-
-                <div className="pt-4 space-y-4">
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                    <div>
-                      <label htmlFor="writer-website" className="block text-sm font-medium text-slate-700 mb-1.5">
-                        Official Website
-                      </label>
-                      <input
-                        id="writer-website"
-                        type="url"
-                        value={websiteUrl}
-                        onChange={(e) => setWebsiteUrl(e.target.value)}
-                        placeholder="https://..."
-                        className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-slate-200 text-slate-800 focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand transition"
-                      />
-                    </div>
-                    <div>
-                      <label htmlFor="writer-twitter" className="block text-sm font-medium text-slate-700 mb-1.5">
-                        Twitter / X
-                      </label>
-                      <input
-                        id="writer-twitter"
-                        type="text"
-                        value={twitter}
-                        onChange={(e) => setTwitter(e.target.value)}
-                        placeholder="@handle"
-                        className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-slate-200 text-slate-800 focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand transition"
-                      />
-                    </div>
-                    <div>
-                      <label htmlFor="writer-instagram" className="block text-sm font-medium text-slate-700 mb-1.5">
-                        Instagram
-                      </label>
-                      <input
-                        id="writer-instagram"
-                        type="text"
-                        value={instagram}
-                        onChange={(e) => setInstagram(e.target.value)}
-                        placeholder="@handle"
-                        className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-slate-200 text-slate-800 focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand transition"
-                      />
-                    </div>
+                {/* Profession, Nationality & Birth Year */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div>
+                    <label htmlFor="writer-profession" className="block text-sm font-medium text-slate-700 mb-1.5">
+                      Profession / Headline
+                    </label>
+                    <input
+                      id="writer-profession"
+                      type="text"
+                      autoComplete="off"
+                      value={profession}
+                      onChange={(e) => setProfession(e.target.value)}
+                      placeholder="e.g. Novelist & Essayist"
+                      className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-slate-200 text-slate-800 focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand transition"
+                    />
                   </div>
+                  <div>
+                    <label htmlFor="writer-nationality" className="block text-sm font-medium text-slate-700 mb-1.5">
+                      Nationality
+                    </label>
+                    <input
+                      id="writer-nationality"
+                      type="text"
+                      autoComplete="off"
+                      value={nationality}
+                      onChange={(e) => setNationality(e.target.value)}
+                      placeholder="e.g. Bangladeshi"
+                      className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-slate-200 text-slate-800 focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand transition"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="writer-born" className="block text-sm font-medium text-slate-700 mb-1.5">
+                      Birth Year
+                    </label>
+                    <input
+                      id="writer-born"
+                      name="author_birth_year"
+                      type="text"
+                      inputMode="numeric"
+                      autoComplete="off"
+                      value={born}
+                      onChange={(e) => setBorn(e.target.value)}
+                      placeholder="e.g. 1978"
+                      className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-slate-200 bg-white text-slate-800 focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand transition"
+                    />
+                  </div>
+                </div>
 
-                  <div className="pt-2 flex items-center justify-end gap-3">
+                {/* Biographical Narrative */}
+                <div>
+                  <label htmlFor="writer-bio" className="block text-sm font-medium text-slate-700 mb-1.5">
+                    Author Biography
+                  </label>
+                  <textarea
+                    id="writer-bio"
+                    rows={4}
+                    value={bio}
+                    onChange={(e) => setBio(e.target.value)}
+                    placeholder="Share your literary background, notable accomplishments, and themes..."
+                    className="block w-full p-3.5 text-sm rounded-lg border border-slate-200 text-slate-800 focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand resize-none transition"
+                  />
+                </div>
+
+                {/* Literary Achievements & Awards */}
+                <div className="space-y-2.5">
+                  <label htmlFor="writer-awards" className="block text-sm font-medium text-slate-700">
+                    Awards &amp; Fellowships
+                  </label>
+                  <div className="flex items-center gap-2">
+                    <input
+                      id="writer-awards"
+                      type="text"
+                      autoComplete="off"
+                      value={awardInput}
+                      onChange={(e) => setAwardInput(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          handleAddAward();
+                        }
+                      }}
+                      placeholder="Type an award (e.g. Man Booker Prize Shortlist) and press Add"
+                      className="flex-1 min-w-0 px-3.5 py-2.5 text-sm rounded-lg border border-slate-200 text-slate-800 focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand transition"
+                    />
                     <button
                       type="button"
-                      onClick={() => navigate(`/author/${encodeURIComponent(activeWriterProfile.slug || activeWriterProfile.id)}`)}
-                      className="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 text-xs sm:text-sm font-semibold transition"
+                      onClick={handleAddAward}
+                      disabled={!awardInput.trim()}
+                      className="inline-flex items-center gap-1 px-3.5 py-2.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-purple-50 hover:border-brand/40 hover:text-brand text-xs sm:text-sm font-semibold text-slate-700 transition disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer flex-shrink-0"
                     >
-                      Cancel
-                    </button>
-                    <button
-                      type="submit"
-                      disabled={isSaving}
-                      className="px-6 py-2.5 rounded-xl bg-brand hover:bg-brand-dark text-white text-xs sm:text-sm font-semibold shadow-xs transition active:scale-[0.98] inline-flex items-center gap-1.5 disabled:opacity-60"
-                    >
-                      <HugeiconsIcon icon={Tick01Icon} size={16} />
-                      <span>{isSaving ? 'Saving...' : 'Save Author Profile'}</span>
+                      <HugeiconsIcon icon={PlusSignIcon} size={15} />
+                      <span>Add</span>
                     </button>
                   </div>
+
+                  {awardsList.length > 0 && (
+                    <div className="flex flex-wrap gap-2 pt-1">
+                      {awardsList.map((award, idx) => (
+                        <span
+                          key={`${award}-${idx}`}
+                          className="inline-flex items-center gap-2 pl-3 pr-2 py-1 rounded-full bg-[#FFFCEF] border border-amber-200/80 text-amber-900 text-xs font-medium shadow-2xs"
+                        >
+                          <span className="w-1.5 h-1.5 rounded-full bg-amber-500 flex-shrink-0" />
+                          <span>{award}</span>
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveAward(idx)}
+                            aria-label={`Remove ${award}`}
+                            className="w-4 h-4 rounded-full hover:bg-amber-200/70 text-amber-800 flex items-center justify-center text-xs leading-none cursor-pointer transition"
+                          >
+                            ×
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {identityError && (
+                  <p role="alert" className="text-xs text-rose-700 bg-rose-50 px-3.5 py-2.5 rounded-xl border border-rose-200">
+                    {identityError}
+                  </p>
+                )}
+
+                <div className="pt-2 flex items-center justify-end gap-3 border-t border-slate-100">
+                  <button
+                    type="button"
+                    onClick={() => navigate(`/author/${encodeURIComponent(activeWriterProfile.slug || activeWriterProfile.id)}`)}
+                    className="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 text-xs sm:text-sm font-semibold transition cursor-pointer"
+                  >
+                    View Profile
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={isSavingIdentity}
+                    className="px-5 py-2.5 rounded-xl bg-brand hover:bg-brand-dark text-white text-xs sm:text-sm font-semibold shadow-xs transition active:scale-[0.98] inline-flex items-center gap-1.5 disabled:opacity-60 cursor-pointer"
+                  >
+                    <HugeiconsIcon icon={Tick01Icon} size={16} />
+                    <span>{isSavingIdentity ? 'Saving...' : 'Save Identity & Bio'}</span>
+                  </button>
                 </div>
               </div>
-            </section>
-          </form>
+            </form>
+          </section>
+
+          {/* CARD 2: ONLINE PRESENCE */}
+          <section id="writer-online" aria-labelledby="heading-writer-online">
+            <form
+              onSubmit={handleSaveOnline}
+              autoComplete="off"
+              className="bg-white rounded-3xl border border-slate-200/90 shadow-card p-5 sm:p-6"
+            >
+              <SectionCardHeader
+                headingId="heading-writer-online"
+                title="Online Presence & Socials"
+                subtitle="Connect readers to your official website and verified social profiles."
+                icon={Globe02Icon}
+                iconBoxClass="bg-purple-100 text-brand"
+              />
+
+              <div className="pt-4 space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div>
+                    <label htmlFor="writer-website" className="block text-sm font-medium text-slate-700 mb-1.5">
+                      Official Website
+                    </label>
+                    <input
+                      id="writer-website"
+                      type="url"
+                      autoComplete="off"
+                      value={websiteUrl}
+                      onChange={(e) => setWebsiteUrl(e.target.value)}
+                      placeholder="https://..."
+                      className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-slate-200 text-slate-800 focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand transition"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="writer-twitter" className="block text-sm font-medium text-slate-700 mb-1.5">
+                      Twitter / X
+                    </label>
+                    <input
+                      id="writer-twitter"
+                      type="text"
+                      autoComplete="off"
+                      value={twitter}
+                      onChange={(e) => setTwitter(e.target.value)}
+                      placeholder="@handle"
+                      className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-slate-200 text-slate-800 focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand transition"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="writer-instagram" className="block text-sm font-medium text-slate-700 mb-1.5">
+                      Instagram
+                    </label>
+                    <input
+                      id="writer-instagram"
+                      type="text"
+                      autoComplete="off"
+                      value={instagram}
+                      onChange={(e) => setInstagram(e.target.value)}
+                      placeholder="@handle"
+                      className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-slate-200 text-slate-800 focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand transition"
+                    />
+                  </div>
+                </div>
+
+                {onlineError && (
+                  <p role="alert" className="text-xs text-rose-700 bg-rose-50 px-3.5 py-2.5 rounded-xl border border-rose-200">
+                    {onlineError}
+                  </p>
+                )}
+
+                <div className="pt-2 flex items-center justify-end gap-3 border-t border-slate-100">
+                  <button
+                    type="submit"
+                    disabled={isSavingOnline}
+                    className="px-5 py-2.5 rounded-xl bg-brand hover:bg-brand-dark text-white text-xs sm:text-sm font-semibold shadow-xs transition active:scale-[0.98] inline-flex items-center gap-1.5 disabled:opacity-60 cursor-pointer"
+                  >
+                    <HugeiconsIcon icon={Tick01Icon} size={16} />
+                    <span>{isSavingOnline ? 'Saving...' : 'Save Online Presence'}</span>
+                  </button>
+                </div>
+              </div>
+            </form>
+          </section>
 
           {/* CARD 3: PUBLISHED BIBLIOGRAPHY */}
           <section id="writer-bibliography" aria-labelledby="heading-writer-bibliography">

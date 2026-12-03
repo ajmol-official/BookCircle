@@ -601,7 +601,7 @@ const BookCircleMain: React.FC = () => {
 
   const { exchanges, actionRequiredTotal, createBorrowRequest, createGiftClaim } = useExchanges();
   const { openFloatingChat, totalUnreadCount, conversations } = useMessaging();
-  const { isAdminReviewOpen, closeAdminReview, allAuthors: authorsList } = useWriter();
+  const { isAdminReviewOpen, closeAdminReview, allAuthors: authorsList, activeWriterProfile } = useWriter();
 
   const handleOpenFloatingChat = (name: string, bookTitle?: string) => {
     openFloatingChat(name, bookTitle);
@@ -662,6 +662,31 @@ const BookCircleMain: React.FC = () => {
     if (path === '/activity' || path === '/requests') return 'activity';
     if (path === '/messages') return 'messages';
     if (path === '/profile') return 'profile';
+    if ((path === '/author/edit' || path === '/writer/edit') && currentUser) {
+      return 'profile';
+    }
+    if (path.startsWith('/author/') && currentUser) {
+      const segment = decodeURIComponent(path.replace(/^\/author\//, '')).trim();
+      const matchedAuthor = authorsList.find((a) => matchesAuthorIdentifier(a, segment));
+      const isOwnAuthor =
+        Boolean(activeWriterProfile && matchesAuthorIdentifier(activeWriterProfile, segment)) ||
+        Boolean(
+          matchedAuthor &&
+            (matchedAuthor.claimedUserId === currentUser.id ||
+              (currentUser.writerStatus === 'approved' &&
+                currentUser.writerProfileId &&
+                (currentUser.writerProfileId === matchedAuthor.id ||
+                  currentUser.writerProfileId === matchedAuthor.slug)))
+        ) ||
+        Boolean(
+          currentUser.writerStatus === 'approved' &&
+            currentUser.writerProfileId &&
+            segment.toLowerCase() === currentUser.writerProfileId.toLowerCase()
+        );
+      if (isOwnAuthor) {
+        return 'profile';
+      }
+    }
     if (path.startsWith('/reader/') && currentUser) {
       const segment = decodeURIComponent(path.replace(/^\/reader\//, '')).toLowerCase().trim();
       const ownSlug = toReaderSlug(currentUser.displayName);
@@ -677,7 +702,7 @@ const BookCircleMain: React.FC = () => {
     if (path === '/how-we-work' || path === '/how-it-works') return 'how-we-work';
     if (path === '/who-we-are') return 'who-we-are';
     return '';
-  }, [location.pathname, currentUser]);
+  }, [location.pathname, currentUser, activeWriterProfile, authorsList]);
 
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [searchQuery, setSearchQuery] = useState<string>('');
