@@ -65,7 +65,6 @@ import {
   getOrCreateAuthor,
   generateAuthorSlug,
   getBooksByAuthor,
-  getAllAuthors,
   matchesAuthorIdentifier,
   authorMatchesSearch,
   normalizeAuthorText
@@ -286,48 +285,81 @@ const BookReviewsRoute: React.FC<{
   return <BookReviewsPage book={book} onSelectAuthor={onSelectAuthor} />;
 };
 
+const toReaderSlug = (value?: string): string =>
+  (value || '').trim().toLowerCase().replace(/\s+/g, '-');
+
 // ─── READER PROFILE ROUTE WRAPPER ─────────────────────────────────────
 const ReaderProfileRoute: React.FC<{
   readersList: Reader[];
   booksList: Book[];
+  currentUserShelfBooks: Book[];
+  isInitialLoading: boolean;
   onSelectBook: (book: Book) => void;
   onSelectAuthor?: (authorName: string, authorId?: string) => void;
   onRequestBorrow: (b: Book, owner?: string) => void;
   onSendMessage: (ownerName: string) => void;
-}> = ({ readersList, booksList, onSelectBook, onSelectAuthor, onRequestBorrow, onSendMessage }) => {
+}> = ({
+  readersList,
+  booksList,
+  currentUserShelfBooks,
+  isInitialLoading,
+  onSelectBook,
+  onSelectAuthor,
+  onRequestBorrow,
+  onSendMessage,
+}) => {
   const { readerId } = useParams<{ readerId: string }>();
+  const { currentUser } = useAuth();
   const navigate = useNavigate();
 
+  const decoded = useMemo(
+    () => (readerId ? decodeURIComponent(readerId).toLowerCase().trim() : ''),
+    [readerId]
+  );
+
+  const isOwnReaderProfile = Boolean(
+    currentUser &&
+      decoded &&
+      (decoded === currentUser.id.toLowerCase() ||
+        (currentUser.displayName &&
+          (decoded === currentUser.displayName.toLowerCase().trim() ||
+            decoded === toReaderSlug(currentUser.displayName))))
+  );
+
   const reader = useMemo(() => {
-    if (!readerId) return null;
-    const decoded = decodeURIComponent(readerId).toLowerCase().trim();
+    if (!decoded) return null;
     const match = readersList.find(
       (r) =>
         r.id.toLowerCase() === decoded ||
-        r.name.toLowerCase().trim() === decoded
+        r.name.toLowerCase().trim() === decoded ||
+        toReaderSlug(r.name) === decoded
     );
     if (match) return match;
 
-    const matchingBooksCount = booksList.filter(
+    const matchingBooks = booksList.filter(
       (b) =>
         (b.ownerId && b.ownerId.toLowerCase().trim() === decoded) ||
-        b.ownerName.toLowerCase().trim() === decoded
-    ).length;
+        b.ownerName.toLowerCase().trim() === decoded ||
+        toReaderSlug(b.ownerName) === decoded
+    );
 
     // If neither a profile nor any book exists (e.g. deleted user), render Reader Profile Not Found
-    if (matchingBooksCount === 0) {
+    if (matchingBooks.length === 0) {
       return null;
     }
 
-    // Dynamic reader fallback if navigated by name when matching books exist
+    const displayName =
+      matchingBooks[0].ownerName || decodeURIComponent(readerId || '').replace(/-/g, ' ');
+
+    // Dynamic reader fallback if navigated by name/slug when matching books exist
     return {
-      id: `reader-${decoded.replace(/\s+/g, '-')}`,
-      name: decodeURIComponent(readerId),
+      id: matchingBooks[0].ownerId || `reader-${decoded.replace(/\s+/g, '-')}`,
+      name: displayName,
       avatar: '',
       distance: 'Nearby Neighborhood',
       location: 'Nearby Neighborhood',
       memberSince: 'Recently Joined',
-      booksAvailable: matchingBooksCount,
+      booksAvailable: matchingBooks.length,
       rating: 5.0,
       totalBorrows: 0,
       trustTier: 'Tier 1 · Novice Reader',
@@ -336,7 +368,25 @@ const ReaderProfileRoute: React.FC<{
       favoriteGenres: ['All', 'Fiction', 'Non-fiction'],
       verified: true,
     } as Reader;
-  }, [readersList, booksList, readerId]);
+  }, [readersList, booksList, readerId, decoded]);
+
+  if (isOwnReaderProfile) {
+    return (
+      <ProfilePage
+        onSelectBook={onSelectBook}
+        onSelectAuthor={onSelectAuthor}
+        myBooks={currentUserShelfBooks}
+      />
+    );
+  }
+
+  if (isInitialLoading && !reader) {
+    return (
+      <div className="py-24 flex justify-center">
+        <div className="w-8 h-8 border-2 border-brand border-t-transparent rounded-full animate-spin" />
+      </div>
+    );
+  }
 
   if (!reader) {
     return (
@@ -460,25 +510,16 @@ const AuthorProfileRoute: React.FC<{
 
 // ─── USER PROFILE ROUTE WRAPPER (READER OR WRITER PROFILE) ─────────────
 const UserProfileRoute: React.FC<{
-  booksList: Book[];
   currentUserShelfBooks: Book[];
   onSelectBook: (book: Book) => void;
   onSelectAuthor: (authorName: string, authorId?: string) => void;
-  onSelectOwner: (ownerName: string) => void;
-  onQuickBorrow?: (book: Book) => void;
-  onOpenAddBook?: (initialBook?: any) => void;
 }> = ({
-  booksList,
   currentUserShelfBooks,
   onSelectBook,
   onSelectAuthor,
-  onSelectOwner,
-  onQuickBorrow,
-  onOpenAddBook,
 }) => {
   const { experienceMode, activeWriterProfile, allAuthors } = useWriter();
   const { currentUser } = useAuth();
-  const navigate = useNavigate();
 
   // Robust target writer resolution
   const targetWriter = useMemo(() => {
@@ -499,30 +540,19 @@ const UserProfileRoute: React.FC<{
     return null;
   }, [activeWriterProfile, currentUser, allAuthors]);
 
-  // If in Writer Mode with an approved Writer profile, render the official Writer Profile!
+  // If in Writer Mode with an approved Writer profile, redirect /profile to /author/:slug so the URL bar is always shareable
   if (experienceMode === 'writer' && (activeWriterProfile || targetWriter)) {
     const writer = activeWriterProfile || targetWriter!;
-    const authorWorks = getCatalogWorksForAuthor(writer.name, booksList);
-    const authorCopies = getBooksByAuthor(booksList, writer.name);
-
-    return (
-      <AuthorProfilePage
-        author={writer}
-        works={authorWorks}
-        books={authorCopies}
-        onSelectWork={(work) => navigate(`/book/${encodeURIComponent(work.id)}`)}
-        onSelectBook={onSelectBook}
-        onSelectAuthor={onSelectAuthor}
-        onSelectOwner={onSelectOwner}
-        onQuickBorrow={onQuickBorrow}
-        onOpenAddBook={() => onOpenAddBook?.({ author: writer.name })}
-        onBack={() => navigate('/books')}
-        isUserProfileView={true}
-      />
-    );
+    return <Navigate to={`/author/${encodeURIComponent(writer.slug || writer.id)}`} replace />;
   }
 
-  // Otherwise, render the standard Reader Profile
+  // If signed in as a Reader, redirect /profile to /reader/:slug so the URL bar is always clean and shareable
+  if (currentUser) {
+    const readerSlug = toReaderSlug(currentUser.displayName) || currentUser.id;
+    return <Navigate to={`/reader/${encodeURIComponent(readerSlug)}`} replace />;
+  }
+
+  // Guest fallback: render Reader Profile showcase / sign-in prompt
   return (
     <ProfilePage
       onSelectBook={onSelectBook}
@@ -571,7 +601,7 @@ const BookCircleMain: React.FC = () => {
 
   const { exchanges, actionRequiredTotal, createBorrowRequest, createGiftClaim } = useExchanges();
   const { openFloatingChat, totalUnreadCount, conversations } = useMessaging();
-  const { isAdminReviewOpen, closeAdminReview } = useWriter();
+  const { isAdminReviewOpen, closeAdminReview, allAuthors: authorsList } = useWriter();
 
   const handleOpenFloatingChat = (name: string, bookTitle?: string) => {
     openFloatingChat(name, bookTitle);
@@ -632,12 +662,22 @@ const BookCircleMain: React.FC = () => {
     if (path === '/activity' || path === '/requests') return 'activity';
     if (path === '/messages') return 'messages';
     if (path === '/profile') return 'profile';
+    if (path.startsWith('/reader/') && currentUser) {
+      const segment = decodeURIComponent(path.replace(/^\/reader\//, '')).toLowerCase().trim();
+      const ownSlug = toReaderSlug(currentUser.displayName);
+      if (
+        segment === currentUser.id.toLowerCase() ||
+        (ownSlug && segment === ownSlug)
+      ) {
+        return 'profile';
+      }
+    }
     if (path === '/readers') return 'readers';
     if (path === '/settings') return 'settings';
     if (path === '/how-we-work' || path === '/how-it-works') return 'how-we-work';
     if (path === '/who-we-are') return 'who-we-are';
     return '';
-  }, [location.pathname]);
+  }, [location.pathname, currentUser]);
 
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -687,7 +727,6 @@ const BookCircleMain: React.FC = () => {
   // Dynamic books collection with live availability tracking
   const [booksList, setBooksList] = useState<Book[]>(mockBooks);
   const [readersList, setReadersList] = useState<Reader[]>(mockReaders);
-  const authorsList = useMemo(() => getAllAuthors(), []);
   const [isInitialLoading, setIsInitialLoading] = useState<boolean>(true);
 
   // Load live books and readers from database (Supabase) if available, with graceful fallback to mock data
@@ -961,7 +1000,7 @@ const BookCircleMain: React.FC = () => {
 
       return matchesCategory && matchesSearch;
     });
-  }, [discoveryBooksList, selectedCategory, searchQuery]);
+  }, [discoveryBooksList, authorsList, selectedCategory, searchQuery]);
 
   const handleSelectBook = (book: Book) => {
     navigate(`/book/${book.id}`);
@@ -1475,6 +1514,11 @@ const BookCircleMain: React.FC = () => {
           />
 
           <Route
+            path="/author/edit"
+            element={<WriterEditPage booksList={discoveryBooksList} />}
+          />
+
+          <Route
             path="/author/:authorId"
             element={
               <AuthorProfileRoute
@@ -1550,13 +1594,9 @@ const BookCircleMain: React.FC = () => {
             path="/profile"
             element={
               <UserProfileRoute
-                booksList={discoveryBooksList}
                 currentUserShelfBooks={currentUserShelfBooks}
                 onSelectBook={handleSelectBook}
                 onSelectAuthor={handleSelectAuthor}
-                onSelectOwner={handleSelectOwner}
-                onQuickBorrow={handleQuickBorrow}
-                onOpenAddBook={handleOpenAddBook}
               />
             }
           />
@@ -1600,7 +1640,7 @@ const BookCircleMain: React.FC = () => {
 
           <Route
             path="/writer/edit"
-            element={<WriterEditPage booksList={discoveryBooksList} />}
+            element={<Navigate to="/author/edit" replace />}
           />
 
           <Route
@@ -1609,6 +1649,8 @@ const BookCircleMain: React.FC = () => {
               <ReaderProfileRoute
                 readersList={syncedReadersList}
                 booksList={syncedBooksList}
+                currentUserShelfBooks={currentUserShelfBooks}
+                isInitialLoading={isInitialLoading}
                 onSelectBook={handleSelectBook}
                 onSelectAuthor={handleSelectAuthor}
                 onRequestBorrow={handleDetailsRequestBorrow}
@@ -1638,7 +1680,7 @@ const BookCircleMain: React.FC = () => {
           <Route path="/terms" element={<TermsPage />} />
 
           <Route
-            path="/admin/writers"
+            path="/admin/authors"
             element={
               <div className="py-12 px-4 max-w-4xl mx-auto text-center">
                 <AdminWriterReviewModal
@@ -1647,6 +1689,11 @@ const BookCircleMain: React.FC = () => {
                 />
               </div>
             }
+          />
+
+          <Route
+            path="/admin/writers"
+            element={<Navigate to="/admin/authors" replace />}
           />
 
           <Route

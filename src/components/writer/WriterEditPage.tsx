@@ -201,7 +201,7 @@ export const WriterEditPage: React.FC<WriterEditPageProps> = ({ booksList = [] }
           instagram: instagram.trim() || undefined,
         },
       });
-      showToast('Writer profile updated successfully!');
+      showToast('Author profile updated successfully!');
     } finally {
       setIsSaving(false);
     }
@@ -248,10 +248,10 @@ export const WriterEditPage: React.FC<WriterEditPageProps> = ({ booksList = [] }
             <HugeiconsIcon icon={SparklesIcon} size={26} />
           </div>
           <h1 className="font-serif text-2xl sm:text-3xl font-semibold text-slate-900">
-            No Writer Profile Found
+            No Author Profile Found
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 max-w-md mx-auto leading-relaxed">
-            Create or claim your official writer profile first to customize your author details, published bibliography, and verification status.
+            Create or claim your official author profile first to customize your author details, published bibliography, and verification status.
           </p>
           <div className="flex items-center justify-center gap-3 pt-2">
             <button
@@ -266,7 +266,7 @@ export const WriterEditPage: React.FC<WriterEditPageProps> = ({ booksList = [] }
               onClick={() => openWriterOnboarding()}
               className="px-5 py-2.5 rounded-xl bg-brand hover:bg-brand-dark text-white text-xs sm:text-sm font-semibold shadow-xs transition"
             >
-              Create Writer Profile
+              Create Author Profile
             </button>
           </div>
         </div>
@@ -304,10 +304,10 @@ export const WriterEditPage: React.FC<WriterEditPageProps> = ({ booksList = [] }
           <span className="text-slate-300">/</span>
           <button
             type="button"
-            onClick={() => navigate('/profile')}
+            onClick={() => navigate(`/author/${encodeURIComponent(activeWriterProfile.slug || activeWriterProfile.id)}`)}
             className="hover:text-brand font-medium transition-colors"
           >
-            Writer Profile
+            Author Profile
           </button>
           <span className="text-slate-300">/</span>
           <span className="text-slate-800 font-semibold">Edit Profile</span>
@@ -319,11 +319,11 @@ export const WriterEditPage: React.FC<WriterEditPageProps> = ({ booksList = [] }
         <div>
           <div className="flex items-center gap-2.5">
             <h1 className="font-serif text-3xl sm:text-4xl font-semibold text-slate-900 tracking-tight">
-              Edit Writer Profile
+              Edit Author Profile
             </h1>
             <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-brand/10 text-brand text-xs font-semibold">
               <HugeiconsIcon icon={SparklesIcon} size={13} />
-              <span>Writer Studio</span>
+              <span>Author Studio</span>
             </span>
           </div>
           <p className="text-xs sm:text-sm text-slate-500 mt-1">
@@ -343,8 +343,8 @@ export const WriterEditPage: React.FC<WriterEditPageProps> = ({ booksList = [] }
             type="button"
             onClick={handleShareProfile}
             className="p-2.5 rounded-xl border border-slate-200 bg-white hover:border-brand/40 hover:text-brand text-slate-600 transition shadow-2xs"
-            title="Share official writer profile"
-            aria-label="Share writer profile"
+            title="Share official author profile"
+            aria-label="Share author profile"
           >
             <HugeiconsIcon icon={Share01Icon} size={18} />
           </button>
@@ -380,7 +380,7 @@ export const WriterEditPage: React.FC<WriterEditPageProps> = ({ booksList = [] }
                   <div className="flex items-center gap-1 mt-1.5">
                     <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200/60">
                       <HugeiconsIcon icon={ShieldCheckIcon} size={12} />
-                      <span>{activeWriterProfile.isVerified ? 'Verified Writer' : 'Unverified Writer'}</span>
+                      <span>{activeWriterProfile.isVerified ? 'Verified Author' : 'Unverified Author'}</span>
                     </span>
                   </div>
                 </div>
@@ -388,7 +388,7 @@ export const WriterEditPage: React.FC<WriterEditPageProps> = ({ booksList = [] }
             </div>
 
             {/* Section Quick Navigation */}
-            <nav aria-label="Writer profile sections" className="p-3">
+            <nav aria-label="Author profile sections" className="p-3">
               <div className="space-y-1">
                 <button
                   type="button"
@@ -489,11 +489,11 @@ export const WriterEditPage: React.FC<WriterEditPageProps> = ({ booksList = [] }
             <div className="flex items-center gap-2">
               <HugeiconsIcon icon={SparklesIcon} size={16} className="text-brand" />
               <span className="text-xs font-semibold text-slate-800">
-                Active Mode: {experienceMode === 'writer' ? 'Writer' : 'Reader'}
+                Active Mode: {experienceMode === 'writer' ? 'Author' : 'Reader'}
               </span>
             </div>
             <p className="text-xs text-slate-600 leading-relaxed">
-              Switch between your official Writer profile and neighborhood Reader shelf anytime.
+              Switch between your official Author profile and neighborhood Reader shelf anytime.
             </p>
             <button
               type="button"
@@ -504,7 +504,7 @@ export const WriterEditPage: React.FC<WriterEditPageProps> = ({ booksList = [] }
               }}
               className="w-full py-2 px-3 rounded-xl border border-slate-200 bg-white hover:border-brand/40 hover:text-brand text-xs font-semibold text-slate-700 transition"
             >
-              {experienceMode === 'writer' ? 'Switch to Reader Mode' : 'Switch to Writer Mode'}
+              {experienceMode === 'writer' ? 'Switch to Reader Mode' : 'Switch to Author Mode'}
             </button>
           </div>
         </aside>
@@ -756,7 +756,7 @@ export const WriterEditPage: React.FC<WriterEditPageProps> = ({ booksList = [] }
                   <div className="pt-2 flex items-center justify-end gap-3">
                     <button
                       type="button"
-                      onClick={() => navigate('/profile')}
+                      onClick={() => navigate(`/author/${encodeURIComponent(activeWriterProfile.slug || activeWriterProfile.id)}`)}
                       className="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 text-xs sm:text-sm font-semibold transition"
                     >
                       Cancel
@@ -767,7 +767,7 @@ export const WriterEditPage: React.FC<WriterEditPageProps> = ({ booksList = [] }
                       className="px-6 py-2.5 rounded-xl bg-brand hover:bg-brand-dark text-white text-xs sm:text-sm font-semibold shadow-xs transition active:scale-[0.98] inline-flex items-center gap-1.5 disabled:opacity-60"
                     >
                       <HugeiconsIcon icon={Tick01Icon} size={16} />
-                      <span>{isSaving ? 'Saving...' : 'Save Writer Profile'}</span>
+                      <span>{isSaving ? 'Saving...' : 'Save Author Profile'}</span>
                     </button>
                   </div>
                 </div>
@@ -978,7 +978,7 @@ export const WriterEditPage: React.FC<WriterEditPageProps> = ({ booksList = [] }
             <div className="bg-white rounded-3xl border border-slate-200/90 shadow-card p-5 sm:p-6">
               <SectionCardHeader
                 headingId="heading-writer-verification"
-                title="Writer Verification"
+                title="Author Verification"
                 subtitle="Submit a valid ID or official publishing proof to verify your author badge."
                 icon={ShieldCheckIcon}
                 iconBoxClass="bg-emerald-100 text-emerald-700"
@@ -995,7 +995,7 @@ export const WriterEditPage: React.FC<WriterEditPageProps> = ({ booksList = [] }
                     Legal Document Verification (Coming Soon)
                   </p>
                   <p className="text-xs text-slate-500 leading-relaxed">
-                    Writers will be able to upload a government ID or publisher verification document directly from this section to verify identity safely.
+                    Authors will be able to upload a government ID or publisher verification document directly from this section to verify identity safely.
                   </p>
                 </div>
               </div>

@@ -287,7 +287,7 @@ export const AuthorProfilePage: React.FC<AuthorProfilePageProps> = ({
           onToggleFollow={handleToggleFollow}
           onShare={handleShare}
           isOwner={isOwner}
-          onEditProfile={() => navigate('/writer/edit')}
+          onEditProfile={() => navigate('/author/edit')}
         />
 
         {/* ─── SECTION B: Published Books Catalogue ─── */}

@@ -231,7 +231,7 @@ export const WriterOnboardingModal: React.FC = () => {
                   {userApplication.status === 'changes_requested' ? 'Action Needed' : 'Under Editorial Review'}
                 </span>
                 <h2 id="writer-onboarding-title" className="font-serif text-xl sm:text-2xl font-bold text-slate-900 mt-0.5">
-                  Writer Application Status
+                  Author Application Status
                 </h2>
               </div>
             </div>
@@ -289,10 +289,10 @@ export const WriterOnboardingModal: React.FC = () => {
                 <HugeiconsIcon icon={SparklesIcon} size={28} />
               </div>
               <h2 id="writer-onboarding-title" className="font-serif text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
-                Join BookCircle as a Writer
+                Join BookCircle as an Author
               </h2>
               <p className="text-xs sm:text-sm text-slate-600 mt-2 leading-relaxed">
-                Are you an author? Join BookCircle and create your official writer profile to connect with readers and showcase your published works.
+                Are you an author? Join BookCircle and create your official author profile to connect with readers and showcase your published works.
               </p>
             </div>
 
@@ -364,14 +364,14 @@ export const WriterOnboardingModal: React.FC = () => {
                     <HugeiconsIcon icon={ArrowRight01Icon} size={16} className="text-slate-400 group-hover:text-brand group-hover:translate-x-0.5 transition-transform" />
                   </div>
                   <h3 className="font-serif text-base sm:text-lg font-bold text-slate-900 group-hover:text-brand transition-colors">
-                    Create a New Writer Profile
+                    Create a New Author Profile
                   </h3>
                   <p className="text-xs text-slate-500 mt-1.5 leading-relaxed">
                     I am an author new to BookCircle. I want to build my official author profile from scratch.
                   </p>
                 </div>
                 <span className="mt-4 text-xs font-semibold text-brand inline-flex items-center gap-1">
-                  Create Writer Profile →
+                  Create Author Profile →
                 </span>
               </button>
             </div>
@@ -593,10 +593,10 @@ export const WriterOnboardingModal: React.FC = () => {
           <form onSubmit={handleSubmitNewAuthor} className="flex flex-col flex-1 min-h-0">
             <div className="flex-shrink-0 pr-8">
               <span className="text-[11px] font-bold tracking-wider uppercase text-brand bg-brand/10 px-2.5 py-0.5 rounded-full">
-                Writer Profile
+                Author Profile
               </span>
               <h2 id="writer-onboarding-title" className="font-serif text-xl font-semibold text-slate-900 mt-1">
-                Create Your Official Writer Profile
+                Create Your Official Author Profile
               </h2>
               <p className="text-xs sm:text-sm text-slate-500 mt-1">
                 Build your author identity on BookCircle. You can submit verification documents anytime later from Edit Profile.
@@ -766,7 +766,7 @@ export const WriterOnboardingModal: React.FC = () => {
                 disabled={isSubmitting}
                 className="flex-1 py-2.5 rounded-lg bg-brand hover:bg-brand-dark text-white text-xs sm:text-sm font-semibold transition shadow-sm disabled:opacity-50"
               >
-                {isSubmitting ? 'Creating Profile...' : 'Create Writer Profile'}
+                {isSubmitting ? 'Creating Profile...' : 'Create Author Profile'}
               </button>
             </div>
           </form>
@@ -787,17 +787,17 @@ export const WriterOnboardingModal: React.FC = () => {
               </div>
 
               <h2 id="writer-onboarding-title" className="font-serif text-2xl font-bold text-slate-900">
-                Writer Profile Verified & Active!
+                Author Profile Verified & Active!
               </h2>
               <p className="text-xs sm:text-sm text-slate-600 mt-2 max-w-md mx-auto leading-relaxed">
-                Your writer profile has been automatically approved and linked to your BookCircle account.
+                Your author profile has been automatically approved and linked to your BookCircle account.
               </p>
 
               <div className="mt-5 p-4 rounded-xl bg-slate-50 border border-slate-200/80 text-left text-xs text-slate-600 space-y-2 max-w-md mx-auto">
-                <p className="font-semibold text-slate-800">Your writer capabilities are now active:</p>
-                <p>• <strong>Verified Writer Badge:</strong> Your official author profile displays the verified badge.</p>
-                <p>• <strong>Writer Mode:</strong> You can switch between Reader and Writer experiences anytime via your profile dropdown.</p>
-                <p>• <strong>Writer Dashboard:</strong> Edit your biography, website, and curate your published bibliography.</p>
+                <p className="font-semibold text-slate-800">Your author capabilities are now active:</p>
+                <p>• <strong>Verified Author Badge:</strong> Your official author profile displays the verified badge.</p>
+                <p>• <strong>Author Mode:</strong> You can switch between Reader and Author experiences anytime via your profile dropdown.</p>
+                <p>• <strong>Author Studio:</strong> Edit your biography, website, and curate your published bibliography.</p>
               </div>
 
               <div className="flex items-center justify-center gap-3 mt-7">
@@ -813,12 +813,12 @@ export const WriterOnboardingModal: React.FC = () => {
                   type="button"
                   onClick={() => {
                     closeWriterOnboarding();
-                    navigate('/writer/edit');
+                    navigate('/author/edit');
                   }}
                   className="px-6 py-2.5 rounded-lg bg-brand text-white text-xs sm:text-sm font-semibold hover:bg-brand/90 transition shadow-sm inline-flex items-center gap-1.5"
                 >
                 <HugeiconsIcon icon={SparklesIcon} size={15} />
-                <span>Edit Writer Profile</span>
+                <span>Edit Author Profile</span>
               </button>
             </div>
           </div>

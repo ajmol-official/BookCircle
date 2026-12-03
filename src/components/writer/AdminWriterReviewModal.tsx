@@ -60,7 +60,7 @@ export const AdminWriterReviewModal: React.FC<AdminWriterReviewModalProps> = ({
   const handleApprove = async (app: WriterApplication) => {
     try {
       await approveApplication(app.id);
-      setFeedbackToast(`Approved writer profile for "${app.applicantName}"!`);
+      setFeedbackToast(`Approved author profile for "${app.applicantName}"!`);
       setTimeout(() => setFeedbackToast(null), 3000);
     } catch (err: any) {
       alert(err.message || 'Error approving application');
@@ -130,7 +130,7 @@ export const AdminWriterReviewModal: React.FC<AdminWriterReviewModalProps> = ({
               Admin Access Restricted
             </h2>
             <p className="text-xs sm:text-sm text-slate-600 mt-2 leading-relaxed">
-              This designated review portal is restricted to authorized BookCircle editorial administrators. You do not have permissions to review or approve writer applications.
+              This designated review portal is restricted to authorized BookCircle editorial administrators. You do not have permissions to review or approve author applications.
             </p>
             <div className="mt-4 p-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-500 text-xs">
               Logged in as: <strong className="text-slate-800">{currentUser?.email || currentUser?.displayName || 'Guest'}</strong>
@@ -162,7 +162,7 @@ export const AdminWriterReviewModal: React.FC<AdminWriterReviewModalProps> = ({
                     <span className="text-xs text-slate-400">• Restricted Area</span>
                   </div>
                   <h2 id="admin-review-title" className="font-serif text-xl sm:text-2xl font-bold text-slate-900 mt-0.5">
-                    Writer Onboarding & Claims Management
+                    Author Onboarding & Claims Management
                   </h2>
                 </div>
               </div>
@@ -223,7 +223,7 @@ export const AdminWriterReviewModal: React.FC<AdminWriterReviewModalProps> = ({
               <form onSubmit={handleConfirmAction} className="p-4 rounded-xl bg-amber-50/70 border border-amber-200 mb-5 space-y-3">
                 <div className="flex items-center justify-between pb-1 border-b border-amber-200">
                   <h4 className="font-serif text-sm font-bold text-amber-900">
-                    {actionType === 'reject' ? 'Reject Writer Application' : 'Request Changes / Additional Proof'}
+                    {actionType === 'reject' ? 'Reject Author Application' : 'Request Changes / Additional Proof'}
                   </h4>
                   <button
                     type="button"
@@ -283,7 +283,7 @@ export const AdminWriterReviewModal: React.FC<AdminWriterReviewModalProps> = ({
                 {pendingApps.length === 0 ? (
                   <div className="text-center py-12 bg-slate-50 rounded-xl border border-slate-100">
                     <p className="text-slate-500 text-sm font-medium">
-                      All writer claims and applications are up to date! 🎉
+                      All author claims and applications are up to date! 🎉
                     </p>
                   </div>
                 ) : (
@@ -356,7 +356,7 @@ export const AdminWriterReviewModal: React.FC<AdminWriterReviewModalProps> = ({
                           {/* Target Author / Proposed Profile */}
                           <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/70">
                             <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                              {app.type === 'claim_existing' ? 'Target Author in Catalog' : 'Proposed Writer Profile'}
+                              {app.type === 'claim_existing' ? 'Target Author in Catalog' : 'Proposed Author Profile'}
                             </span>
                             {app.type === 'claim_existing' ? (
                               <div>

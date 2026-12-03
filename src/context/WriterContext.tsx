@@ -3,6 +3,8 @@ import type { Author } from '../types/author';
 import type { WriterApplication, AuthorWorkSuggestion } from '../types/writer';
 import { initialAuthors, generateAuthorSlug } from '../data/authors';
 import { useAuth } from './AuthContext';
+import { supabase, isSupabaseConfigured } from '../lib/supabase';
+import { cleanAvatarUrl } from '../utils/avatarUtils';
 
 const STORAGE_KEYS = {
   APPLICATIONS: 'bookcircle_writer_applications',
@@ -10,6 +12,74 @@ const STORAGE_KEYS = {
   WORK_SUGGESTIONS: 'bookcircle_writer_work_suggestions',
   EXPERIENCE_MODE: 'bookcircle_experience_mode',
 };
+
+const isUuid = (val?: string | null): boolean =>
+  Boolean(val && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val));
+
+function mapDbRowToAuthor(row: any): Author {
+  return {
+    id: row.id,
+    slug: row.slug,
+    name: row.name,
+    penName: row.pen_name || undefined,
+    nativeName: row.native_name || undefined,
+    profession: row.profession || undefined,
+    photo: row.photo || undefined,
+    nationality: row.nationality || undefined,
+    countryFlag: row.country_flag || undefined,
+    born: row.born || undefined,
+    birthPlace: row.birth_place || undefined,
+    bio: row.bio || undefined,
+    websiteUrl: row.website_url || undefined,
+    literaryAchievements: Array.isArray(row.literary_achievements) ? row.literary_achievements : undefined,
+    notableWorks: Array.isArray(row.notable_works) ? row.notable_works : undefined,
+    socialLinks: row.social_links && typeof row.social_links === 'object' ? row.social_links : undefined,
+    isClaimed: Boolean(row.is_claimed),
+    isVerified: Boolean(row.is_verified),
+    claimedUserId: row.user_id || undefined,
+    followersCount: typeof row.followers_count === 'number' ? row.followers_count : 1,
+  };
+}
+
+async function upsertWriterProfileToSupabase(author: Author, ownerUserId?: string): Promise<boolean> {
+  if (!isSupabaseConfigured() || !isUuid(ownerUserId)) return false;
+  try {
+    const payload = {
+      id: author.id,
+      slug: author.slug || generateAuthorSlug(author.name),
+      user_id: ownerUserId,
+      name: author.name,
+      pen_name: author.penName || null,
+      native_name: author.nativeName || null,
+      profession: author.profession || null,
+      photo: author.photo || null,
+      nationality: author.nationality || null,
+      country_flag: author.countryFlag || null,
+      born: author.born || null,
+      birth_place: author.birthPlace || null,
+      bio: author.bio || null,
+      website_url: author.websiteUrl || null,
+      literary_achievements: author.literaryAchievements || [],
+      notable_works: author.notableWorks || [],
+      social_links: author.socialLinks || {},
+      is_claimed: author.isClaimed ?? true,
+      is_verified: author.isVerified ?? true,
+      followers_count: author.followersCount ?? 1,
+      updated_at: new Date().toISOString(),
+    };
+    const { error } = await supabase
+      .from('writer_profiles')
+      .upsert(payload, { onConflict: 'id' });
+    if (error) {
+      console.warn('Could not sync writer profile to Supabase:', error.message);
+      return false;
+    }
+    return true;
+  } catch (err) {
+    console.warn('Error syncing writer profile to Supabase:', err);
+    return false;
+  }
+}
 
 // Seed sample applications for development / admin review testing if empty
 const DEFAULT_SEED_APPLICATIONS: WriterApplication[] = [
@@ -113,7 +183,7 @@ export const WriterProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     return DEFAULT_SEED_APPLICATIONS;
   });
 
-  // 2. Custom/Updated Authors Store
+  // 2. Custom/Updated Authors Store (local cache) & Remote Supabase Authors
   const [customAuthors, setCustomAuthors] = useState<Author[]>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEYS.CUSTOM_AUTHORS);
@@ -123,6 +193,7 @@ export const WriterProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     }
     return [];
   });
+  const [remoteAuthors, setRemoteAuthors] = useState<Author[]>([]);
 
   // 3. Work Suggestions Store
   const [workSuggestions, setWorkSuggestions] = useState<AuthorWorkSuggestion[]>(() => {
@@ -183,19 +254,50 @@ export const WriterProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     }
   }, [experienceModeState]);
 
-  // Combined Authors Directory (custom/updated authors override initialAuthors by ID or slug)
+  const [remoteAuthorsLoaded, setRemoteAuthorsLoaded] = useState(false);
+
+  // 1) Load live writer profiles from Supabase on mount (public across devices)
+  useEffect(() => {
+    if (!isSupabaseConfigured()) return;
+    let isMounted = true;
+
+    const loadRemoteWriters = async () => {
+      try {
+        const { data, error } = await supabase.from('writer_profiles').select('*');
+        if (error) {
+          console.warn('Could not fetch public.writer_profiles:', error.message);
+          return;
+        }
+        const mapped = Array.isArray(data) ? data.map(mapDbRowToAuthor) : [];
+        if (isMounted) {
+          setRemoteAuthors(mapped);
+          setRemoteAuthorsLoaded(true);
+        }
+      } catch (err) {
+        console.warn('Failed loading public.writer_profiles:', err);
+      }
+    };
+
+    void loadRemoteWriters();
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  // Combined Authors Directory (initial -> remote Supabase -> local custom overrides)
   const allAuthors = useMemo<Author[]>(() => {
     const map = new Map<string, Author>();
-    // Load initial defaults
     for (const a of initialAuthors) {
       map.set(a.id, a);
     }
-    // Overlay custom/updated authors
+    for (const ra of remoteAuthors) {
+      map.set(ra.id, ra);
+    }
     for (const ca of customAuthors) {
       map.set(ca.id, ca);
     }
     return Array.from(map.values());
-  }, [customAuthors]);
+  }, [remoteAuthors, customAuthors]);
 
   // Current User's Application
   const userApplication = useMemo(() => {
@@ -253,6 +355,37 @@ export const WriterProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
     return null;
   }, [currentUser, allAuthors, applications]);
+
+  // 2) Backfill signed-in user's locally created/claimed writer profile if not yet synced to Supabase
+  useEffect(() => {
+    if (!remoteAuthorsLoaded || !currentUser || !isUuid(currentUser.id) || !activeWriterProfile) return;
+
+    const isOwnedLocally =
+      activeWriterProfile.claimedUserId === currentUser.id ||
+      currentUser.writerProfileId === activeWriterProfile.id ||
+      currentUser.writerProfileId === activeWriterProfile.slug ||
+      userApplication?.userId === currentUser.id;
+
+    if (!isOwnedLocally) return;
+
+    const existsRemotelyAsOwned = remoteAuthors.some(
+      (r) => r.id === activeWriterProfile.id && r.claimedUserId === currentUser.id
+    );
+    if (existsRemotelyAsOwned) return;
+
+    const hydratedAuthor: Author = {
+      ...activeWriterProfile,
+      photo: activeWriterProfile.photo || cleanAvatarUrl(currentUser.avatar) || undefined,
+      isClaimed: true,
+      claimedUserId: currentUser.id,
+    };
+
+    void upsertWriterProfileToSupabase(hydratedAuthor, currentUser.id).then((ok) => {
+      if (ok) {
+        setRemoteAuthors((prev) => [hydratedAuthor, ...prev.filter((r) => r.id !== hydratedAuthor.id)]);
+      }
+    });
+  }, [remoteAuthorsLoaded, currentUser, activeWriterProfile, userApplication?.userId, remoteAuthors]);
 
   // Enforce experience mode validity: only approved writers can be in 'writer' mode
   const isApprovedWriter = Boolean(
@@ -338,6 +471,11 @@ export const WriterProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         const filtered = prev.filter((a) => a.id !== updatedAuthor.id);
         return [updatedAuthor, ...filtered];
       });
+      setRemoteAuthors((prev) => {
+        const filtered = prev.filter((a) => a.id !== updatedAuthor.id);
+        return [updatedAuthor, ...filtered];
+      });
+      await upsertWriterProfileToSupabase(updatedAuthor, currentUser.id);
 
       setApplications((prev) => [newApp, ...prev.filter((a) => a.userId !== currentUser.id)]);
 
@@ -402,6 +540,11 @@ export const WriterProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         const filtered = prev.filter((a) => a.id !== targetAuthor.id);
         return [targetAuthor, ...filtered];
       });
+      setRemoteAuthors((prev) => {
+        const filtered = prev.filter((a) => a.id !== targetAuthor.id);
+        return [targetAuthor, ...filtered];
+      });
+      await upsertWriterProfileToSupabase(targetAuthor, currentUser.id);
 
       setApplications((prev) => [newApp, ...prev.filter((a) => a.userId !== currentUser.id)]);
 
@@ -438,6 +581,11 @@ export const WriterProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         const filtered = prev.filter((a) => a.id !== updatedAuthor.id);
         return [updatedAuthor, ...filtered];
       });
+      setRemoteAuthors((prev) => {
+        const filtered = prev.filter((a) => a.id !== updatedAuthor.id);
+        return [updatedAuthor, ...filtered];
+      });
+      await upsertWriterProfileToSupabase(updatedAuthor, currentUser.id);
     },
     [currentUser, activeWriterProfile]
   );
@@ -519,6 +667,11 @@ export const WriterProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         const filtered = prev.filter((a) => a.id !== targetAuthor.id);
         return [targetAuthor, ...filtered];
       });
+      setRemoteAuthors((prev) => {
+        const filtered = prev.filter((a) => a.id !== targetAuthor.id);
+        return [targetAuthor, ...filtered];
+      });
+      await upsertWriterProfileToSupabase(targetAuthor, app.userId);
 
       // Update application status
       const updatedApp: WriterApplication = {

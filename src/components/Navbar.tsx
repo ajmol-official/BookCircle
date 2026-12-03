@@ -383,14 +383,14 @@ export const Navbar: React.FC<NavbarProps> = ({
                         </h4>
                         <p className="text-xs text-slate-500 truncate">
                           {experienceMode === 'writer' && activeWriterProfile
-                            ? activeWriterProfile.profession || 'Official Writer Profile'
+                            ? activeWriterProfile.profession || 'Official Author Profile'
                             : currentUser?.email || currentUser?.phoneNumber || 'Active Member'}
                         </p>
                         <div className="flex items-center gap-1.5 mt-1 text-[11px]">
                           {experienceMode === 'writer' && activeWriterProfile ? (
                             <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-brand bg-purple-50 px-2 py-0.5 rounded-full border border-purple-200">
                               <HugeiconsIcon icon={SparklesIcon} size={11} />
-                              <span>Writer Experience Active</span>
+                              <span>Author Mode Active</span>
                             </span>
                           ) : (
                             <>
@@ -423,7 +423,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                           </div>
                           <div>
                             <p className="font-semibold text-slate-800">
-                              {experienceMode === 'writer' ? 'Writer Profile' : 'Reader Profile'}
+                              {experienceMode === 'writer' ? 'Author Profile' : 'Reader Profile'}
                             </p>
                             <p className="text-[11px] text-slate-500">
                               {experienceMode === 'writer'
@@ -487,7 +487,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                             </div>
                             <div>
                               <p className="font-semibold text-slate-800 group-hover:text-brand">
-                                {experienceMode === 'writer' ? 'Switch to Reader Profile' : 'Switch to Writer Profile'}
+                                {experienceMode === 'writer' ? 'Switch to Reader Profile' : 'Switch to Author Profile'}
                               </p>
                               <p className="text-[11px] text-slate-500">
                                 {experienceMode === 'writer'
@@ -497,7 +497,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                             </div>
                           </div>
                           <span className="text-[10px] font-bold bg-purple-100 text-brand px-2 py-0.5 rounded-full">
-                            {experienceMode === 'writer' ? 'Reader' : 'Writer'}
+                            {experienceMode === 'writer' ? 'Reader' : 'Author'}
                           </span>
                         </button>
                       ) : currentUser?.writerStatus === 'pending' ? (
@@ -514,7 +514,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                               <HugeiconsIcon icon={SparklesIcon} size={18} />
                             </div>
                             <div>
-                              <p className="font-semibold text-slate-800 group-hover:text-brand">Writer Application</p>
+                              <p className="font-semibold text-slate-800 group-hover:text-brand">Author Application</p>
                               <p className="text-[11px] text-slate-500">Editorial review in progress</p>
                             </div>
                           </div>
@@ -536,7 +536,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                               <HugeiconsIcon icon={SparklesIcon} size={18} />
                             </div>
                             <div>
-                              <p className="font-semibold text-slate-800 group-hover:text-amber-900">Writer Application</p>
+                              <p className="font-semibold text-slate-800 group-hover:text-amber-900">Author Application</p>
                               <p className="text-[11px] text-slate-500">Action needed on claim</p>
                             </div>
                           </div>
@@ -558,8 +558,8 @@ export const Navbar: React.FC<NavbarProps> = ({
                               <HugeiconsIcon icon={SparklesIcon} size={18} />
                             </div>
                             <div>
-                              <p className="font-semibold text-slate-800 group-hover:text-brand">Become a Writer</p>
-                              <p className="text-[11px] text-slate-500">Create official writer profile</p>
+                              <p className="font-semibold text-slate-800 group-hover:text-brand">Become an Author</p>
+                              <p className="text-[11px] text-slate-500">Create official author profile</p>
                             </div>
                           </div>
                           <span className="text-[10px] font-semibold text-brand bg-purple-100 px-2 py-0.5 rounded-full">
@@ -584,7 +584,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                             </div>
                             <div>
                               <p className="font-semibold text-slate-800">Editorial Review</p>
-                              <p className="text-[11px] text-slate-500">Admin: Review writer claims</p>
+                              <p className="text-[11px] text-slate-500">Admin: Review author claims</p>
                             </div>
                           </div>
                           <span className="text-[10px] font-bold bg-purple-100 text-brand px-2 py-0.5 rounded-full">

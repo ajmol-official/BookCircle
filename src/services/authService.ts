@@ -178,11 +178,12 @@ export class AuthService {
 
     let profile: any = null;
     let privateContact: { phone_number?: string | null } | null = null;
+    let remoteWriterProfile: { id?: string; is_verified?: boolean } | null = null;
     let isNewUser = false;
 
     if (isSupabaseConfigured()) {
       try {
-        const [{ data, error }, privateContactRes] = await Promise.all([
+        const [{ data, error }, privateContactRes, writerProfileRes] = await Promise.all([
           supabase
             .from('profiles')
             .select('*')
@@ -191,6 +192,11 @@ export class AuthService {
           supabase
             .from('user_private_contacts')
             .select('phone_number')
+            .eq('user_id', userId)
+            .maybeSingle(),
+          supabase
+            .from('writer_profiles')
+            .select('id, is_verified')
             .eq('user_id', userId)
             .maybeSingle(),
         ]);
@@ -203,6 +209,10 @@ export class AuthService {
 
         if (!privateContactRes.error && privateContactRes.data) {
           privateContact = privateContactRes.data;
+        }
+
+        if (!writerProfileRes.error && writerProfileRes.data) {
+          remoteWriterProfile = writerProfileRes.data;
         }
 
         // If no profile row exists, create one now
@@ -287,6 +297,14 @@ export class AuthService {
       ...(resolvedHandoverLocations !== undefined
         ? { preferredHandoverLocations: resolvedHandoverLocations }
         : {}),
+      ...(remoteWriterProfile?.id
+        ? { writerStatus: 'approved' as const, writerProfileId: remoteWriterProfile.id }
+        : localUser?.writerStatus
+          ? {
+              writerStatus: localUser.writerStatus,
+              ...(localUser.writerProfileId ? { writerProfileId: localUser.writerProfileId } : {}),
+            }
+          : {}),
       isProfileComplete: Boolean(profile?.full_name && profile?.location),
       notificationPreferences: {
         email: true,
