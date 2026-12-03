@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
   Cancel01Icon,
@@ -7,7 +8,6 @@ import {
   SparklesIcon,
   Globe02Icon,
   ArrowRight01Icon,
-  ArrowLeft01Icon,
   BookOpen01Icon,
   AlertCircleIcon,
   Clock01Icon,
@@ -18,6 +18,7 @@ import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
 import { useWriter } from '../../context/WriterContext';
 import { useAuth } from '../../context/AuthContext';
 import type { Author } from '../../types/author';
+import { cleanAvatarUrl } from '../../utils/avatarUtils';
 
 type OnboardingPath = 'choose_path' | 'claim_profile' | 'create_profile' | 'status_view' | 'submitted_success';
 
@@ -26,7 +27,6 @@ export const WriterOnboardingModal: React.FC = () => {
     isWriterOnboardingOpen,
     onboardingPreselectedAuthor,
     closeWriterOnboarding,
-    openWriterDashboard,
     allAuthors,
     userApplication,
     submitClaimApplication,
@@ -34,6 +34,7 @@ export const WriterOnboardingModal: React.FC = () => {
   } = useWriter();
 
   const { currentUser } = useAuth();
+  const navigate = useNavigate();
   useBodyScrollLock(isWriterOnboardingOpen);
 
   // Current view state
@@ -50,17 +51,12 @@ export const WriterOnboardingModal: React.FC = () => {
   const [newPenName, setNewPenName] = useState('');
   const [newProfession, setNewProfession] = useState('Novelist & Essayist');
   const [newPhoto, setNewPhoto] = useState(currentUser?.avatar || '');
-  const [newNationality, setNewNationality] = useState('British');
-  const [newCountryFlag, setNewCountryFlag] = useState('🇬🇧');
+  const [newNationality, setNewNationality] = useState('');
   const [newBio, setNewBio] = useState('');
   const [newBorn, setNewBorn] = useState('');
-  const [newBirthPlace, setNewBirthPlace] = useState('');
-  const [newAchievements, setNewAchievements] = useState('');
   const [newWebsite, setNewWebsite] = useState('');
   const [newTwitter, setNewTwitter] = useState('');
   const [newInstagram, setNewInstagram] = useState('');
-  const [newVerificationNotes, setNewVerificationNotes] = useState('');
-  const [newVerificationLinks, setNewVerificationLinks] = useState<string[]>(['']);
 
   // UI state
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -71,6 +67,8 @@ export const WriterOnboardingModal: React.FC = () => {
     if (isWriterOnboardingOpen) {
       setErrorMessage(null);
       setIsSubmitting(false);
+      setNewName((prev) => prev || currentUser?.displayName || '');
+      setNewPhoto((prev) => prev || cleanAvatarUrl(currentUser?.avatar));
 
       if (userApplication && userApplication.status === 'pending') {
         setCurrentPath('status_view');
@@ -83,7 +81,7 @@ export const WriterOnboardingModal: React.FC = () => {
         setCurrentPath('choose_path');
       }
     }
-  }, [isWriterOnboardingOpen, userApplication, onboardingPreselectedAuthor]);
+  }, [isWriterOnboardingOpen, userApplication, onboardingPreselectedAuthor, currentUser?.displayName, currentUser?.avatar]);
 
   // Filter authors for claiming
   const filteredAuthors = useMemo(() => {
@@ -153,20 +151,10 @@ export const WriterOnboardingModal: React.FC = () => {
       setErrorMessage('Full name is required for your writer profile.');
       return;
     }
-    const cleanLinks = newVerificationLinks.filter((l) => l.trim().length > 0);
-    if (cleanLinks.length === 0 && !newVerificationNotes.trim()) {
-      setErrorMessage('Please provide at least one verification link or publisher details for editorial review.');
-      return;
-    }
 
     try {
       setIsSubmitting(true);
       setErrorMessage(null);
-
-      const achievementsList = newAchievements
-        .split('\n')
-        .map((a) => a.trim())
-        .filter(Boolean);
 
       const authorData: Partial<Author> = {
         name: newName.trim(),
@@ -174,11 +162,8 @@ export const WriterOnboardingModal: React.FC = () => {
         profession: newProfession.trim() || 'Author',
         photo: newPhoto.trim() || undefined,
         nationality: newNationality.trim() || 'International',
-        countryFlag: newCountryFlag.trim() || '🌍',
         bio: newBio.trim(),
         born: newBorn.trim() || undefined,
-        birthPlace: newBirthPlace.trim() || undefined,
-        literaryAchievements: achievementsList.length > 0 ? achievementsList : undefined,
         websiteUrl: newWebsite.trim() || undefined,
         socialLinks: {
           twitter: newTwitter.trim() || undefined,
@@ -186,7 +171,7 @@ export const WriterOnboardingModal: React.FC = () => {
         },
       };
 
-      await submitNewAuthorApplication(authorData, newVerificationNotes, cleanLinks);
+      await submitNewAuthorApplication(authorData, '', []);
       setCurrentPath('submitted_success');
     } catch (err: any) {
       setErrorMessage(err.message || 'Failed to submit writer application. Please try again.');
@@ -198,17 +183,14 @@ export const WriterOnboardingModal: React.FC = () => {
   if (!isWriterOnboardingOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200 overflow-y-auto">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200">
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="writer-onboarding-title"
-        className="relative w-full max-w-2xl bg-white rounded-2xl p-6 sm:p-8 shadow-2xl border border-slate-200/90 my-8 overflow-hidden animate-in zoom-in-95 duration-200"
+        className="relative w-full max-w-2xl max-h-[90vh] bg-white rounded-2xl p-6 sm:p-7 shadow-2xl border border-slate-200 flex flex-col overflow-hidden animate-in zoom-in-95 duration-200"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Top Decorative Brand Gradient Bar */}
-        <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-brand via-purple-500 to-amber-500" />
-
         {/* Close Button */}
         <button
           type="button"
@@ -400,33 +382,27 @@ export const WriterOnboardingModal: React.FC = () => {
             PATH 2A: CLAIM AN EXISTING PROFILE
             ========================================================================= */}
         {currentPath === 'claim_profile' && (
-          <form onSubmit={handleSubmitClaim}>
-            {/* Breadcrumb / Back button */}
-            <button
-              type="button"
-              onClick={() => {
-                setSelectedAuthorToClaim(null);
-                setCurrentPath('choose_path');
-              }}
-              className="inline-flex items-center gap-1 text-xs text-slate-500 hover:text-brand mb-4 font-medium"
-            >
-              <HugeiconsIcon icon={ArrowLeft01Icon} size={14} />
-              <span>Back to Options</span>
-            </button>
-
-            <h2 id="writer-onboarding-title" className="font-serif text-xl sm:text-2xl font-bold text-slate-900">
-              Claim Your Existing Author Profile
-            </h2>
-            <p className="text-xs sm:text-sm text-slate-500 mt-1 mb-5">
-              Search for your name in our directory. If you find your profile, submit verification to claim official ownership.
-            </p>
+          <form onSubmit={handleSubmitClaim} className="flex flex-col flex-1 min-h-0">
+            <div className="flex-shrink-0 pr-8">
+              <span className="text-[11px] font-bold tracking-wider uppercase text-brand bg-brand/10 px-2.5 py-0.5 rounded-full">
+                Claim Profile
+              </span>
+              <h2 id="writer-onboarding-title" className="font-serif text-xl font-semibold text-slate-900 mt-1">
+                Claim Your Existing Author Profile
+              </h2>
+              <p className="text-xs sm:text-sm text-slate-500 mt-1">
+                Search for your name in our directory. If you find your profile, submit verification to claim official ownership.
+              </p>
+            </div>
 
             {errorMessage && (
-              <div className="p-3 mb-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2">
+              <div className="p-3 mt-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2 flex-shrink-0">
                 <HugeiconsIcon icon={AlertCircleIcon} size={16} className="flex-shrink-0" />
                 <span>{errorMessage}</span>
               </div>
             )}
+
+            <div className="mt-4 overflow-y-auto flex-1 pr-0.5">
 
             {!selectedAuthorToClaim ? (
               <div>
@@ -587,24 +563,26 @@ export const WriterOnboardingModal: React.FC = () => {
                 </div>
 
                 {/* Submission CTA */}
-                <div className="flex items-center justify-between pt-3 border-t border-slate-100">
+                <div className="flex items-center gap-3 pt-2">
                   <button
                     type="button"
-                    onClick={() => setSelectedAuthorToClaim(null)}
-                    className="px-4 py-2 text-xs text-slate-600 hover:text-slate-900 font-medium"
+                    onClick={closeWriterOnboarding}
+                    disabled={isSubmitting}
+                    className="flex-1 py-2.5 rounded-lg border border-slate-200 text-slate-600 font-semibold text-xs sm:text-sm hover:bg-slate-50 transition disabled:opacity-50"
                   >
-                    Back
+                    Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={isSubmitting}
-                    className="px-6 py-2.5 rounded-lg bg-brand hover:bg-brand/90 text-white text-xs sm:text-sm font-semibold transition shadow-sm disabled:opacity-50"
+                    className="flex-1 py-2.5 rounded-lg bg-brand hover:bg-brand-dark text-white text-xs sm:text-sm font-semibold transition shadow-sm disabled:opacity-50"
                   >
                     {isSubmitting ? 'Submitting Claim...' : 'Submit Claim for Review'}
                   </button>
                 </div>
               </div>
             )}
+            </div>
           </form>
         )}
 
@@ -612,35 +590,31 @@ export const WriterOnboardingModal: React.FC = () => {
             PATH 2B: CREATE A NEW WRITER PROFILE
             ========================================================================= */}
         {currentPath === 'create_profile' && (
-          <form onSubmit={handleSubmitNewAuthor}>
-            <button
-              type="button"
-              onClick={() => setCurrentPath('choose_path')}
-              className="inline-flex items-center gap-1 text-xs text-slate-500 hover:text-brand mb-4 font-medium"
-            >
-              <HugeiconsIcon icon={ArrowLeft01Icon} size={14} />
-              <span>Back to Options</span>
-            </button>
-
-            <h2 id="writer-onboarding-title" className="font-serif text-xl sm:text-2xl font-bold text-slate-900">
-              Create Your Official Writer Profile
-            </h2>
-            <p className="text-xs sm:text-sm text-slate-500 mt-1 mb-5">
-              Build your author identity on BookCircle. Once verified by our editorial team, your official profile will be visible across the community.
-            </p>
+          <form onSubmit={handleSubmitNewAuthor} className="flex flex-col flex-1 min-h-0">
+            <div className="flex-shrink-0 pr-8">
+              <span className="text-[11px] font-bold tracking-wider uppercase text-brand bg-brand/10 px-2.5 py-0.5 rounded-full">
+                Writer Profile
+              </span>
+              <h2 id="writer-onboarding-title" className="font-serif text-xl font-semibold text-slate-900 mt-1">
+                Create Your Official Writer Profile
+              </h2>
+              <p className="text-xs sm:text-sm text-slate-500 mt-1">
+                Build your author identity on BookCircle. You can submit verification documents anytime later from Edit Profile.
+              </p>
+            </div>
 
             {errorMessage && (
-              <div className="p-3 mb-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2">
+              <div className="p-3 mt-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2 flex-shrink-0">
                 <HugeiconsIcon icon={AlertCircleIcon} size={16} className="flex-shrink-0" />
                 <span>{errorMessage}</span>
               </div>
             )}
 
-            <div className="space-y-4 max-h-[60vh] overflow-y-auto pr-1">
+            <div className="mt-4 space-y-4 overflow-y-auto flex-1 pr-0.5">
               {/* Row 1: Name & Pen Name */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label className="block text-sm font-medium text-slate-700 mb-1.5">
                     Author Full Name <span className="text-red-500">*</span>
                   </label>
                   <input
@@ -648,251 +622,155 @@ export const WriterOnboardingModal: React.FC = () => {
                     required
                     value={newName}
                     onChange={(e) => setNewName(e.target.value)}
-                      placeholder="e.g. Richard Powers"
-                      className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand/30"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      Pen Name / Pseudonym <span className="text-slate-400 font-normal">(optional)</span>
-                    </label>
-                    <input
-                      type="text"
-                      value={newPenName}
-                      onChange={(e) => setNewPenName(e.target.value)}
-                      placeholder="e.g. Robert Galbraith"
-                      className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand/30"
-                    />
-                  </div>
-                </div>
-
-                {/* Row 2: Profession & Photo */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      Profession / Designation
-                    </label>
-                    <input
-                      type="text"
-                      value={newProfession}
-                      onChange={(e) => setNewProfession(e.target.value)}
-                      placeholder="e.g. Novelist, Essayist & Poet"
-                      className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand/30"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      Portrait Photo URL
-                    </label>
-                    <input
-                      type="url"
-                      value={newPhoto}
-                      onChange={(e) => setNewPhoto(e.target.value)}
-                      placeholder="https://.../author-portrait.jpg"
-                      className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand/30"
-                    />
-                  </div>
-                </div>
-
-                {/* Row 3: Nationality & Flag */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      Nationality
-                    </label>
-                    <input
-                      type="text"
-                      value={newNationality}
-                      onChange={(e) => setNewNationality(e.target.value)}
-                      placeholder="e.g. British, Indian, Canadian"
-                      className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand/30"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      Country Flag Emoji
-                    </label>
-                    <input
-                      type="text"
-                      value={newCountryFlag}
-                      onChange={(e) => setNewCountryFlag(e.target.value)}
-                      placeholder="e.g. 🇬🇧, 🇮🇳, 🇺🇸"
-                      className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand/30"
-                    />
-                  </div>
-                </div>
-
-                {/* Row 3b: Birth Year & Birthplace */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      Birth Year <span className="text-slate-400 font-normal">(optional)</span>
-                    </label>
-                    <input
-                      type="text"
-                      value={newBorn}
-                      onChange={(e) => setNewBorn(e.target.value)}
-                      placeholder="e.g. 1978"
-                      className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand/30"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      Birthplace <span className="text-slate-400 font-normal">(optional)</span>
-                    </label>
-                    <input
-                      type="text"
-                      value={newBirthPlace}
-                      onChange={(e) => setNewBirthPlace(e.target.value)}
-                      placeholder="e.g. London, UK"
-                      className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand/30"
-                    />
-                  </div>
-                </div>
-
-                {/* Row 4: Short Biography */}
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Author Biography
-                  </label>
-                  <textarea
-                    rows={3}
-                    value={newBio}
-                    onChange={(e) => setNewBio(e.target.value)}
-                    placeholder="Tell BookCircle readers about your literary background, themes you explore, and notable publications..."
-                    className="w-full p-3 text-xs rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand/30 placeholder:text-slate-400"
+                    placeholder="e.g. Richard Powers"
+                    className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-slate-200 text-slate-800 focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand transition"
                   />
                 </div>
-
-                {/* Row 5: Literary Achievements */}
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Awards & Fellowships <span className="text-slate-400 font-normal">(one per line, optional)</span>
+                  <label className="block text-sm font-medium text-slate-700 mb-1.5">
+                    Pen Name / Pseudonym
                   </label>
-                  <textarea
-                    rows={2}
-                    value={newAchievements}
-                    onChange={(e) => setNewAchievements(e.target.value)}
-                    placeholder="e.g. Costa First Novel Award Shortlist&#10;Guggenheim Fellow 2024"
-                    className="w-full p-3 text-xs rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand/30 placeholder:text-slate-400"
+                  <input
+                    type="text"
+                    value={newPenName}
+                    onChange={(e) => setNewPenName(e.target.value)}
+                    placeholder="e.g. Robert Galbraith"
+                    className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-slate-200 text-slate-800 focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand transition"
                   />
-                </div>
-
-                {/* Row 6: Online Presence */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      Official Website
-                    </label>
-                    <input
-                      type="url"
-                      value={newWebsite}
-                      onChange={(e) => setNewWebsite(e.target.value)}
-                      placeholder="https://yourwebsite.com"
-                      className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand/30"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      Twitter / X Handle
-                    </label>
-                    <input
-                      type="text"
-                      value={newTwitter}
-                      onChange={(e) => setNewTwitter(e.target.value)}
-                      placeholder="@yourhandle"
-                      className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand/30"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      Instagram Handle
-                    </label>
-                    <input
-                      type="text"
-                      value={newInstagram}
-                      onChange={(e) => setNewInstagram(e.target.value)}
-                      placeholder="@yourhandle"
-                      className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand/30"
-                    />
-                  </div>
-                </div>
-
-                {/* Row 7: Verification Links & Proof */}
-                <div className="pt-3 border-t border-slate-100">
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Identity Verification Links <span className="text-red-500">*</span>
-                  </label>
-                  <p className="text-[11px] text-slate-500 mb-2">
-                    Provide links to verify authorship (publisher catalogue, agent website, ISBN agency, or verified media profile).
-                  </p>
-                  <div className="space-y-2">
-                    {newVerificationLinks.map((link, idx) => (
-                      <div key={idx} className="flex items-center gap-2">
-                        <div className="relative flex-1">
-                          <HugeiconsIcon icon={Globe02Icon} size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-                          <input
-                            type="url"
-                            value={link}
-                            onChange={(e) => handleUpdateLink(idx, e.target.value, setNewVerificationLinks)}
-                            placeholder="https://publisher.com/authors/your-name"
-                            className="w-full pl-9 pr-3 py-2 text-xs rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand/30"
-                          />
-                        </div>
-                        {newVerificationLinks.length > 1 && (
-                          <button
-                            type="button"
-                            onClick={() => handleRemoveLink(idx, setNewVerificationLinks)}
-                            className="p-2 text-slate-400 hover:text-red-500"
-                          >
-                            ×
-                          </button>
-                        )}
-                      </div>
-                    ))}
-                    <button
-                      type="button"
-                      onClick={() => handleAddLink(setNewVerificationLinks)}
-                      className="text-[11px] font-semibold text-brand hover:underline"
-                    >
-                      + Add another link
-                    </button>
-                  </div>
-
-                  <div className="mt-3">
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      Verification Note / Publisher Details
-                    </label>
-                    <textarea
-                      rows={2}
-                      value={newVerificationNotes}
-                      onChange={(e) => setNewVerificationNotes(e.target.value)}
-                      placeholder="Brief note on your agency or publisher affiliation for editorial review..."
-                      className="w-full p-2.5 text-xs rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand/30 placeholder:text-slate-400"
-                    />
-                  </div>
                 </div>
               </div>
 
-              {/* Submission CTA */}
-              <div className="flex items-center justify-between pt-4 mt-4 border-t border-slate-100">
-                <button
-                  type="button"
-                  onClick={() => setCurrentPath('choose_path')}
-                  className="px-4 py-2 text-xs text-slate-600 hover:text-slate-900 font-medium"
-                >
-                  Back
-                </button>
-                <button
-                  type="submit"
-                  disabled={isSubmitting}
-                  className="px-6 py-2.5 rounded-lg bg-brand hover:bg-brand/90 text-white text-xs sm:text-sm font-semibold transition shadow-sm disabled:opacity-50"
-                >
-                  {isSubmitting ? 'Submitting Application...' : 'Submit Profile for Editorial Review'}
-                </button>
+              {/* Row 2: Profession & Portrait Photo URL */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-1.5">
+                    Profession / Designation
+                  </label>
+                  <input
+                    type="text"
+                    value={newProfession}
+                    onChange={(e) => setNewProfession(e.target.value)}
+                    placeholder="e.g. Novelist, Essayist & Poet"
+                    className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-slate-200 text-slate-800 focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand transition"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-1.5">
+                    Portrait Photo URL
+                  </label>
+                  <input
+                    type="url"
+                    value={newPhoto}
+                    onChange={(e) => setNewPhoto(e.target.value)}
+                    placeholder="https://.../author-portrait.jpg"
+                    className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-slate-200 text-slate-800 focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand transition"
+                  />
+                </div>
               </div>
-            </form>
-          )}
+
+              {/* Row 3: Nationality & Birth Year */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-1.5">
+                    Nationality
+                  </label>
+                  <input
+                    type="text"
+                    value={newNationality}
+                    onChange={(e) => setNewNationality(e.target.value)}
+                    placeholder="e.g. Bangladeshi, British, Canadian"
+                    className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-slate-200 text-slate-800 focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand transition"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-1.5">
+                    Birth Year
+                  </label>
+                  <input
+                    type="text"
+                    value={newBorn}
+                    onChange={(e) => setNewBorn(e.target.value)}
+                    placeholder="e.g. 1978"
+                    className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-slate-200 text-slate-800 focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand transition"
+                  />
+                </div>
+              </div>
+
+              {/* Row 4: Author Biography */}
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1.5">
+                  Author Biography
+                </label>
+                <textarea
+                  rows={3}
+                  value={newBio}
+                  onChange={(e) => setNewBio(e.target.value)}
+                  placeholder="Tell BookCircle readers about your literary background, themes you explore, and notable publications..."
+                  className="block w-full p-3.5 text-sm rounded-lg border border-slate-200 text-slate-800 focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand resize-none transition placeholder:text-slate-400"
+                />
+              </div>
+
+              {/* Row 5: Online Presence */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-1.5">
+                    Official Website
+                  </label>
+                  <input
+                    type="url"
+                    value={newWebsite}
+                    onChange={(e) => setNewWebsite(e.target.value)}
+                    placeholder="https://yourwebsite.com"
+                    className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-slate-200 text-slate-800 focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand transition"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-1.5">
+                    Twitter / X Handle
+                  </label>
+                  <input
+                    type="text"
+                    value={newTwitter}
+                    onChange={(e) => setNewTwitter(e.target.value)}
+                    placeholder="@yourhandle"
+                    className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-slate-200 text-slate-800 focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand transition"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-1.5">
+                    Instagram Handle
+                  </label>
+                  <input
+                    type="text"
+                    value={newInstagram}
+                    onChange={(e) => setNewInstagram(e.target.value)}
+                    placeholder="@yourhandle"
+                    className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-slate-200 text-slate-800 focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand transition"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Submission CTA */}
+            <div className="pt-4 mt-2 flex items-center gap-3 flex-shrink-0">
+              <button
+                type="button"
+                onClick={closeWriterOnboarding}
+                disabled={isSubmitting}
+                className="flex-1 py-2.5 rounded-lg border border-slate-200 text-slate-600 font-semibold text-xs sm:text-sm hover:bg-slate-50 transition disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={isSubmitting}
+                className="flex-1 py-2.5 rounded-lg bg-brand hover:bg-brand-dark text-white text-xs sm:text-sm font-semibold transition shadow-sm disabled:opacity-50"
+              >
+                {isSubmitting ? 'Creating Profile...' : 'Create Writer Profile'}
+              </button>
+            </div>
+          </form>
+        )}
 
           {/* =========================================================================
               PATH 3: SUBMISSION SUCCESS SCREEN (AUTO-APPROVED FOR TESTING)
@@ -935,12 +813,12 @@ export const WriterOnboardingModal: React.FC = () => {
                   type="button"
                   onClick={() => {
                     closeWriterOnboarding();
-                    openWriterDashboard();
+                    navigate('/writer/edit');
                   }}
                   className="px-6 py-2.5 rounded-lg bg-brand text-white text-xs sm:text-sm font-semibold hover:bg-brand/90 transition shadow-sm inline-flex items-center gap-1.5"
                 >
                 <HugeiconsIcon icon={SparklesIcon} size={15} />
-                <span>Open Writer Dashboard</span>
+                <span>Edit Writer Profile</span>
               </button>
             </div>
           </div>

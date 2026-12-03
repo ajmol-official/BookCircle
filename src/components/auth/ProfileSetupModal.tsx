@@ -30,6 +30,7 @@ export const ProfileSetupModal: React.FC = () => {
   const [selectedAvatar, setSelectedAvatar] = useState(cleanAvatarUrl(currentUser?.avatar));
   const [location, setLocation] = useState('');
   const [spotCoords, setSpotCoords] = useState<{ lat: number; lng: number } | undefined>(undefined);
+  const [spotCustomAccepted, setSpotCustomAccepted] = useState(false);
   const [spotNetworkError, setSpotNetworkError] = useState(false);
   const [bio, setBio] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -58,8 +59,9 @@ export const ProfileSetupModal: React.FC = () => {
     }
 
     const trimmedSpot = location.trim();
-    if (trimmedSpot && !spotCoords && !spotNetworkError) {
-      setErrorMessage('Please select a matching area or landmark from the dropdown (or clear it to skip for now).');
+    if (trimmedSpot && !spotCoords && !spotCustomAccepted && !spotNetworkError) {
+      setSpotCustomAccepted(true);
+      setErrorMessage('Not found in map search (no auto-distance). Check spelling or click "Save & Get Started" again to confirm.');
       return;
     }
 
@@ -137,9 +139,6 @@ export const ProfileSetupModal: React.FC = () => {
             role="dialog"
             aria-modal="true"
           >
-        {/* Top Accent */}
-        <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-brand via-amber-400 to-brand" />
-
         {/* Header */}
         <div className="text-center mb-6">
           <span className="text-[11px] font-bold tracking-wider uppercase text-amber-600 bg-amber-50 px-2.5 py-0.5 rounded-full border border-amber-200/60">
@@ -239,13 +238,21 @@ export const ProfileSetupModal: React.FC = () => {
             <LocationAutocompleteInput
               value={location}
               hasCoordinates={Boolean(spotCoords)}
+              isCustomAccepted={spotCustomAccepted}
               onChangeText={(nextText) => {
                 setLocation(nextText);
                 setSpotCoords(undefined);
+                setSpotCustomAccepted(false);
               }}
               onSelectSuggestion={({ name, lat, lng }) => {
                 setLocation(name);
                 setSpotCoords({ lat, lng });
+                setSpotCustomAccepted(false);
+              }}
+              onAcceptCustomText={(customName) => {
+                setLocation(customName);
+                setSpotCoords(undefined);
+                setSpotCustomAccepted(true);
               }}
               onSearchStatusChange={({ hadNetworkError }) => setSpotNetworkError(hadNetworkError)}
               placeholder="e.g. Zia Park, Central Library, Parkview"

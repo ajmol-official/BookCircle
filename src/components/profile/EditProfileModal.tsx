@@ -6,37 +6,15 @@ import {
   CheckmarkCircle02Icon,
   Camera01Icon,
   Upload01Icon,
-  Image01Icon,
-  Tick01Icon,
   Location01Icon,
   Settings01Icon,
+  Delete02Icon,
 } from '@hugeicons/core-free-icons';
 import { useAuth } from '../../context/AuthContext';
 import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
 import { cleanAvatarUrl } from '../../utils/avatarUtils';
 import { compressImageFile } from '../../utils/imageUtils';
 import { resolveViewerHandoverLocations } from '../../utils/distanceUtils';
-
-export const PRESET_AVATARS = [
-  'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&q=80&w=250',
-  'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&q=80&w=250',
-  'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&q=80&w=250',
-  'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&q=80&w=250',
-  'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&q=80&w=250',
-];
-
-export const AVAILABLE_GENRES = [
-  'Fiction',
-  'Non-fiction',
-  'Science',
-  'History',
-  'Poetry',
-  'Mystery & Thriller',
-  'Fantasy & Sci-Fi',
-  'Biography',
-  'Philosophy',
-  'Art & Design',
-];
 
 export interface EditProfileModalProps {
   isOpen: boolean;
@@ -46,14 +24,15 @@ export interface EditProfileModalProps {
     location: string;
     bio: string;
     avatar?: string;
-    favoriteGenres?: string[];
+    phoneNumber?: string;
+    email?: string;
   };
   onSave: (updated: {
     name: string;
     location: string;
     bio: string;
     avatar: string;
-    favoriteGenres: string[];
+    phoneNumber?: string;
   }) => void | Promise<void>;
 }
 
@@ -67,17 +46,15 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
   const navigate = useNavigate();
   const savedSpots = resolveViewerHandoverLocations(currentUser);
   const primarySpotName = savedSpots[0]?.name || '';
+  const accountEmail = (userProfile.email || currentUser?.email || '').trim();
+
   const [name, setName] = useState(userProfile.name);
   const [location, setLocation] = useState(userProfile.location);
+  const [phoneNumber, setPhoneNumber] = useState(
+    userProfile.phoneNumber ?? currentUser?.phoneNumber ?? ''
+  );
   const [bio, setBio] = useState(userProfile.bio);
   const [avatar, setAvatar] = useState(cleanAvatarUrl(userProfile.avatar));
-  const [selectedGenres, setSelectedGenres] = useState<string[]>(
-    userProfile.favoriteGenres && userProfile.favoriteGenres.length > 0
-      ? userProfile.favoriteGenres.filter((g) => g.toLowerCase() !== 'all')
-      : ['Fiction', 'Non-fiction']
-  );
-  const [showUrlInput, setShowUrlInput] = useState(false);
-  const [customUrl, setCustomUrl] = useState('');
   const [isSaving, setIsSaving] = useState(false);
   const [isSaved, setIsSaved] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
@@ -90,21 +67,15 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
     if (isOpen) {
       setName(userProfile.name);
       setLocation(userProfile.location);
+      setPhoneNumber(userProfile.phoneNumber ?? currentUser?.phoneNumber ?? '');
       setBio(userProfile.bio);
       setAvatar(cleanAvatarUrl(userProfile.avatar));
-      setSelectedGenres(
-        userProfile.favoriteGenres && userProfile.favoriteGenres.length > 0
-          ? userProfile.favoriteGenres.filter((g) => g.toLowerCase() !== 'all')
-          : ['Fiction', 'Non-fiction']
-      );
-      setShowUrlInput(false);
-      setCustomUrl('');
       setIsSaving(false);
       setIsSaved(false);
       setUploadError(null);
       setSaveError(null);
     }
-  }, [isOpen, userProfile]);
+  }, [isOpen, userProfile, currentUser?.phoneNumber]);
 
   // Safely lock body scroll
   useBodyScrollLock(isOpen);
@@ -126,16 +97,6 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
   }, [isOpen, onClose]);
 
   if (!isOpen) return null;
-
-  const handleToggleGenre = (genre: string) => {
-    setSelectedGenres((prev) => {
-      if (prev.includes(genre)) {
-        if (prev.length <= 1) return prev; // Keep at least one genre
-        return prev.filter((g) => g !== genre);
-      }
-      return [...prev, genre];
-    });
-  };
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -161,19 +122,9 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
     }
   };
 
-  const handleApplyCustomUrl = () => {
-    if (customUrl.trim()) {
-      setAvatar(customUrl.trim());
-      setShowUrlInput(false);
-      setCustomUrl('');
-    }
-  };
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (isSaving) return;
-
-    const fullGenresList = selectedGenres.length > 0 ? selectedGenres : ['Fiction', 'Non-fiction'];
 
     setIsSaving(true);
     setSaveError(null);
@@ -183,7 +134,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
         location: location.trim() || 'Local Neighborhood',
         bio: bio.trim(),
         avatar,
-        favoriteGenres: ['All', ...fullGenresList],
+        phoneNumber: phoneNumber.trim() || undefined,
       });
       setIsSaved(true);
       setTimeout(() => {
@@ -203,12 +154,9 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
         role="dialog"
         aria-modal="true"
         aria-labelledby="edit-profile-title"
-        className="relative w-full max-w-xl max-h-[90vh] bg-white rounded-2xl p-6 sm:p-8 shadow-2xl border border-slate-200 flex flex-col overflow-hidden animate-in zoom-in-95 duration-200"
+        className="relative w-full max-w-xl max-h-[90vh] bg-white rounded-2xl p-6 sm:p-7 shadow-2xl border border-slate-200 flex flex-col overflow-hidden animate-in zoom-in-95 duration-200"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Top Accent Bar */}
-        <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-brand via-amber-400 to-brand" />
-
         <button
           onClick={onClose}
           className="absolute top-5 right-5 p-2 rounded-full text-slate-500 hover:text-slate-700 hover:bg-slate-100 transition"
@@ -222,10 +170,10 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
             Reader Profile
           </span>
           <h3 id="edit-profile-title" className="font-serif text-2xl font-semibold text-slate-800 mt-1">
-            Edit Profile & Preferences
+            Edit Profile
           </h3>
           <p className="mt-1 text-xs sm:text-sm text-slate-500">
-            Update your profile photo, reading bio, and book preferences whenever you like.
+            Update your profile photo, contact details, and reading bio whenever you like.
           </p>
         </div>
 
@@ -238,14 +186,14 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
               Profile Updated!
             </h4>
             <p className="text-xs sm:text-sm text-slate-500 mt-1.5 max-w-xs mx-auto">
-              Your profile picture and preferences have been successfully updated.
+              Your profile details have been successfully updated.
             </p>
           </div>
         ) : (
-          <form onSubmit={handleSubmit} className="mt-5 space-y-6 overflow-y-auto pr-1 flex-1">
-            {/* 1. Avatar Selection Section */}
+          <form onSubmit={handleSubmit} className="mt-4 space-y-4 overflow-y-auto flex-1">
+            {/* 1. Profile Picture Section */}
             <div className="p-4 rounded-xl bg-slate-50/80 border border-slate-200/80 space-y-3">
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
                 <label className="block text-sm font-medium text-slate-700">
                   Profile Picture
                 </label>
@@ -258,14 +206,17 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
                     <HugeiconsIcon icon={Upload01Icon} size={13} />
                     <span>Upload Photo</span>
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => setShowUrlInput(!showUrlInput)}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-600 hover:text-slate-900 transition shadow-2xs"
-                  >
-                    <HugeiconsIcon icon={Image01Icon} size={13} />
-                    <span>URL</span>
-                  </button>
+                  {avatar && (
+                    <button
+                      type="button"
+                      onClick={() => setAvatar('')}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-600 hover:text-rose-600 hover:border-rose-200 hover:bg-rose-50 transition shadow-2xs"
+                      title="Remove photo and use initials"
+                    >
+                      <HugeiconsIcon icon={Delete02Icon} size={13} />
+                      <span>Remove</span>
+                    </button>
+                  )}
                 </div>
               </div>
 
@@ -283,34 +234,14 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
                 </p>
               )}
 
-              {/* URL Input Drawer */}
-              {showUrlInput && (
-                <div className="flex items-center gap-2 pt-1 animate-in fade-in slide-in-from-top-1">
-                  <input
-                    type="url"
-                    placeholder="Paste image URL (https://...)"
-                    value={customUrl}
-                    onChange={(e) => setCustomUrl(e.target.value)}
-                    className="flex-1 px-3 py-1.5 rounded-lg border border-slate-200 text-xs text-slate-800 focus:outline-none focus:border-brand"
-                  />
-                  <button
-                    type="button"
-                    onClick={handleApplyCustomUrl}
-                    className="px-3 py-1.5 rounded-lg bg-brand text-white text-xs font-semibold hover:bg-brand-dark transition"
-                  >
-                    Apply
-                  </button>
-                </div>
-              )}
-
-              {/* Avatar Preview & Presets Row */}
-              <div className="flex flex-wrap items-center gap-4 pt-1">
+              {/* Avatar Preview */}
+              <div className="flex items-center gap-4 pt-1">
                 <div className="relative group flex-shrink-0">
                   {avatar ? (
                     <img
                       src={avatar}
                       alt="Active Avatar"
-                      className="w-16 h-16 rounded-full object-cover ring-4 ring-brand/30 shadow-md"
+                      className="w-16 h-16 rounded-full object-cover ring-4 ring-brand/20 shadow-md"
                     />
                   ) : (
                     <div className="w-16 h-16 rounded-full bg-brand/10 border-2 border-brand/30 text-brand font-serif font-bold text-2xl flex items-center justify-center shadow-md">
@@ -325,54 +256,13 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
                     <HugeiconsIcon icon={Camera01Icon} size={18} />
                   </div>
                 </div>
-
-                <div className="flex-1 min-w-[200px]">
-                  <p className="text-[11px] text-slate-500 font-medium mb-1.5">
-                    Or pick a community avatar:
+                <div className="min-w-0">
+                  <p className="text-xs font-medium text-slate-700">
+                    {avatar ? 'Your current profile photo' : 'Using your initials badge'}
                   </p>
-                  <div className="flex items-center gap-2 overflow-x-auto pb-1">
-                    <button
-                      type="button"
-                      onClick={() => setAvatar('')}
-                      className={`relative w-9 h-9 rounded-full font-serif font-bold text-xs flex items-center justify-center transition transform active:scale-90 flex-shrink-0 border-2 ${!avatar
-                        ? 'border-brand bg-brand/15 text-brand ring-2 ring-brand ring-offset-2 scale-105'
-                        : 'border-slate-200 bg-slate-100 text-slate-600 opacity-70 hover:opacity-100'
-                        }`}
-                      title="Initials badge (No photo)"
-                    >
-                      {name ? name.charAt(0).toUpperCase() : 'BC'}
-                      {!avatar && (
-                        <span className="absolute -bottom-1 -right-1 w-4 h-4 rounded-full bg-brand text-white flex items-center justify-center shadow-xs">
-                          <HugeiconsIcon icon={Tick01Icon} size={10} />
-                        </span>
-                      )}
-                    </button>
-                    {PRESET_AVATARS.map((url, idx) => {
-                      const isSelected = avatar === url;
-                      return (
-                        <button
-                          key={idx}
-                          type="button"
-                          onClick={() => setAvatar(url)}
-                          className={`relative rounded-full transition transform active:scale-90 flex-shrink-0 ${isSelected
-                            ? 'ring-2 ring-brand ring-offset-2 scale-105'
-                            : 'opacity-70 hover:opacity-100 hover:scale-105'
-                            }`}
-                        >
-                          <img
-                            src={url}
-                            alt={`Preset avatar ${idx + 1}`}
-                            className="w-9 h-9 rounded-full object-cover"
-                          />
-                          {isSelected && (
-                            <span className="absolute -bottom-1 -right-1 w-4 h-4 rounded-full bg-brand text-white flex items-center justify-center shadow-xs">
-                              <HugeiconsIcon icon={Tick01Icon} size={10} />
-                            </span>
-                          )}
-                        </button>
-                      );
-                    })}
-                  </div>
+                  <p className="text-[11px] text-slate-500 mt-0.5 leading-relaxed">
+                    Click the photo or use Upload Photo (PNG, JPG, or WebP up to 10MB).
+                  </p>
                 </div>
               </div>
             </div>
@@ -427,52 +317,53 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
               </div>
             </div>
 
+            {/* 3. Contact Fields (Phone Optional + Auto-filled Read-Only Email) */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label htmlFor="edit-profile-phone" className="block text-sm font-medium text-slate-700 mb-1.5">
+                  Phone Number
+                </label>
+                <input
+                  id="edit-profile-phone"
+                  type="tel"
+                  autoComplete="tel"
+                  value={phoneNumber}
+                  onChange={(e) => setPhoneNumber(e.target.value)}
+                  placeholder="e.g. +880 17XX-XXXXXX"
+                  title="Optional & private — never shown on your public profile"
+                  className="w-full px-4 py-2.5 rounded-lg border border-slate-200 text-sm text-slate-800 focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand transition"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="edit-profile-email" className="block text-sm font-medium text-slate-700 mb-1.5">
+                  Email Address
+                </label>
+                <input
+                  id="edit-profile-email"
+                  type="email"
+                  autoComplete="email"
+                  value={accountEmail}
+                  readOnly
+                  disabled
+                  placeholder="No email linked"
+                  title="Synced from your signed-in account"
+                  className="w-full px-4 py-2.5 rounded-lg border border-slate-200 bg-slate-50/90 text-sm text-slate-600 cursor-not-allowed select-all"
+                />
+              </div>
+            </div>
+
             <div>
               <label className="block text-sm font-medium text-slate-700 mb-1.5">
-                Bio & Reading Habit
+                Bio &amp; Reading Habit
               </label>
               <textarea
                 rows={3}
                 value={bio}
                 onChange={(e) => setBio(e.target.value)}
                 placeholder="Tell your neighbors what books you love and how you like to exchange them..."
-                className="w-full p-3.5 rounded-lg border border-slate-200 text-sm text-slate-800 focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand resize-none transition"
+                className="block w-full p-3.5 rounded-lg border border-slate-200 text-sm text-slate-800 focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand resize-none transition"
               />
-            </div>
-
-            {/* 3. Favorite Genres / Reading Preferences */}
-            <div>
-              <div className="flex items-center justify-between mb-2">
-                <label className="block text-sm font-medium text-slate-700">
-                  Reading Preferences / Favorite Genres
-                </label>
-                <span className="text-[11px] text-slate-500">
-                  {selectedGenres.length} selected
-                </span>
-              </div>
-              <p className="text-xs text-slate-500 mb-2.5">
-                Select your favorite genres so nearby neighbors and book circles can recommend relevant titles.
-              </p>
-
-              <div className="flex flex-wrap gap-2">
-                {AVAILABLE_GENRES.map((genre) => {
-                  const isSelected = selectedGenres.includes(genre);
-                  return (
-                    <button
-                      key={genre}
-                      type="button"
-                      onClick={() => handleToggleGenre(genre)}
-                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition active:scale-95 ${isSelected
-                        ? 'bg-brand text-white shadow-xs border border-brand'
-                        : 'bg-white border border-slate-200 text-slate-600 hover:border-slate-300 hover:bg-slate-50'
-                        }`}
-                    >
-                      {isSelected && <HugeiconsIcon icon={Tick01Icon} size={12} />}
-                      <span>{genre}</span>
-                    </button>
-                  );
-                })}
-              </div>
             </div>
 
             {saveError && (
@@ -482,7 +373,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
             )}
 
             {/* Actions */}
-            <div className="pt-3 border-t border-slate-100 flex items-center gap-3">
+            <div className="pt-2 flex items-center gap-3">
               <button
                 type="button"
                 onClick={onClose}

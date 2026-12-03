@@ -100,9 +100,6 @@ export const AdminWriterReviewModal: React.FC<AdminWriterReviewModalProps> = ({
         className="relative w-full max-w-4xl bg-white rounded-2xl p-6 sm:p-8 shadow-2xl border border-slate-200/90 my-8 overflow-hidden animate-in zoom-in-95 duration-200"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Top Accent Bar */}
-        <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-brand via-purple-500 to-amber-500" />
-
         {/* Close Button */}
         <button
           type="button"

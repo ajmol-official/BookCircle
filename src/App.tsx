@@ -55,7 +55,7 @@ import { WriterProvider, useWriter } from './context/WriterContext';
 import { ExchangeProvider, useExchanges } from './context/ExchangeContext';
 import { MessagingProvider, useMessaging } from './context/MessagingContext';
 import { WriterOnboardingModal } from './components/writer/WriterOnboardingModal';
-import { WriterDashboardModal } from './components/writer/WriterDashboardModal';
+import { WriterEditPage } from './components/writer/WriterEditPage';
 import { AdminWriterReviewModal } from './components/writer/AdminWriterReviewModal';
 import { FloatingChatWidget } from './components/chat/FloatingChatWidget';
 import { mockBooks, mockReaders } from './data/mockData';
@@ -1599,6 +1599,11 @@ const BookCircleMain: React.FC = () => {
           />
 
           <Route
+            path="/writer/edit"
+            element={<WriterEditPage booksList={discoveryBooksList} />}
+          />
+
+          <Route
             path="/reader/:readerId"
             element={
               <ReaderProfileRoute
@@ -1741,12 +1746,6 @@ const BookCircleMain: React.FC = () => {
 
       {/* Writer Onboarding Modal */}
       <WriterOnboardingModal />
-
-      {/* Writer Dashboard Modal */}
-      <WriterDashboardModal
-        booksList={discoveryBooksList}
-        onNavigateToAuthorProfile={(authorSlug) => navigate(`/author/${authorSlug}`)}
-      />
 
       {/* Admin Writer Review Modal */}
       <AdminWriterReviewModal

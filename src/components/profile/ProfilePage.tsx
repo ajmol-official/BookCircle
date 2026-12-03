@@ -629,7 +629,8 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
             location: profile.location,
             bio: profile.bio,
             avatar: profile.avatar,
-            favoriteGenres: profile.favoriteGenres,
+            phoneNumber: currentUser?.phoneNumber,
+            email: currentUser?.email,
           }}
           onSave={async (updated) => {
             await updateProfile({
@@ -637,10 +638,16 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
               avatar: updated.avatar,
               location: updated.location,
               bio: updated.bio,
-              favoriteGenres: updated.favoriteGenres,
+              phoneNumber: updated.phoneNumber ?? '',
               isProfileComplete: true,
             });
-            setProfile((prev) => ({ ...prev, ...updated }));
+            setProfile((prev) => ({
+              ...prev,
+              name: updated.name,
+              location: updated.location,
+              bio: updated.bio,
+              avatar: updated.avatar,
+            }));
           }}
         />
 

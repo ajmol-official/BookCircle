@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { createPortal } from 'react-dom';
+import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
@@ -16,6 +17,7 @@ import { BookCatalogueCard } from './BookCatalogueCard';
 import { getCatalogWorksForAuthor } from '../../data/canonicalCatalog';
 import { useWriter } from '../../context/WriterContext';
 import { useAuth } from '../../context/AuthContext';
+import { cleanAvatarUrl } from '../../utils/avatarUtils';
 
 interface AuthorProfilePageProps {
   author?: Author;
@@ -48,8 +50,9 @@ export const AuthorProfilePage: React.FC<AuthorProfilePageProps> = ({
   onSelectAuthors,
   isUserProfileView = false,
 }) => {
-  const { openWriterDashboard, activeWriterProfile } = useWriter();
+  const { activeWriterProfile } = useWriter();
   const { currentUser } = useAuth();
+  const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [isFollowing, setIsFollowing] = useState(false);
@@ -70,6 +73,18 @@ export const AuthorProfilePage: React.FC<AuthorProfilePageProps> = ({
               activeWriterProfile.slug === author.slug ||
               activeWriterProfile.name.toLowerCase().trim() === author.name.toLowerCase().trim()))))
   );
+
+  // If writer profile has no custom portrait yet, fall back to the owner's uploaded reader avatar
+  const effectiveAuthor = useMemo(() => {
+    if (!author) return author;
+    if (isOwner && !author.photo) {
+      const userPhoto = cleanAvatarUrl(currentUser?.avatar);
+      if (userPhoto) {
+        return { ...author, photo: userPhoto };
+      }
+    }
+    return author;
+  }, [author, isOwner, currentUser?.avatar]);
 
   // Canonical works list (hooks must stay unconditional before any early return)
   const catalogWorks = useMemo(() => {
@@ -174,9 +189,12 @@ export const AuthorProfilePage: React.FC<AuthorProfilePageProps> = ({
   };
 
   const handleShare = () => {
+    const publicPath = `/author/${encodeURIComponent(author.slug || author.id)}`;
+    const shareUrl =
+      typeof window !== 'undefined' ? `${window.location.origin}${publicPath}` : publicPath;
     try {
       if (navigator.clipboard) {
-        navigator.clipboard.writeText(window.location.href);
+        navigator.clipboard.writeText(shareUrl);
       }
       setShareToast(true);
       setTimeout(() => setShareToast(false), 2500);
@@ -261,7 +279,7 @@ export const AuthorProfilePage: React.FC<AuthorProfilePageProps> = ({
 
         {/* ─── SECTION A: Author Information Header Card matching Figma ─── */}
         <AuthorHeaderCard
-          author={author}
+          author={effectiveAuthor || author}
           worksCount={catalogWorks.length}
           copiesCount={totalCommunityCopies}
           followersCount={(author.followersCount || 1543) + (isFollowing ? 1 : 0)}
@@ -269,7 +287,7 @@ export const AuthorProfilePage: React.FC<AuthorProfilePageProps> = ({
           onToggleFollow={handleToggleFollow}
           onShare={handleShare}
           isOwner={isOwner}
-          onEditProfile={openWriterDashboard}
+          onEditProfile={() => navigate('/writer/edit')}
         />
 
         {/* ─── SECTION B: Published Books Catalogue ─── */}
@@ -278,7 +296,7 @@ export const AuthorProfilePage: React.FC<AuthorProfilePageProps> = ({
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <div className="flex items-center gap-2.5">
-                <h2 className="font-serif text-xl sm:text-2xl font-bold text-slate-800">
+                <h2 className="font-serif text-xl sm:text-2xl font-semibold text-[#1e293b]">
                   Published Works by {author.name}
                 </h2>
                 <span className="px-2.5 py-0.5 rounded-full bg-brand/10 text-brand text-xs font-bold font-mono">

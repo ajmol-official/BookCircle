@@ -223,6 +223,7 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
   const [inlineSpotName, setInlineSpotName] = useState('');
   const [inlineSpotInstructions, setInlineSpotInstructions] = useState('');
   const [inlineSpotCoords, setInlineSpotCoords] = useState<{ lat: number; lng: number } | undefined>(undefined);
+  const [inlineCustomAccepted, setInlineCustomAccepted] = useState(false);
   const [inlineNetworkError, setInlineNetworkError] = useState(false);
   const [isSavingLocation, setIsSavingLocation] = useState(false);
 
@@ -344,6 +345,7 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
     setInlineSpotName('');
     setInlineSpotInstructions('');
     setInlineSpotCoords(undefined);
+    setInlineCustomAccepted(false);
     setInlineNetworkError(false);
     setIsSavingLocation(false);
     setFormError(null);
@@ -863,8 +865,9 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
         setFormError('Please set a public meetup area or landmark for Lending or Donation books.');
         return;
       }
-      if (!inlineSpotCoords && !inlineNetworkError) {
-        setFormError('Please select a verified place from the dropdown suggestions.');
+      if (!inlineSpotCoords && !inlineCustomAccepted && !inlineNetworkError) {
+        setInlineCustomAccepted(true);
+        setFormError('Not found in map search (no auto-distance). Check spelling or click submit again to save anyway.');
         return;
       }
 
@@ -1577,14 +1580,23 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, ini
           id="add-book-inline-meetup"
           value={inlineSpotName}
           hasCoordinates={Boolean(inlineSpotCoords)}
+          isCustomAccepted={inlineCustomAccepted}
           onChangeText={(nextText) => {
             setInlineSpotName(nextText);
             setInlineSpotCoords(undefined);
+            setInlineCustomAccepted(false);
             if (formError) setFormError(null);
           }}
           onSelectSuggestion={({ name, lat, lng }) => {
             setInlineSpotName(name);
             setInlineSpotCoords({ lat, lng });
+            setInlineCustomAccepted(false);
+            if (formError) setFormError(null);
+          }}
+          onAcceptCustomText={(customName) => {
+            setInlineSpotName(customName);
+            setInlineSpotCoords(undefined);
+            setInlineCustomAccepted(true);
             if (formError) setFormError(null);
           }}
           onSearchStatusChange={({ hadNetworkError }) => setInlineNetworkError(hadNetworkError)}

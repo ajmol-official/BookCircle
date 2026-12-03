@@ -139,7 +139,7 @@ export const AuthorHeaderCard: React.FC<AuthorHeaderCardProps> = ({
                 <button
                   type="button"
                   onClick={onEditProfile}
-                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-purple-50 text-brand border border-purple-200 text-xs sm:text-sm font-semibold hover:bg-purple-100 transition shadow-xs active:scale-95 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-4 sm:px-5 py-2.5 rounded-xl bg-brand text-white hover:bg-brand-dark text-xs sm:text-sm font-semibold transition-all shadow-xs active:scale-95 cursor-pointer"
                 >
                   <HugeiconsIcon icon={SparklesIcon} size={15} />
                   <span>Edit Profile</span>

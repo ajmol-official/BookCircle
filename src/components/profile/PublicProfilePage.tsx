@@ -774,7 +774,8 @@ export const PublicProfilePage: React.FC<PublicProfilePageProps> = ({
               location: reader.location || '',
               bio: reader.bio || '',
               avatar: reader.avatar,
-              favoriteGenres: reader.favoriteGenres,
+              phoneNumber: currentUser?.phoneNumber,
+              email: currentUser?.email,
             }}
             onSave={async (updated) => {
               await updateProfile({
@@ -782,7 +783,7 @@ export const PublicProfilePage: React.FC<PublicProfilePageProps> = ({
                 avatar: updated.avatar,
                 location: updated.location,
                 bio: updated.bio,
-                favoriteGenres: updated.favoriteGenres,
+                phoneNumber: updated.phoneNumber ?? '',
                 isProfileComplete: true,
               });
             }}

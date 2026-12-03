@@ -207,6 +207,7 @@ export const dbService = {
               : 'No returns yet',
           bio: item.bio,
           verified: item.verified ?? true,
+          favoriteGenres: Array.isArray(item.favorite_genres) ? item.favorite_genres : undefined,
           preferredHandoverLocations: Array.isArray(item.preferred_handover_locations)
             ? item.preferred_handover_locations.slice(0, 2)
             : undefined,

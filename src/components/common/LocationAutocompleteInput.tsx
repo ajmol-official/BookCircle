@@ -15,8 +15,10 @@ interface LocationAutocompleteInputProps {
   id?: string;
   value: string;
   hasCoordinates?: boolean;
+  isCustomAccepted?: boolean;
   onChangeText: (nextText: string) => void;
   onSelectSuggestion: (suggestion: { name: string; lat: number; lng: number }) => void;
+  onAcceptCustomText?: (customName: string) => void;
   onSearchStatusChange?: (status: { hadNetworkError: boolean }) => void;
   placeholder?: string;
   className?: string;
@@ -26,14 +28,16 @@ interface LocationAutocompleteInputProps {
 
 /**
  * Reusable place autocomplete input powered by Photon + OpenStreetMap Nominatim fallback.
- * Surfaces verified suggestions with coordinates and an explicit empty state when nothing matches.
+ * Surfaces verified suggestions with coordinates and an explicit "Use anyway" fallback when maps miss local/Bangla names.
  */
 export const LocationAutocompleteInput: React.FC<LocationAutocompleteInputProps> = ({
   id,
   value,
   hasCoordinates = false,
+  isCustomAccepted = false,
   onChangeText,
   onSelectSuggestion,
+  onAcceptCustomText,
   onSearchStatusChange,
   placeholder = 'Search neighborhood, park, library, or landmark...',
   className = '',
@@ -85,7 +89,7 @@ export const LocationAutocompleteInput: React.FC<LocationAutocompleteInputProps>
         setHasSearched(true);
         onSearchStatusChangeRef.current?.({ hadNetworkError: res.hadNetworkError });
         setActiveIndex(-1);
-        setIsOpen(true);
+        setIsOpen(res.suggestions.length > 0 || res.hadNetworkError);
       } catch (err: unknown) {
         if ((err as { name?: string })?.name !== 'AbortError') {
           setSuggestions([]);
@@ -150,12 +154,35 @@ export const LocationAutocompleteInput: React.FC<LocationAutocompleteInputProps>
     }
   };
 
-  const showEmptyDropdown =
+  const handleAcceptCustom = () => {
+    const clean = value.trim();
+    if (!clean) return;
+    setJustSelectedText(clean);
+    setSuggestions([]);
+    setHasSearched(false);
+    setHadNetworkError(false);
+    setIsOpen(false);
+    setActiveIndex(-1);
+    onAcceptCustomText?.(clean);
+  };
+
+  const showOfflineDropdown =
     isOpen &&
     !isLoading &&
     hasSearched &&
     !hasCoordinates &&
+    !isCustomAccepted &&
+    hadNetworkError &&
     suggestions.length === 0 &&
+    value.trim().length >= 2;
+
+  const showInlineUnmatchedHint =
+    !isLoading &&
+    hasSearched &&
+    !hasCoordinates &&
+    !isCustomAccepted &&
+    !hadNetworkError &&
+    (!isOpen || suggestions.length === 0) &&
     value.trim().length >= 2;
 
   return (
@@ -173,13 +200,13 @@ export const LocationAutocompleteInput: React.FC<LocationAutocompleteInputProps>
           id={id}
           type="text"
           role="combobox"
-          aria-expanded={isOpen && (suggestions.length > 0 || showEmptyDropdown)}
+          aria-expanded={isOpen && (suggestions.length > 0 || showOfflineDropdown)}
           aria-autocomplete="list"
           aria-label={ariaLabel}
           autoFocus={autoFocus}
           value={value}
           onFocus={() => {
-            if (suggestions.length > 0 || showEmptyDropdown) setIsOpen(true);
+            if (suggestions.length > 0 || showOfflineDropdown) setIsOpen(true);
           }}
           onChange={(e) => {
             const nextVal = e.target.value;
@@ -205,6 +232,10 @@ export const LocationAutocompleteInput: React.FC<LocationAutocompleteInputProps>
             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200/80 text-emerald-700 text-[10px] font-semibold">
               <HugeiconsIcon icon={Tick01Icon} size={11} />
               <span>Verified</span>
+            </span>
+          ) : isCustomAccepted ? (
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-slate-600 text-[10px] font-semibold">
+              <span>Custom</span>
             </span>
           ) : null}
         </div>
@@ -255,26 +286,36 @@ export const LocationAutocompleteInput: React.FC<LocationAutocompleteInputProps>
         </div>
       )}
 
-      {/* Explicit Empty / Offline State when no match is returned */}
-      {showEmptyDropdown && (
-        <div className="absolute left-0 right-0 mt-1.5 bg-white rounded-xl border border-slate-200 shadow-xl z-40 px-3.5 py-3 flex items-start gap-2.5 text-xs">
+      {/* Offline Notice if map lookup fails */}
+      {showOfflineDropdown && (
+        <div className="absolute left-0 right-0 mt-1.5 bg-white rounded-xl border border-slate-200 shadow-xl z-40 px-3.5 py-3 text-xs flex items-start gap-2.5">
           <HugeiconsIcon
             icon={AlertCircleIcon}
             size={16}
-            className={hadNetworkError ? 'text-amber-600 flex-shrink-0 mt-0.5' : 'text-rose-500 flex-shrink-0 mt-0.5'}
+            className="text-amber-600 flex-shrink-0 mt-0.5"
           />
           <div>
-            <p className="font-semibold text-slate-800">
-              {hadNetworkError
-                ? 'Map lookup temporarily unavailable'
-                : 'No matching place found'}
-            </p>
-            <p className="text-[11px] text-slate-500 mt-0.5 leading-snug">
-              {hadNetworkError
-                ? 'You can still save your spot right now, or retry in a moment.'
-                : 'Check your spelling or add your neighborhood/city (e.g. "Panchlaish, Chattogram"). Put small cafe or gate names in Specific Meetup Spot below.'}
+            <p className="font-semibold text-slate-800">Map lookup temporarily unavailable</p>
+            <p className="text-xs font-medium text-slate-500 mt-0.5 leading-snug">
+              You can still save your spot right now, or retry in a moment.
             </p>
           </div>
+        </div>
+      )}
+
+      {/* Single consistent inline banner whenever no map match is pinned */}
+      {showInlineUnmatchedHint && onAcceptCustomText && (
+        <div className="mt-2 px-3.5 py-2.5 rounded-xl bg-amber-50/80 border border-amber-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs font-medium">
+          <span className="text-amber-800 leading-relaxed">
+            Not pinned on map — neighbors won&apos;t see distance (km). Pick a map match or save anyway.
+          </span>
+          <button
+            type="button"
+            onClick={handleAcceptCustom}
+            className="self-start sm:self-auto px-3 py-1.5 rounded-lg bg-white hover:bg-amber-100/80 border border-amber-300 text-amber-900 text-xs font-medium whitespace-nowrap transition cursor-pointer flex-shrink-0"
+          >
+            Use anyway
+          </button>
         </div>
       )}
     </div>

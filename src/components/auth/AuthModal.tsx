@@ -136,9 +136,6 @@ export const AuthModal: React.FC = () => {
             role="dialog"
             aria-modal="true"
           >
-            {/* Top Accent Stripe */}
-            <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-brand via-amber-400 to-brand" />
-
             {/* Close Button */}
             <button
               onClick={handleClose}

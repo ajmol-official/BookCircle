@@ -177,20 +177,32 @@ export class AuthService {
     const avatar = cleanAvatarUrl(meta.avatar_url || meta.picture || '');
 
     let profile: any = null;
+    let privateContact: { phone_number?: string | null } | null = null;
     let isNewUser = false;
 
     if (isSupabaseConfigured()) {
       try {
-        const { data, error } = await supabase
-          .from('profiles')
-          .select('*')
-          .eq('id', userId)
-          .maybeSingle();
+        const [{ data, error }, privateContactRes] = await Promise.all([
+          supabase
+            .from('profiles')
+            .select('*')
+            .eq('id', userId)
+            .maybeSingle(),
+          supabase
+            .from('user_private_contacts')
+            .select('phone_number')
+            .eq('user_id', userId)
+            .maybeSingle(),
+        ]);
 
         if (error) {
           console.warn('Could not query public.profiles:', error.message);
         } else if (data) {
           profile = data;
+        }
+
+        if (!privateContactRes.error && privateContactRes.data) {
+          privateContact = privateContactRes.data;
         }
 
         // If no profile row exists, create one now
@@ -232,6 +244,20 @@ export class AuthService {
         ? cleanAvatarUrl(profile.avatar_url)
         : avatar;
 
+    const resolvedPhoneNumber = privateContact
+      ? privateContact.phone_number?.trim() || ''
+      : (typeof meta.phone_number === 'string' && meta.phone_number.trim()) ||
+        supabaseUser.phone ||
+        localUser?.phoneNumber ||
+        '';
+
+    const resolvedFavoriteGenres =
+      Array.isArray(profile?.favorite_genres) && profile.favorite_genres.length > 0
+        ? profile.favorite_genres
+        : localUser?.favoriteGenres?.length
+          ? localUser.favoriteGenres
+          : ['Fiction', 'Non-fiction'];
+
     const resolvedHandoverLocations = Array.isArray(profile?.preferred_handover_locations)
       ? profile.preferred_handover_locations.slice(0, 2)
       : Array.isArray(localUser?.preferredHandoverLocations)
@@ -242,6 +268,7 @@ export class AuthService {
     const user: User = {
       id: userId,
       email,
+      ...(resolvedPhoneNumber ? { phoneNumber: resolvedPhoneNumber } : {}),
       displayName: profile?.full_name || displayName,
       avatar: resolvedAvatar,
       location: profile?.location || 'Local Community Reader',
@@ -256,9 +283,7 @@ export class AuthService {
       lendsCount: profile?.books_for_lending || 0,
       borrowsCount: profile?.total_borrows || 0,
       authProvider: provider,
-      favoriteGenres: localUser?.favoriteGenres?.length
-        ? localUser.favoriteGenres
-        : ['Fiction', 'Non-fiction'],
+      favoriteGenres: resolvedFavoriteGenres,
       ...(resolvedHandoverLocations !== undefined
         ? { preferredHandoverLocations: resolvedHandoverLocations }
         : {}),
@@ -477,6 +502,9 @@ export class AuthService {
     const updatedUser: User = {
       ...existing,
       ...updates,
+      ...(updates.phoneNumber !== undefined
+        ? { phoneNumber: updates.phoneNumber.trim() || undefined }
+        : {}),
       isProfileComplete: Boolean(updates.displayName?.trim() || existing.displayName),
     };
 
@@ -488,23 +516,23 @@ export class AuthService {
         bio: updatedUser.bio,
       };
 
-      const fullPayload =
-        updates.preferredHandoverLocations !== undefined
-          ? {
-              ...basePayload,
-              preferred_handover_locations: updatedUser.preferredHandoverLocations ?? [],
-            }
-          : basePayload;
+      const fullPayload: Record<string, unknown> = { ...basePayload };
+      if (updates.preferredHandoverLocations !== undefined) {
+        fullPayload.preferred_handover_locations = updatedUser.preferredHandoverLocations ?? [];
+      }
+      if (updates.favoriteGenres !== undefined) {
+        fullPayload.favorite_genres = updatedUser.favoriteGenres ?? [];
+      }
 
       let { error } = await supabase
         .from('profiles')
         .update(fullPayload)
         .eq('id', userId);
 
-      // Gracefully retry without preferred_handover_locations if DB migration has not been run yet
+      // Gracefully retry without optional jsonb columns if DB migrations have not been run yet
       if (
         error &&
-        updates.preferredHandoverLocations !== undefined &&
+        (updates.preferredHandoverLocations !== undefined || updates.favoriteGenres !== undefined) &&
         (error.code === 'PGRST204' ||
           error.message.includes('column') ||
           error.message.includes('schema cache'))
@@ -519,6 +547,39 @@ export class AuthService {
       if (error) {
         console.error('Could not sync profile update to Supabase:', error.message);
         throw new Error(`Could not save profile changes: ${error.message}`);
+      }
+
+      // Sync optional phone_number to RLS-protected public.user_private_contacts AND auth metadata (never on public.profiles)
+      if (updates.phoneNumber !== undefined) {
+        const cleanedPhone = updatedUser.phoneNumber?.trim() || null;
+
+        try {
+          const { error: privateContactError } = await supabase
+            .from('user_private_contacts')
+            .upsert(
+              {
+                user_id: userId,
+                phone_number: cleanedPhone,
+                updated_at: new Date().toISOString(),
+              },
+              { onConflict: 'user_id' }
+            );
+          if (privateContactError) {
+            console.warn('Could not sync optional phone number to user_private_contacts:', privateContactError.message);
+          }
+        } catch (contactErr) {
+          console.warn('Could not sync optional phone number to user_private_contacts:', contactErr);
+        }
+
+        try {
+          await supabase.auth.updateUser({
+            data: {
+              phone_number: cleanedPhone,
+            },
+          });
+        } catch (metaErr) {
+          console.warn('Could not sync optional phone number to auth metadata:', metaErr);
+        }
       }
     }
 

@@ -9,7 +9,6 @@ import {
   Location01Icon,
   BookOpen01Icon,
   Tick01Icon,
-  ArrowLeft01Icon,
   CheckmarkCircle02Icon,
   Mail01Icon,
   UserCircle02Icon,
@@ -23,6 +22,7 @@ import { useAuth } from '../../context/AuthContext';
 import type { HandoverLocation } from '../../types';
 import { LocationAutocompleteInput } from '../common/LocationAutocompleteInput';
 import { hasValidCoords } from '../../utils/distanceUtils';
+import { AVAILABLE_GENRES, normalizeSelectableGenres } from '../../constants/genres';
 
 export interface UserSettings {
   // Notifications
@@ -37,9 +37,10 @@ export interface UserSettings {
   showDistance: boolean;
   showRecentActivity: boolean;
 
-  // Discovery
+  // Discovery & Reading Preferences
   radius: string;
   showLocation: boolean;
+  favoriteGenres: string[];
 
   // Preferred Handover Locations (Maximum 2)
   preferredHandoverLocations: HandoverLocation[];
@@ -56,6 +57,7 @@ export const DEFAULT_USER_SETTINGS: UserSettings = {
   showRecentActivity: false,
   radius: 'Nearby',
   showLocation: true,
+  favoriteGenres: ['Fiction', 'Non-fiction'],
   preferredHandoverLocations: [],
 };
 
@@ -75,7 +77,7 @@ interface ToggleRowProps {
 }
 
 const ToggleRow: React.FC<ToggleRowProps> = ({ id, label, description, value, onChange }) => (
-  <div className="flex items-center justify-between py-4 group transition">
+  <div className="flex items-center justify-between py-3 group transition">
     <div className="pr-4 min-w-0">
       <label
         htmlFor={id}
@@ -83,7 +85,7 @@ const ToggleRow: React.FC<ToggleRowProps> = ({ id, label, description, value, on
       >
         {label}
       </label>
-      <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">{description}</p>
+      <p className="text-xs text-slate-500 mt-0.5 leading-normal">{description}</p>
     </div>
     <button
       id={id}
@@ -102,6 +104,43 @@ const ToggleRow: React.FC<ToggleRowProps> = ({ id, label, description, value, on
         }`}
       />
     </button>
+  </div>
+);
+
+interface SectionCardHeaderProps {
+  headingId: string;
+  title: string;
+  subtitle: string;
+  icon: typeof Settings01Icon;
+  iconBoxClass: string;
+  rightSlot?: React.ReactNode;
+  className?: string;
+}
+
+const SectionCardHeader: React.FC<SectionCardHeaderProps> = ({
+  headingId,
+  title,
+  subtitle,
+  icon,
+  iconBoxClass,
+  rightSlot,
+  className = 'pb-4 border-b border-slate-100',
+}) => (
+  <div className={`flex items-start justify-between gap-3 ${className}`}>
+    <div className="flex items-start gap-3 min-w-0">
+      <div className={`w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 mt-0.5 ${iconBoxClass}`}>
+        <HugeiconsIcon icon={icon} size={18} />
+      </div>
+      <div className="min-w-0">
+        <h2 id={headingId} className="font-serif text-lg sm:text-xl font-semibold text-slate-900 leading-tight">
+          {title}
+        </h2>
+        <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
+          {subtitle}
+        </p>
+      </div>
+    </div>
+    {rightSlot && <div className="flex-shrink-0 mt-0.5">{rightSlot}</div>}
   </div>
 );
 
@@ -133,9 +172,13 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, onRadiusChan
           currentUser?.preferredHandoverLocations ??
           parsed.preferredHandoverLocations ??
           DEFAULT_USER_SETTINGS.preferredHandoverLocations;
+        const genres = normalizeSelectableGenres(
+          currentUser?.favoriteGenres?.length ? currentUser.favoriteGenres : parsed.favoriteGenres
+        );
         return {
           ...DEFAULT_USER_SETTINGS,
           ...parsed,
+          favoriteGenres: genres,
           preferredHandoverLocations: Array.isArray(locations) ? locations.slice(0, 2) : [],
         };
       }
@@ -144,6 +187,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, onRadiusChan
     }
     return {
       ...DEFAULT_USER_SETTINGS,
+      favoriteGenres: normalizeSelectableGenres(currentUser?.favoriteGenres),
       preferredHandoverLocations:
         currentUser?.preferredHandoverLocations ?? DEFAULT_USER_SETTINGS.preferredHandoverLocations,
     };
@@ -162,6 +206,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, onRadiusChan
   const [newLocationName, setNewLocationName] = useState('');
   const [newLocationInstructions, setNewLocationInstructions] = useState('');
   const [newLocationCoords, setNewLocationCoords] = useState<{ lat: number; lng: number } | undefined>(undefined);
+  const [newLocationCustomAccepted, setNewLocationCustomAccepted] = useState(false);
   const [addNetworkError, setAddNetworkError] = useState(false);
   const [addError, setAddError] = useState<string | null>(null);
 
@@ -169,6 +214,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, onRadiusChan
   const [editLocationName, setEditLocationName] = useState('');
   const [editLocationInstructions, setEditLocationInstructions] = useState('');
   const [editLocationCoords, setEditLocationCoords] = useState<{ lat: number; lng: number } | undefined>(undefined);
+  const [editLocationCustomAccepted, setEditLocationCustomAccepted] = useState(false);
   const [editNetworkError, setEditNetworkError] = useState(false);
   const [editError, setEditError] = useState<string | null>(null);
 
@@ -198,6 +244,32 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, onRadiusChan
       return { ...prev, preferredHandoverLocations: synced };
     });
   }, [currentUser?.preferredHandoverLocations, isAddingLocation, editingLocationId]);
+
+  // Hydrate favoriteGenres once currentUser resolves
+  useEffect(() => {
+    if (!currentUser?.favoriteGenres || currentUser.favoriteGenres.length === 0) return;
+    const syncedGenres = normalizeSelectableGenres(currentUser.favoriteGenres);
+
+    setSavedSettings((prev) => {
+      if (JSON.stringify(prev.favoriteGenres) === JSON.stringify(syncedGenres)) {
+        return prev;
+      }
+      const nextSaved = { ...prev, favoriteGenres: syncedGenres };
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(nextSaved));
+      } catch (e) {
+        console.warn('Failed to sync genre preferences to localStorage:', e);
+      }
+      return nextSaved;
+    });
+
+    setSettings((prev) => {
+      if (JSON.stringify(prev.favoriteGenres) === JSON.stringify(syncedGenres)) {
+        return prev;
+      }
+      return { ...prev, favoriteGenres: syncedGenres };
+    });
+  }, [currentUser?.favoriteGenres]);
 
   const showSavedFeedback = () => {
     setSavedToast(true);
@@ -246,6 +318,17 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, onRadiusChan
     }
   };
 
+  const handleToggleGenre = (genre: string) => {
+    setSettings((prev) => {
+      const current = prev.favoriteGenres;
+      if (current.includes(genre)) {
+        if (current.length <= 1) return prev; // Keep at least one genre selected
+        return { ...prev, favoriteGenres: current.filter((g) => g !== genre) };
+      }
+      return { ...prev, favoriteGenres: [...current, genre] };
+    });
+  };
+
   // Handover Location Handlers
   const handleStartAdd = () => {
     if (settings.preferredHandoverLocations.length >= 2) {
@@ -254,6 +337,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, onRadiusChan
     setNewLocationName('');
     setNewLocationInstructions('');
     setNewLocationCoords(undefined);
+    setNewLocationCustomAccepted(false);
     setAddNetworkError(false);
     setAddError(null);
     setEditingLocationId(null);
@@ -265,6 +349,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, onRadiusChan
     setNewLocationName('');
     setNewLocationInstructions('');
     setNewLocationCoords(undefined);
+    setNewLocationCustomAccepted(false);
     setAddNetworkError(false);
     setAddError(null);
   };
@@ -274,8 +359,9 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, onRadiusChan
       setAddError('Please enter an area or landmark name');
       return;
     }
-    if (!newLocationCoords && !addNetworkError) {
-      setAddError('Please select a verified place from the dropdown suggestions so distance works accurately.');
+    if (!newLocationCoords && !newLocationCustomAccepted && !addNetworkError) {
+      setNewLocationCustomAccepted(true);
+      setAddError('Not found in map search (no auto-distance). Check spelling or click "Save Location" again to save anyway.');
       return;
     }
     if (settings.preferredHandoverLocations.length >= 2) {
@@ -297,6 +383,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, onRadiusChan
     setNewLocationName('');
     setNewLocationInstructions('');
     setNewLocationCoords(undefined);
+    setNewLocationCustomAccepted(false);
     setAddNetworkError(false);
     setAddError(null);
   };
@@ -306,9 +393,11 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, onRadiusChan
     setEditingLocationId(loc.id);
     setEditLocationName(loc.name);
     setEditLocationInstructions(loc.instructions || '');
+    const hasCoords = hasValidCoords(loc);
     setEditLocationCoords(
-      hasValidCoords(loc) ? { lat: loc.lat, lng: loc.lng } : undefined
+      hasCoords ? { lat: loc.lat, lng: loc.lng } : undefined
     );
+    setEditLocationCustomAccepted(!hasCoords);
     setEditNetworkError(false);
     setEditError(null);
   };
@@ -318,6 +407,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, onRadiusChan
     setEditLocationName('');
     setEditLocationInstructions('');
     setEditLocationCoords(undefined);
+    setEditLocationCustomAccepted(false);
     setEditNetworkError(false);
     setEditError(null);
   };
@@ -327,8 +417,9 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, onRadiusChan
       setEditError('Area or landmark name cannot be empty');
       return;
     }
-    if (!editLocationCoords && !editNetworkError) {
-      setEditError('Please select a verified place from the dropdown suggestions so distance works accurately.');
+    if (!editLocationCoords && !editLocationCustomAccepted && !editNetworkError) {
+      setEditLocationCustomAccepted(true);
+      setEditError('Not found in map search (no auto-distance). Check spelling or click "Update Location" again to save anyway.');
       return;
     }
 
@@ -349,6 +440,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, onRadiusChan
     setEditLocationName('');
     setEditLocationInstructions('');
     setEditLocationCoords(undefined);
+    setEditLocationCustomAccepted(false);
     setEditNetworkError(false);
     setEditError(null);
   };
@@ -380,9 +472,10 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, onRadiusChan
         try {
           await updateProfile({
             preferredHandoverLocations: settings.preferredHandoverLocations,
+            favoriteGenres: ['All', ...normalizeSelectableGenres(settings.favoriteGenres)],
           });
         } catch (err) {
-          console.warn('Could not sync handover locations to profile:', err);
+          console.warn('Could not sync settings to profile:', err);
         }
       }
       showSavedFeedback();
@@ -439,8 +532,8 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, onRadiusChan
         )}
       </AnimatePresence>
 
-      {/* ─── Breadcrumb & Navigation Row ─── */}
-      <div className="flex items-center justify-between gap-4 mb-6">
+      {/* ─── Breadcrumb Row ─── */}
+      <div className="mb-4 sm:mb-5">
         <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs sm:text-sm text-slate-500">
           <button
             type="button"
@@ -452,21 +545,10 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, onRadiusChan
           <span className="text-slate-300">/</span>
           <span className="text-slate-800 font-semibold">Settings</span>
         </nav>
-
-        {onBack && (
-          <button
-            type="button"
-            onClick={onBack}
-            className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium text-slate-600 hover:text-brand transition-colors bg-white px-3 sm:px-4 py-1.5 rounded-full border border-slate-200/80 shadow-xs hover:border-brand/30"
-          >
-            <HugeiconsIcon icon={ArrowLeft01Icon} size={16} />
-            <span>Back</span>
-          </button>
-        )}
       </div>
 
       {/* ─── Page Title & Action Header ─── */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 mb-8 border-b border-slate-200/80">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 sm:mb-8">
         <div>
           <div className="flex items-center gap-2.5">
             <h1 className="font-serif text-3xl sm:text-4xl font-semibold text-slate-900 tracking-tight">
@@ -477,7 +559,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, onRadiusChan
               <span>Preferences</span>
             </span>
           </div>
-          <p className="text-xs sm:text-sm text-slate-500 mt-1 max-w-xl">
+          <p className="text-xs sm:text-sm text-slate-500 mt-1">
             Manage your account, privacy, and notification preferences. Changes apply across your devices.
           </p>
         </div>
@@ -515,153 +597,156 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, onRadiusChan
         {/* ─── Left Sidebar (Navigation & Profile Overview) ─── */}
         <aside className="lg:col-span-4 xl:col-span-4 space-y-6 lg:sticky lg:top-24">
           
-          {/* User Profile Overview Card */}
-          <div className="bg-white rounded-3xl p-6 border border-slate-200/90 shadow-card">
-            <div className="flex items-center gap-4">
-              {currentUser?.avatar ? (
-                <img
-                  src={currentUser.avatar}
-                  alt={currentUser.displayName || 'User'}
-                  className="w-14 h-14 rounded-2xl object-cover ring-2 ring-brand/10 shadow-xs"
-                />
-              ) : (
-                <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-brand via-brand/90 to-purple-700 text-white font-serif font-bold text-lg flex items-center justify-center shadow-xs">
-                  {initials}
-                </div>
-              )}
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-1.5">
-                  <h2 className="font-serif font-semibold text-slate-800 truncate text-base">
-                    {currentUser?.displayName || 'Active Reader'}
-                  </h2>
-                </div>
-                <p className="text-xs text-slate-500 truncate mt-0.5">
-                  {currentUser?.email || currentUser?.phoneNumber || 'Verified Community Member'}
-                </p>
-                <div className="flex items-center gap-1 mt-1.5">
-                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200/60">
-                    <HugeiconsIcon icon={ShieldCheckIcon} size={12} />
-                    <span>Verified Neighbor</span>
-                  </span>
+          {/* Unified Profile Overview & Section Navigation Card */}
+          <div className="bg-white rounded-3xl border border-slate-200/90 shadow-card overflow-hidden">
+            {/* User Profile Header */}
+            <div className="p-5 sm:p-6 border-b border-slate-100">
+              <div className="flex items-center gap-4">
+                {currentUser?.avatar ? (
+                  <img
+                    src={currentUser.avatar}
+                    alt={currentUser.displayName || 'User'}
+                    className="w-14 h-14 rounded-2xl object-cover ring-2 ring-brand/10 shadow-xs"
+                  />
+                ) : (
+                  <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-brand via-brand/90 to-purple-700 text-white font-serif font-bold text-lg flex items-center justify-center shadow-xs">
+                    {initials}
+                  </div>
+                )}
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-1.5">
+                    <h2 className="font-serif font-semibold text-slate-800 truncate text-base">
+                      {currentUser?.displayName || 'Active Reader'}
+                    </h2>
+                  </div>
+                  <p className="text-xs text-slate-500 truncate mt-0.5">
+                    {currentUser?.email || currentUser?.phoneNumber || 'Verified Community Member'}
+                  </p>
+                  <div className="flex items-center gap-1 mt-1.5">
+                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200/60">
+                      <HugeiconsIcon icon={ShieldCheckIcon} size={12} />
+                      <span>Verified Neighbor</span>
+                    </span>
+                  </div>
                 </div>
               </div>
             </div>
+
+            {/* Section Navigation Quick-Links */}
+            <nav aria-label="Settings sections" className="p-3">
+              <div className="space-y-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveSection('all');
+                    scrollToSection('section-notifications');
+                  }}
+                  className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm font-semibold transition text-left ${
+                    activeSection === 'notifications' || activeSection === 'all'
+                      ? 'bg-purple-50/80 text-brand'
+                      : 'text-slate-600 hover:bg-slate-50'
+                  }`}
+                >
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-7 h-7 rounded-lg bg-brand/10 text-brand flex items-center justify-center">
+                      <HugeiconsIcon icon={Notification01Icon} size={15} />
+                    </div>
+                    <span>Notifications</span>
+                  </div>
+                  <span className="text-[11px] font-mono font-medium text-slate-400">5 items</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveSection('privacy');
+                    scrollToSection('section-privacy');
+                  }}
+                  className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm font-semibold transition text-left ${
+                    activeSection === 'privacy'
+                      ? 'bg-purple-50/80 text-brand'
+                      : 'text-slate-600 hover:bg-slate-50'
+                  }`}
+                >
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center">
+                      <HugeiconsIcon icon={ShieldCheckIcon} size={15} />
+                    </div>
+                    <span>Privacy & Safety</span>
+                  </div>
+                  <span className="text-[11px] font-mono font-medium text-slate-400">3 items</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveSection('discovery');
+                    scrollToSection('section-discovery');
+                  }}
+                  className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm font-semibold transition text-left ${
+                    activeSection === 'discovery'
+                      ? 'bg-purple-50/80 text-brand'
+                      : 'text-slate-600 hover:bg-slate-50'
+                  }`}
+                >
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-7 h-7 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center">
+                      <HugeiconsIcon icon={Location01Icon} size={15} />
+                    </div>
+                    <span>Discovery &amp; Reading</span>
+                  </div>
+                  <span className="text-[11px] font-mono font-medium text-slate-400">{settings.radius}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveSection('handover');
+                    scrollToSection('section-handover');
+                  }}
+                  className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm font-semibold transition text-left ${
+                    activeSection === 'handover'
+                      ? 'bg-purple-50/80 text-brand'
+                      : 'text-slate-600 hover:bg-slate-50'
+                  }`}
+                >
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-7 h-7 rounded-lg bg-purple-100 text-brand flex items-center justify-center">
+                      <HugeiconsIcon icon={Location01Icon} size={15} />
+                    </div>
+                    <span>Handover Spots</span>
+                  </div>
+                  <span className="text-[11px] font-mono font-medium text-slate-400">
+                    {settings.preferredHandoverLocations.length}/2 spots
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveSection('account');
+                    scrollToSection('section-account');
+                  }}
+                  className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm font-semibold transition text-left ${
+                    activeSection === 'account'
+                      ? 'bg-purple-50/80 text-brand'
+                      : 'text-slate-600 hover:bg-slate-50'
+                  }`}
+                >
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-7 h-7 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center">
+                      <HugeiconsIcon icon={UserCircle02Icon} size={15} />
+                    </div>
+                    <span>Account & Security</span>
+                  </div>
+                  <span className="text-[11px] font-medium text-emerald-600">Verified</span>
+                </button>
+              </div>
+            </nav>
           </div>
 
-          {/* Section Navigation Quick-Links */}
-          <nav aria-label="Settings sections" className="bg-white rounded-3xl p-3 border border-slate-200/90 shadow-card">
-            <div className="space-y-1">
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveSection('all');
-                  scrollToSection('section-notifications');
-                }}
-                className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm font-semibold transition text-left ${
-                  activeSection === 'notifications' || activeSection === 'all'
-                    ? 'bg-purple-50/80 text-brand'
-                    : 'text-slate-600 hover:bg-slate-50'
-                }`}
-              >
-                <div className="flex items-center gap-2.5">
-                  <div className="w-7 h-7 rounded-lg bg-brand/10 text-brand flex items-center justify-center">
-                    <HugeiconsIcon icon={Notification01Icon} size={15} />
-                  </div>
-                  <span>Notifications</span>
-                </div>
-                <span className="text-[11px] font-mono font-medium text-slate-400">5 items</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveSection('privacy');
-                  scrollToSection('section-privacy');
-                }}
-                className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm font-semibold transition text-left ${
-                  activeSection === 'privacy'
-                    ? 'bg-purple-50/80 text-brand'
-                    : 'text-slate-600 hover:bg-slate-50'
-                }`}
-              >
-                <div className="flex items-center gap-2.5">
-                  <div className="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center">
-                    <HugeiconsIcon icon={ShieldCheckIcon} size={15} />
-                  </div>
-                  <span>Privacy & Safety</span>
-                </div>
-                <span className="text-[11px] font-mono font-medium text-slate-400">3 items</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveSection('discovery');
-                  scrollToSection('section-discovery');
-                }}
-                className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm font-semibold transition text-left ${
-                  activeSection === 'discovery'
-                    ? 'bg-purple-50/80 text-brand'
-                    : 'text-slate-600 hover:bg-slate-50'
-                }`}
-              >
-                <div className="flex items-center gap-2.5">
-                  <div className="w-7 h-7 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center">
-                    <HugeiconsIcon icon={Location01Icon} size={15} />
-                  </div>
-                  <span>Discovery & Radius</span>
-                </div>
-                <span className="text-[11px] font-mono font-medium text-slate-400">{settings.radius}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveSection('handover');
-                  scrollToSection('section-handover');
-                }}
-                className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm font-semibold transition text-left ${
-                  activeSection === 'handover'
-                    ? 'bg-purple-50/80 text-brand'
-                    : 'text-slate-600 hover:bg-slate-50'
-                }`}
-              >
-                <div className="flex items-center gap-2.5">
-                  <div className="w-7 h-7 rounded-lg bg-purple-100 text-brand flex items-center justify-center">
-                    <HugeiconsIcon icon={Location01Icon} size={15} />
-                  </div>
-                  <span>Handover Spots</span>
-                </div>
-                <span className="text-[11px] font-mono font-medium text-slate-400">
-                  {settings.preferredHandoverLocations.length}/2 spots
-                </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveSection('account');
-                  scrollToSection('section-account');
-                }}
-                className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm font-semibold transition text-left ${
-                  activeSection === 'account'
-                    ? 'bg-purple-50/80 text-brand'
-                    : 'text-slate-600 hover:bg-slate-50'
-                }`}
-              >
-                <div className="flex items-center gap-2.5">
-                  <div className="w-7 h-7 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center">
-                    <HugeiconsIcon icon={UserCircle02Icon} size={15} />
-                  </div>
-                  <span>Account & Security</span>
-                </div>
-                <span className="text-[11px] font-medium text-emerald-600">Verified</span>
-              </button>
-            </div>
-          </nav>
-
           {/* Privacy Guarantee Context Card */}
-          <div className="bg-gradient-to-br from-purple-50/80 via-[#FDF8F2] to-amber-50/60 rounded-3xl p-5 border border-brand/15 shadow-xs">
+          <div className="bg-gradient-to-br from-purple-50/80 via-[#FDF8F2] to-amber-50/60 rounded-3xl p-5 sm:p-6 border border-brand/15 shadow-xs">
             <div className="flex items-start gap-3">
               <div className="w-8 h-8 rounded-xl bg-brand text-white flex items-center justify-center flex-shrink-0 shadow-xs">
                 <HugeiconsIcon icon={SparklesIcon} size={16} />
@@ -679,62 +764,57 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, onRadiusChan
         </aside>
 
         {/* ─── Right Content Area (Settings Sections) ─── */}
-        <div className="lg:col-span-8 xl:col-span-8 space-y-8">
+        <div className="lg:col-span-8 xl:col-span-8 space-y-6">
           
           {/* ─────────────────────────────────────────────────────────────
               SECTION 1: NOTIFICATIONS
           ───────────────────────────────────────────────────────────── */}
           <section id="section-notifications" aria-labelledby="heading-notifications">
-            <div className="flex items-center gap-2.5 mb-3">
-              <div className="w-8 h-8 rounded-xl bg-brand/10 text-brand flex items-center justify-center flex-shrink-0">
-                <HugeiconsIcon icon={Notification01Icon} size={18} />
+            <div className="bg-white rounded-3xl border border-slate-200/90 shadow-card p-5 sm:p-6">
+              <SectionCardHeader
+                headingId="heading-notifications"
+                title="Notifications"
+                subtitle="Stay updated about borrow requests, approvals, and upcoming book returns."
+                icon={Notification01Icon}
+                iconBoxClass="bg-brand/10 text-brand"
+              />
+              <div className="divide-y divide-slate-100 [&>*:last-child]:pb-0">
+                <ToggleRow
+                  id="toggle-borrow-requests"
+                  label="Borrow Requests"
+                  description="When someone wants to borrow or claim a book from your shelf"
+                  value={settings.borrowRequests}
+                  onChange={() => toggle('borrowRequests')}
+                />
+                <ToggleRow
+                  id="toggle-request-accepted"
+                  label="Request Accepted"
+                  description="When a neighbor approves your borrow or gift claim request"
+                  value={settings.requestAccepted}
+                  onChange={() => toggle('requestAccepted')}
+                />
+                <ToggleRow
+                  id="toggle-meetup-reminders"
+                  label="Meetup Reminders"
+                  description="Receive a reminder 24 hours before a confirmed book handover"
+                  value={settings.meetupReminders}
+                  onChange={() => toggle('meetupReminders')}
+                />
+                <ToggleRow
+                  id="toggle-return-due-soon"
+                  label="Return Due Soon"
+                  description="7-day and 3-day notifications before a borrowed book is due"
+                  value={settings.returnDueSoon}
+                  onChange={() => toggle('returnDueSoon')}
+                />
+                <ToggleRow
+                  id="toggle-community-digest"
+                  label="Community Digest"
+                  description="A weekly digest of newly listed books circulating in your neighborhood"
+                  value={settings.communityDigest}
+                  onChange={() => toggle('communityDigest')}
+                />
               </div>
-              <div>
-                <h2 id="heading-notifications" className="font-serif text-xl sm:text-2xl font-bold text-slate-900">
-                  Notifications
-                </h2>
-                <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-                  Stay updated about borrow requests, approvals, and upcoming book returns.
-                </p>
-              </div>
-            </div>
-
-            <div className="bg-white rounded-3xl border border-slate-200/90 shadow-card px-5 sm:px-7 divide-y divide-slate-100">
-              <ToggleRow
-                id="toggle-borrow-requests"
-                label="Borrow Requests"
-                description="When someone wants to borrow or claim a book from your shelf"
-                value={settings.borrowRequests}
-                onChange={() => toggle('borrowRequests')}
-              />
-              <ToggleRow
-                id="toggle-request-accepted"
-                label="Request Accepted"
-                description="When a neighbor approves your borrow or gift claim request"
-                value={settings.requestAccepted}
-                onChange={() => toggle('requestAccepted')}
-              />
-              <ToggleRow
-                id="toggle-meetup-reminders"
-                label="Meetup Reminders"
-                description="Receive a reminder 24 hours before a confirmed book handover"
-                value={settings.meetupReminders}
-                onChange={() => toggle('meetupReminders')}
-              />
-              <ToggleRow
-                id="toggle-return-due-soon"
-                label="Return Due Soon"
-                description="7-day and 3-day notifications before a borrowed book is due"
-                value={settings.returnDueSoon}
-                onChange={() => toggle('returnDueSoon')}
-              />
-              <ToggleRow
-                id="toggle-community-digest"
-                label="Community Digest"
-                description="A weekly digest of newly listed books circulating in your neighborhood"
-                value={settings.communityDigest}
-                onChange={() => toggle('communityDigest')}
-              />
             </div>
           </section>
 
@@ -742,102 +822,127 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, onRadiusChan
               SECTION 2: PRIVACY
           ───────────────────────────────────────────────────────────── */}
           <section id="section-privacy" aria-labelledby="heading-privacy">
-            <div className="flex items-center gap-2.5 mb-3">
-              <div className="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center flex-shrink-0">
-                <HugeiconsIcon icon={ShieldCheckIcon} size={18} />
+            <div className="bg-white rounded-3xl border border-slate-200/90 shadow-card p-5 sm:p-6">
+              <SectionCardHeader
+                headingId="heading-privacy"
+                title="Privacy & Safety"
+                subtitle="Control who can see your profile, your shelf, and your borrowing history."
+                icon={ShieldCheckIcon}
+                iconBoxClass="bg-emerald-100 text-emerald-700"
+              />
+              <div className="divide-y divide-slate-100 [&>*:last-child]:pb-0">
+                <ToggleRow
+                  id="toggle-public-profile"
+                  label="Public Profile"
+                  description="Allow other BookCircle community members to view your reader profile"
+                  value={settings.profilePublic}
+                  onChange={() => toggle('profilePublic')}
+                />
+                <ToggleRow
+                  id="toggle-show-distance"
+                  label="Show Approximate Distance"
+                  description="Display your approximate distance (e.g., '1.2 km away') on cards"
+                  value={settings.showDistance}
+                  onChange={() => toggle('showDistance')}
+                />
+                <ToggleRow
+                  id="toggle-recent-activity"
+                  label="Recent Activity"
+                  description="Allow neighborhood readers to see books you have recently read and reviewed"
+                  value={settings.showRecentActivity}
+                  onChange={() => toggle('showRecentActivity')}
+                />
               </div>
-              <div>
-                <h2 id="heading-privacy" className="font-serif text-xl sm:text-2xl font-bold text-slate-900">
-                  Privacy & Safety
-                </h2>
-                <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-                  Control who can see your profile, your shelf, and your borrowing history.
-                </p>
-              </div>
-            </div>
-
-            <div className="bg-white rounded-3xl border border-slate-200/90 shadow-card px-5 sm:px-7 divide-y divide-slate-100">
-              <ToggleRow
-                id="toggle-public-profile"
-                label="Public Profile"
-                description="Allow other BookCircle community members to view your reader profile"
-                value={settings.profilePublic}
-                onChange={() => toggle('profilePublic')}
-              />
-              <ToggleRow
-                id="toggle-show-distance"
-                label="Show Approximate Distance"
-                description="Display your approximate distance (e.g., '1.2 km away') on cards"
-                value={settings.showDistance}
-                onChange={() => toggle('showDistance')}
-              />
-              <ToggleRow
-                id="toggle-recent-activity"
-                label="Recent Activity"
-                description="Allow neighborhood readers to see books you have recently read and reviewed"
-                value={settings.showRecentActivity}
-                onChange={() => toggle('showRecentActivity')}
-              />
             </div>
           </section>
 
           {/* ─────────────────────────────────────────────────────────────
-              SECTION 3: DISCOVERY
+              SECTION 3: DISCOVERY & READING PREFERENCES
           ───────────────────────────────────────────────────────────── */}
           <section id="section-discovery" aria-labelledby="heading-discovery">
-            <div className="flex items-center gap-2.5 mb-3">
-              <div className="w-8 h-8 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center flex-shrink-0">
-                <HugeiconsIcon icon={Location01Icon} size={18} />
-              </div>
-              <div>
-                <h2 id="heading-discovery" className="font-serif text-xl sm:text-2xl font-bold text-slate-900">
-                  Discovery Preferences
-                </h2>
-                <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-                  Customize the search radius and visibility for books near your neighborhood.
-                </p>
-              </div>
-            </div>
+            <div className="bg-white rounded-3xl border border-slate-200/90 shadow-card p-5 sm:p-6">
+              <SectionCardHeader
+                headingId="heading-discovery"
+                title="Discovery & Reading Preferences"
+                subtitle="Customize your search radius, visibility, and favorite genres for recommendations."
+                icon={Location01Icon}
+                iconBoxClass="bg-amber-100 text-amber-700"
+              />
+              <div className="divide-y divide-slate-100 [&>*:last-child]:pb-0">
+                {/* Default Search Radius */}
+                <div className="py-3">
+                  <label className="text-sm font-semibold text-slate-800 block">
+                    Default Search Radius
+                  </label>
+                  <p className="text-xs text-slate-500 mt-0.5 mb-2.5 leading-normal">
+                    How far to search for books and readers by default across discovery and home feeds.
+                  </p>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                    {['Nearby', 'Within 5km', 'Within 10km', 'Any distance'].map((r) => {
+                      const isSelected = settings.radius === r;
+                      return (
+                        <button
+                          key={r}
+                          type="button"
+                          onClick={() => setSettings((prev) => ({ ...prev, radius: r }))}
+                          className={`px-3 py-2.5 rounded-lg text-xs font-semibold transition border flex items-center justify-center gap-1.5 active:scale-95 ${
+                            isSelected
+                              ? 'bg-brand text-white border-brand shadow-xs'
+                              : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+                          }`}
+                        >
+                          {isSelected && <HugeiconsIcon icon={Tick01Icon} size={13} className="text-white" />}
+                          <span>{r}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
 
-            <div className="bg-white rounded-3xl border border-slate-200/90 shadow-card px-5 sm:px-7 divide-y divide-slate-100">
-              {/* Default Search Radius */}
-              <div className="py-4">
-                <label className="text-sm font-semibold text-slate-800 block">
-                  Default Search Radius
-                </label>
-                <p className="text-xs text-slate-500 mt-0.5 mb-3 leading-relaxed">
-                  How far to search for books and readers by default across discovery and home feeds.
-                </p>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                  {['Nearby', 'Within 5km', 'Within 10km', 'Any distance'].map((r) => {
-                    const isSelected = settings.radius === r;
-                    return (
-                      <button
-                        key={r}
-                        type="button"
-                        onClick={() => setSettings((prev) => ({ ...prev, radius: r }))}
-                        className={`px-3 py-2.5 rounded-2xl text-xs font-semibold transition border flex items-center justify-center gap-1.5 active:scale-95 ${
-                          isSelected
-                            ? 'bg-brand text-white border-brand shadow-xs'
-                            : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
-                        }`}
-                      >
-                        {isSelected && <HugeiconsIcon icon={Tick01Icon} size={13} className="text-white" />}
-                        <span>{r}</span>
-                      </button>
-                    );
-                  })}
+                {/* Show My Books in Discovery */}
+                <ToggleRow
+                  id="toggle-show-location"
+                  label="Show My Books in Discovery"
+                  description="Make your listed books discoverable by readers living within your radius"
+                  value={settings.showLocation}
+                  onChange={() => toggle('showLocation')}
+                />
+
+                {/* Reading Preferences / Favorite Genres */}
+                <div className="py-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <label className="text-sm font-semibold text-slate-800 block">
+                      Reading Preferences / Favorite Genres
+                    </label>
+                    <span className="text-[11px] font-medium text-slate-500">
+                      {settings.favoriteGenres.length} selected
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-500 mt-0.5 mb-2.5 leading-normal">
+                    Select your favorite genres so nearby neighbors and book circles can recommend relevant titles.
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {AVAILABLE_GENRES.map((genre) => {
+                      const isSelected = settings.favoriteGenres.includes(genre);
+                      return (
+                        <button
+                          key={genre}
+                          type="button"
+                          onClick={() => handleToggleGenre(genre)}
+                          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition active:scale-95 ${
+                            isSelected
+                              ? 'bg-brand text-white border border-brand shadow-xs'
+                              : 'bg-slate-50 border border-slate-200 text-slate-600 hover:border-slate-300 hover:bg-slate-100'
+                          }`}
+                        >
+                          {isSelected && <HugeiconsIcon icon={Tick01Icon} size={12} />}
+                          <span>{genre}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
-
-              {/* Show My Books in Discovery */}
-              <ToggleRow
-                id="toggle-show-location"
-                label="Show My Books in Discovery"
-                description="Make your listed books discoverable by readers living within your radius"
-                value={settings.showLocation}
-                onChange={() => toggle('showLocation')}
-              />
             </div>
           </section>
 
@@ -845,271 +950,280 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, onRadiusChan
               SECTION: PREFERRED HANDOVER LOCATIONS
           ───────────────────────────────────────────────────────────── */}
           <section id="section-handover" aria-labelledby="heading-handover">
-            <div className="flex items-center justify-between gap-3 mb-3">
-              <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-xl bg-purple-100 text-brand flex items-center justify-center flex-shrink-0">
-                  <HugeiconsIcon icon={Location01Icon} size={18} />
-                </div>
-                <div>
-                  <h2 id="heading-handover" className="font-serif text-xl sm:text-2xl font-bold text-slate-900">
-                    Preferred Handover Locations
-                  </h2>
-                  <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-                    Choose up to 2 safe, public meetup spots in your neighborhood for book handovers.
-                  </p>
-                </div>
-              </div>
+            <div className="bg-white rounded-3xl border border-slate-200/90 shadow-card p-5 sm:p-6">
+              <SectionCardHeader
+                headingId="heading-handover"
+                title="Preferred Handover Locations"
+                subtitle="Choose up to 2 safe, public meetup spots in your neighborhood for book handovers."
+                icon={Location01Icon}
+                iconBoxClass="bg-purple-100 text-brand"
+                rightSlot={
+                  <span
+                    className={`inline-block text-xs font-semibold px-3 py-1 rounded-full border ${
+                      settings.preferredHandoverLocations.length >= 2
+                        ? 'bg-purple-50 text-brand border-brand/20'
+                        : 'bg-slate-100 text-slate-600 border-slate-200'
+                    }`}
+                  >
+                    {settings.preferredHandoverLocations.length} of 2 added
+                  </span>
+                }
+              />
+              <div className="pt-3.5 space-y-3">
+                <p className="text-xs text-slate-500 leading-normal">
+                  These locations are displayed under the <strong className="text-slate-700">About & Meetup Spots</strong> tab on your public profile. We recommend safe, bustling public places like neighborhood cafes or local libraries.
+                </p>
 
-              {/* Counter Badge */}
-              <span
-                className={`text-xs font-semibold px-3 py-1 rounded-full border flex-shrink-0 ${
-                  settings.preferredHandoverLocations.length >= 2
-                    ? 'bg-purple-50 text-brand border-brand/20'
-                    : 'bg-slate-100 text-slate-600 border-slate-200'
-                }`}
-              >
-                {settings.preferredHandoverLocations.length} of 2 added
-              </span>
-            </div>
+                {/* List of Saved Locations */}
+                <div className="space-y-2.5">
+                  {settings.preferredHandoverLocations.map((loc, idx) => {
+                    const isEditing = editingLocationId === loc.id;
+                    if (isEditing) {
+                      return (
+                        <div
+                          key={loc.id}
+                          className="p-3.5 sm:p-4 rounded-2xl bg-purple-50/50 border border-brand/30 space-y-3"
+                        >
+                          <div className="flex items-center justify-between">
+                            <span className="text-xs font-bold text-brand uppercase tracking-wider">
+                              Edit Location #{idx + 1}
+                            </span>
+                          </div>
 
-            <div className="bg-white rounded-3xl border border-slate-200/90 shadow-card p-5 sm:p-7 space-y-4">
-              <p className="text-xs text-slate-500 leading-relaxed">
-                These locations are displayed under the <strong className="text-slate-700">About & Meetup Spots</strong> tab on your public profile. We recommend safe, bustling public places like neighborhood cafes or local libraries.
-              </p>
+                          <div>
+                            <label className="block text-xs font-semibold text-slate-700 mb-1">
+                              Area or Landmark <span className="text-rose-500">*</span>
+                            </label>
+                            <LocationAutocompleteInput
+                              value={editLocationName}
+                              hasCoordinates={Boolean(editLocationCoords)}
+                              isCustomAccepted={editLocationCustomAccepted}
+                              onChangeText={(nextText) => {
+                                setEditLocationName(nextText);
+                                setEditLocationCoords(undefined);
+                                setEditLocationCustomAccepted(false);
+                                if (editError) setEditError(null);
+                              }}
+                              onSelectSuggestion={({ name, lat, lng }) => {
+                                setEditLocationName(name);
+                                setEditLocationCoords({ lat, lng });
+                                setEditLocationCustomAccepted(false);
+                                if (editError) setEditError(null);
+                              }}
+                              onAcceptCustomText={(customName) => {
+                                setEditLocationName(customName);
+                                setEditLocationCoords(undefined);
+                                setEditLocationCustomAccepted(true);
+                                if (editError) setEditError(null);
+                              }}
+                              onSearchStatusChange={({ hadNetworkError }) => setEditNetworkError(hadNetworkError)}
+                              placeholder="Search neighborhood, park, library, or landmark..."
+                              className="w-full py-2 rounded-xl border border-slate-300 focus:border-brand focus:ring-1 focus:ring-brand text-xs sm:text-sm text-slate-800 bg-white"
+                            />
+                          </div>
 
-              {/* List of Saved Locations */}
-              <div className="space-y-3">
-                {settings.preferredHandoverLocations.map((loc, idx) => {
-                  const isEditing = editingLocationId === loc.id;
-                  if (isEditing) {
+                          <div>
+                            <label className="block text-xs font-semibold text-slate-700 mb-1">
+                              Specific Meetup Spot &amp; Details (Optional)
+                            </label>
+                            <input
+                              type="text"
+                              value={editLocationInstructions}
+                              onChange={(e) => setEditLocationInstructions(e.target.value)}
+                              placeholder="e.g. Camden Coffee entrance, Gate 2 · Usually weekdays 5pm - 7pm"
+                              className="w-full px-3.5 py-2 rounded-xl border border-slate-300 focus:border-brand focus:ring-1 focus:ring-brand text-xs sm:text-sm text-slate-800 bg-white"
+                            />
+                          </div>
+
+                          {editError && (
+                            <p className="text-xs text-rose-600 font-medium">{editError}</p>
+                          )}
+
+                          <div className="flex items-center justify-end gap-2 pt-1">
+                            <button
+                              type="button"
+                              onClick={handleCancelEdit}
+                              className="px-3.5 py-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-100 text-xs font-semibold transition"
+                            >
+                              Cancel
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleConfirmEdit(loc.id)}
+                              className="px-4 py-2 rounded-xl bg-brand hover:bg-brand-dark text-white text-xs font-semibold shadow-xs transition active:scale-95"
+                            >
+                              Update Location
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    }
+
                     return (
                       <div
                         key={loc.id}
-                        className="p-4 sm:p-5 rounded-2xl bg-purple-50/50 border border-brand/30 space-y-3"
+                        className="p-3.5 sm:p-4 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-start justify-between gap-3 group hover:border-brand/30 hover:bg-slate-50/90 transition"
                       >
-                        <div className="flex items-center justify-between">
-                          <span className="text-xs font-bold text-brand uppercase tracking-wider">
-                            Edit Location #{idx + 1}
-                          </span>
+                        <div className="flex items-start gap-3 min-w-0 flex-1">
+                          <div className="w-9 h-9 rounded-xl bg-brand/10 text-brand flex items-center justify-center flex-shrink-0 mt-0.5">
+                            <HugeiconsIcon icon={Location01Icon} size={18} />
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <h4 className="font-semibold text-slate-800 text-xs sm:text-sm truncate">
+                                {loc.name}
+                              </h4>
+                              <span
+                                className={`text-[10px] font-semibold px-2 py-0.5 rounded ${
+                                  idx === 0
+                                    ? 'text-brand bg-brand/10'
+                                    : 'font-mono text-slate-400 bg-slate-200/60'
+                                }`}
+                                title={idx === 0 ? 'Shown on your book & reader cards' : undefined}
+                              >
+                                {idx === 0 ? 'Primary · Spot 1' : `Spot ${idx + 1}`}
+                              </span>
+                              {hasValidCoords(loc) && (
+                                <span
+                                  className="text-[10px] font-semibold px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200/70"
+                                  title="Pinned coordinates active for real distance matching"
+                                >
+                                  Distance ready
+                                </span>
+                              )}
+                            </div>
+                            {loc.instructions && (
+                              <p className="text-[11px] sm:text-xs text-slate-500 mt-1 leading-normal">
+                                {loc.instructions}
+                              </p>
+                            )}
+                          </div>
                         </div>
 
-                        <div>
-                          <label className="block text-xs font-semibold text-slate-700 mb-1">
-                            Area or Landmark <span className="text-rose-500">*</span>
-                          </label>
-                          <LocationAutocompleteInput
-                            value={editLocationName}
-                            hasCoordinates={Boolean(editLocationCoords)}
-                            onChangeText={(nextText) => {
-                              setEditLocationName(nextText);
-                              setEditLocationCoords(undefined);
-                              if (editError) setEditError(null);
-                            }}
-                            onSelectSuggestion={({ name, lat, lng }) => {
-                              setEditLocationName(name);
-                              setEditLocationCoords({ lat, lng });
-                              if (editError) setEditError(null);
-                            }}
-                            onSearchStatusChange={({ hadNetworkError }) => setEditNetworkError(hadNetworkError)}
-                            placeholder="Search neighborhood, park, library, or landmark..."
-                            className="w-full py-2 rounded-xl border border-slate-300 focus:border-brand focus:ring-1 focus:ring-brand text-xs sm:text-sm text-slate-800 bg-white"
-                          />
-                        </div>
-
-                        <div>
-                          <label className="block text-xs font-semibold text-slate-700 mb-1">
-                            Specific Meetup Spot &amp; Details (Optional)
-                          </label>
-                          <input
-                            type="text"
-                            value={editLocationInstructions}
-                            onChange={(e) => setEditLocationInstructions(e.target.value)}
-                            placeholder="e.g. Camden Coffee entrance, Gate 2 · Usually weekdays 5pm - 7pm"
-                            className="w-full px-3.5 py-2 rounded-xl border border-slate-300 focus:border-brand focus:ring-1 focus:ring-brand text-xs sm:text-sm text-slate-800 bg-white"
-                          />
-                        </div>
-
-                        {editError && (
-                          <p className="text-xs text-rose-600 font-medium">{editError}</p>
-                        )}
-
-                        <div className="flex items-center justify-end gap-2 pt-1">
+                        <div className="flex items-center gap-1.5 flex-shrink-0">
+                          {idx > 0 && (
+                            <button
+                              type="button"
+                              onClick={() => handleMakePrimary(loc.id)}
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-brand/25 text-brand hover:bg-brand/5 text-xs font-semibold transition"
+                              title="Make this your primary spot shown on book cards"
+                            >
+                              <span>Make Primary</span>
+                            </button>
+                          )}
                           <button
                             type="button"
-                            onClick={handleCancelEdit}
-                            className="px-3.5 py-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-100 text-xs font-semibold transition"
+                            onClick={() => handleStartEdit(loc)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-slate-200 text-slate-600 hover:text-brand hover:border-brand/40 hover:bg-brand/5 text-xs font-semibold transition"
+                            title="Edit this location"
                           >
-                            Cancel
+                            <HugeiconsIcon icon={PencilEdit02Icon} size={14} />
+                            <span className="hidden sm:inline">Edit</span>
                           </button>
                           <button
                             type="button"
-                            onClick={() => handleConfirmEdit(loc.id)}
-                            className="px-4 py-2 rounded-xl bg-brand hover:bg-brand-dark text-white text-xs font-semibold shadow-xs transition active:scale-95"
+                            onClick={() => handleRemoveLocation(loc.id)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-slate-200 text-slate-600 hover:text-rose-600 hover:border-rose-200 hover:bg-rose-50 text-xs font-semibold transition"
+                            title="Remove this location"
                           >
-                            Update Location
+                            <HugeiconsIcon icon={Delete02Icon} size={14} />
+                            <span className="hidden sm:inline">Remove</span>
                           </button>
                         </div>
                       </div>
                     );
-                  }
+                  })}
 
-                  return (
-                    <div
-                      key={loc.id}
-                      className="p-4 sm:p-5 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-start justify-between gap-3 group hover:border-brand/30 hover:bg-slate-50/90 transition"
-                    >
-                      <div className="flex items-start gap-3 min-w-0 flex-1">
-                        <div className="w-9 h-9 rounded-xl bg-brand/10 text-brand flex items-center justify-center flex-shrink-0 mt-0.5">
-                          <HugeiconsIcon icon={Location01Icon} size={18} />
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <h4 className="font-semibold text-slate-800 text-xs sm:text-sm truncate">
-                              {loc.name}
-                            </h4>
-                            <span
-                              className={`text-[10px] font-semibold px-2 py-0.5 rounded ${
-                                idx === 0
-                                  ? 'text-brand bg-brand/10'
-                                  : 'font-mono text-slate-400 bg-slate-200/60'
-                              }`}
-                              title={idx === 0 ? 'Shown on your book & reader cards' : undefined}
-                            >
-                              {idx === 0 ? 'Primary · Spot 1' : `Spot ${idx + 1}`}
-                            </span>
-                            {hasValidCoords(loc) && (
-                              <span
-                                className="text-[10px] font-semibold px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200/70"
-                                title="Pinned coordinates active for real distance matching"
-                              >
-                                Distance ready
-                              </span>
-                            )}
-                          </div>
-                          {loc.instructions && (
-                            <p className="text-[11px] sm:text-xs text-slate-500 mt-1 leading-relaxed">
-                              {loc.instructions}
-                            </p>
-                          )}
-                        </div>
-                      </div>
-
-                      <div className="flex items-center gap-1.5 flex-shrink-0">
-                        {idx > 0 && (
-                          <button
-                            type="button"
-                            onClick={() => handleMakePrimary(loc.id)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-brand/25 text-brand hover:bg-brand/5 text-xs font-semibold transition"
-                            title="Make this your primary spot shown on book cards"
-                          >
-                            <span>Make Primary</span>
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => handleStartEdit(loc)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-slate-200 text-slate-600 hover:text-brand hover:border-brand/40 hover:bg-brand/5 text-xs font-semibold transition"
-                          title="Edit this location"
-                        >
-                          <HugeiconsIcon icon={PencilEdit02Icon} size={14} />
-                          <span className="hidden sm:inline">Edit</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleRemoveLocation(loc.id)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-slate-200 text-slate-600 hover:text-rose-600 hover:border-rose-200 hover:bg-rose-50 text-xs font-semibold transition"
-                          title="Remove this location"
-                        >
-                          <HugeiconsIcon icon={Delete02Icon} size={14} />
-                          <span className="hidden sm:inline">Remove</span>
-                        </button>
-                      </div>
+                  {/* Empty State if no locations saved */}
+                  {settings.preferredHandoverLocations.length === 0 && !isAddingLocation && (
+                    <div className="p-5 rounded-2xl bg-slate-50/70 border border-dashed border-slate-200 text-center space-y-1.5">
+                      <p className="text-xs font-semibold text-slate-700">No preferred handover spots yet</p>
+                      <p className="text-[11px] text-slate-500">
+                        Add up to 2 locations so neighbors know your preferred meetup spots when requesting books.
+                      </p>
                     </div>
-                  );
-                })}
-
-                {/* Empty State if no locations saved */}
-                {settings.preferredHandoverLocations.length === 0 && !isAddingLocation && (
-                  <div className="p-6 rounded-2xl bg-slate-50/70 border border-dashed border-slate-200 text-center space-y-1.5">
-                    <p className="text-xs font-semibold text-slate-700">No preferred handover spots yet</p>
-                    <p className="text-[11px] text-slate-500">
-                      Add up to 2 locations so neighbors know your preferred meetup spots when requesting books.
-                    </p>
-                  </div>
-                )}
-              </div>
-
-              {/* Add New Location Form / Button */}
-              {isAddingLocation ? (
-                <div className="p-4 sm:p-5 rounded-2xl bg-purple-50/50 border border-brand/30 space-y-3 mt-3">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-brand uppercase tracking-wider">
-                      Add Handover Location ({settings.preferredHandoverLocations.length + 1}/2)
-                    </span>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      Area or Landmark <span className="text-rose-500">*</span>
-                    </label>
-                    <LocationAutocompleteInput
-                      value={newLocationName}
-                      hasCoordinates={Boolean(newLocationCoords)}
-                      onChangeText={(nextText) => {
-                        setNewLocationName(nextText);
-                        setNewLocationCoords(undefined);
-                        if (addError) setAddError(null);
-                      }}
-                      onSelectSuggestion={({ name, lat, lng }) => {
-                        setNewLocationName(name);
-                        setNewLocationCoords({ lat, lng });
-                        if (addError) setAddError(null);
-                      }}
-                      onSearchStatusChange={({ hadNetworkError }) => setAddNetworkError(hadNetworkError)}
-                      placeholder="Search neighborhood, park, library, or landmark..."
-                      className="w-full py-2 rounded-xl border border-slate-300 focus:border-brand focus:ring-1 focus:ring-brand text-xs sm:text-sm text-slate-800 bg-white"
-                      autoFocus
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      Specific Meetup Spot &amp; Details (Optional)
-                    </label>
-                    <input
-                      type="text"
-                      value={newLocationInstructions}
-                      onChange={(e) => setNewLocationInstructions(e.target.value)}
-                      placeholder="e.g. Camden Coffee entrance, Gate 2 · Usually weekdays 5pm - 7pm"
-                      className="w-full px-3.5 py-2 rounded-xl border border-slate-300 focus:border-brand focus:ring-1 focus:ring-brand text-xs sm:text-sm text-slate-800 bg-white"
-                    />
-                  </div>
-
-                  {addError && (
-                    <p className="text-xs text-rose-600 font-medium">{addError}</p>
                   )}
-
-                  <div className="flex items-center justify-end gap-2 pt-1">
-                    <button
-                      type="button"
-                      onClick={handleCancelAdd}
-                      className="px-3.5 py-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-100 text-xs font-semibold transition"
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleConfirmAdd}
-                      className="px-4 py-2 rounded-xl bg-brand hover:bg-brand-dark text-white text-xs font-semibold shadow-xs transition active:scale-95 flex items-center gap-1.5"
-                    >
-                      <HugeiconsIcon icon={Tick01Icon} size={15} />
-                      <span>Save Location</span>
-                    </button>
-                  </div>
                 </div>
-              ) : (
-                <>
-                  {settings.preferredHandoverLocations.length < 2 ? (
+
+                {/* Add New Location Form / Button */}
+                {isAddingLocation ? (
+                  <div className="p-3.5 sm:p-4 rounded-2xl bg-purple-50/50 border border-brand/30 space-y-3">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold text-brand uppercase tracking-wider">
+                        Add Handover Location ({settings.preferredHandoverLocations.length + 1}/2)
+                      </span>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                        Area or Landmark <span className="text-rose-500">*</span>
+                      </label>
+                      <LocationAutocompleteInput
+                        value={newLocationName}
+                        hasCoordinates={Boolean(newLocationCoords)}
+                        isCustomAccepted={newLocationCustomAccepted}
+                        onChangeText={(nextText) => {
+                          setNewLocationName(nextText);
+                          setNewLocationCoords(undefined);
+                          setNewLocationCustomAccepted(false);
+                          if (addError) setAddError(null);
+                        }}
+                        onSelectSuggestion={({ name, lat, lng }) => {
+                          setNewLocationName(name);
+                          setNewLocationCoords({ lat, lng });
+                          setNewLocationCustomAccepted(false);
+                          if (addError) setAddError(null);
+                        }}
+                        onAcceptCustomText={(customName) => {
+                          setNewLocationName(customName);
+                          setNewLocationCoords(undefined);
+                          setNewLocationCustomAccepted(true);
+                          if (addError) setAddError(null);
+                        }}
+                        onSearchStatusChange={({ hadNetworkError }) => setAddNetworkError(hadNetworkError)}
+                        placeholder="Search neighborhood, park, library, or landmark..."
+                        className="w-full py-2 rounded-xl border border-slate-300 focus:border-brand focus:ring-1 focus:ring-brand text-xs sm:text-sm text-slate-800 bg-white"
+                        autoFocus
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                        Specific Meetup Spot &amp; Details (Optional)
+                      </label>
+                      <input
+                        type="text"
+                        value={newLocationInstructions}
+                        onChange={(e) => setNewLocationInstructions(e.target.value)}
+                        placeholder="e.g. Camden Coffee entrance, Gate 2 · Usually weekdays 5pm - 7pm"
+                        className="w-full px-3.5 py-2 rounded-xl border border-slate-300 focus:border-brand focus:ring-1 focus:ring-brand text-xs sm:text-sm text-slate-800 bg-white"
+                      />
+                    </div>
+
+                    {addError && (
+                      <p className="text-xs text-rose-600 font-medium">{addError}</p>
+                    )}
+
+                    <div className="flex items-center justify-end gap-2 pt-1">
+                      <button
+                        type="button"
+                        onClick={handleCancelAdd}
+                        className="px-3.5 py-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-100 text-xs font-semibold transition"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleConfirmAdd}
+                        className="px-4 py-2 rounded-xl bg-brand hover:bg-brand-dark text-white text-xs font-semibold shadow-xs transition active:scale-95 flex items-center gap-1.5"
+                      >
+                        <HugeiconsIcon icon={Tick01Icon} size={15} />
+                        <span>Save Location</span>
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  settings.preferredHandoverLocations.length < 2 && (
                     <button
                       type="button"
                       onClick={handleStartAdd}
@@ -1120,16 +1234,9 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, onRadiusChan
                       </div>
                       <span>Add Preferred Handover Location ({settings.preferredHandoverLocations.length}/2)</span>
                     </button>
-                  ) : (
-                    <div className="p-3.5 rounded-2xl bg-amber-50/70 border border-amber-200/80 flex items-center gap-2.5 text-xs text-amber-800">
-                      <HugeiconsIcon icon={AlertCircleIcon} size={16} className="text-amber-600 flex-shrink-0" />
-                      <span>
-                        Maximum of 2 preferred handover locations reached. Edit or remove an existing location to add another.
-                      </span>
-                    </div>
-                  )}
-                </>
-              )}
+                  )
+                )}
+              </div>
             </div>
           </section>
 
@@ -1137,66 +1244,66 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, onRadiusChan
               SECTION 4: ACCOUNT
           ───────────────────────────────────────────────────────────── */}
           <section id="section-account" aria-labelledby="heading-account">
-            <div className="flex items-center gap-2.5 mb-3">
-              <div className="w-8 h-8 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center flex-shrink-0">
-                <HugeiconsIcon icon={BookOpen01Icon} size={18} />
-              </div>
-              <div>
-                <h2 id="heading-account" className="font-serif text-xl sm:text-2xl font-bold text-slate-900">
-                  Account & Security
-                </h2>
-                <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-                  Your registered login method and community verification standing.
-                </p>
-              </div>
-            </div>
-
-            <div className="bg-white rounded-3xl border border-slate-200/90 shadow-card px-5 sm:px-7 py-2 divide-y divide-slate-100">
-              {/* Contact / Email Row */}
-              <div className="py-4 flex items-center justify-between gap-4">
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-9 h-9 rounded-xl bg-purple-50 text-brand flex items-center justify-center flex-shrink-0">
-                    <HugeiconsIcon icon={Mail01Icon} size={18} />
+            <div className="bg-white rounded-3xl border border-slate-200/90 shadow-card p-5 sm:p-6">
+              <SectionCardHeader
+                headingId="heading-account"
+                title="Account & Security"
+                subtitle="Your registered login method and community verification standing."
+                icon={BookOpen01Icon}
+                iconBoxClass="bg-slate-100 text-slate-600"
+              />
+              <div className="divide-y divide-slate-100 [&>*:last-child]:pb-0">
+                {/* Contact / Email Row */}
+                <div className="py-3 flex items-center justify-between gap-4">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-9 h-9 rounded-xl bg-purple-50 text-brand flex items-center justify-center flex-shrink-0">
+                      <HugeiconsIcon icon={Mail01Icon} size={18} />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-slate-800">
+                        {currentUser?.email ? 'Email Address' : 'Phone Number'}
+                      </p>
+                      <p className="text-xs text-slate-500 truncate mt-0.5 leading-normal">
+                        {currentUser?.email || currentUser?.phoneNumber || 'reader@bookcircle.local'}
+                      </p>
+                      {currentUser?.email && currentUser?.phoneNumber && (
+                        <p className="text-[11px] text-slate-400 truncate mt-0.5">
+                          Phone (optional &amp; private): {currentUser.phoneNumber}
+                        </p>
+                      )}
+                    </div>
                   </div>
-                  <div className="min-w-0">
-                    <p className="text-sm font-semibold text-slate-800">
-                      {currentUser?.email ? 'Email Address' : 'Verified Phone Number'}
-                    </p>
-                    <p className="text-xs text-slate-500 truncate">
-                      {currentUser?.email || currentUser?.phoneNumber || 'reader@bookcircle.local'}
-                    </p>
+                  <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200/60 flex-shrink-0">
+                    Verified
+                  </span>
+                </div>
+
+                {/* Password Row */}
+                <div className="py-3 flex items-center justify-between gap-4">
+                  <div>
+                    <p className="text-sm font-semibold text-slate-800">Password</p>
+                    <p className="text-xs text-slate-500 mt-0.5 leading-normal">Last updated 3 months ago · Protected by 2FA</p>
                   </div>
+                  <button
+                    type="button"
+                    onClick={() => alert('Password reset link sent to your verified email/phone.')}
+                    className="px-3.5 py-1.5 rounded-xl border border-slate-200 text-slate-700 hover:border-brand hover:text-brand text-xs font-semibold transition hover:bg-slate-50"
+                  >
+                    Change Password
+                  </button>
                 </div>
-                <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200/60 flex-shrink-0">
-                  Verified
-                </span>
-              </div>
 
-              {/* Password Row */}
-              <div className="py-4 flex items-center justify-between gap-4">
-                <div>
-                  <p className="text-sm font-semibold text-slate-800">Password</p>
-                  <p className="text-xs text-slate-500 mt-0.5">Last updated 3 months ago · Protected by 2FA</p>
+                {/* Trust Standing */}
+                <div className="py-3 flex items-center justify-between gap-4">
+                  <div>
+                    <p className="text-sm font-semibold text-slate-800">Member Trust Standing</p>
+                    <p className="text-xs text-slate-500 mt-0.5 leading-normal">Tier 5 (Top Tier) · 100% on-time return rate</p>
+                  </div>
+                  <span className="inline-flex items-center gap-1 text-xs font-bold text-brand bg-brand/10 px-3 py-1 rounded-full">
+                    <HugeiconsIcon icon={ShieldCheckIcon} size={14} />
+                    <span>Tier 5 Guide</span>
+                  </span>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => alert('Password reset link sent to your verified email/phone.')}
-                  className="px-3.5 py-1.5 rounded-xl border border-slate-200 text-slate-700 hover:border-brand hover:text-brand text-xs font-semibold transition hover:bg-slate-50"
-                >
-                  Change Password
-                </button>
-              </div>
-
-              {/* Trust Standing */}
-              <div className="py-4 flex items-center justify-between gap-4">
-                <div>
-                  <p className="text-sm font-semibold text-slate-800">Member Trust Standing</p>
-                  <p className="text-xs text-slate-500 mt-0.5">Tier 5 (Top Tier) · 100% on-time return rate</p>
-                </div>
-                <span className="inline-flex items-center gap-1 text-xs font-bold text-brand bg-brand/10 px-3 py-1 rounded-full">
-                  <HugeiconsIcon icon={ShieldCheckIcon} size={14} />
-                  <span>Tier 5 Guide</span>
-                </span>
               </div>
             </div>
           </section>
@@ -1204,7 +1311,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, onRadiusChan
           {/* ─────────────────────────────────────────────────────────────
               BOTTOM ACTIONS BAR
           ───────────────────────────────────────────────────────────── */}
-          <div className="pt-4 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white/70 backdrop-blur-md rounded-3xl p-5 border border-slate-200/90 shadow-card">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white/70 backdrop-blur-md rounded-3xl p-5 sm:px-6 sm:py-4 border border-slate-200/90 shadow-card">
             <div className="flex items-center gap-2">
               <button
                 type="button"
