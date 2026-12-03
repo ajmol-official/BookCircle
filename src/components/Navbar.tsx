@@ -133,7 +133,7 @@ export const Navbar: React.FC<NavbarProps> = ({
     : [
         { id: 'home', label: 'Home' },
         { id: 'my-books', label: 'My Books' },
-        { id: 'activity', label: 'Activity' },
+        // { id: 'activity', label: 'Activity' }, // Hidden before login to reduce cognitive load
         { id: 'how-we-work', label: 'How We Work' },
       ];
 
@@ -235,16 +235,6 @@ export const Navbar: React.FC<NavbarProps> = ({
 
         {/* Right Section Actions */}
         <div className="flex items-center gap-2.5 sm:gap-3">
-          {/* Buy Us a Coffee Button */}
-          <button
-            onClick={onOpenCoffeeModal}
-            className="flex items-center gap-2 px-3 py-2 rounded-full bg-amber-badge hover:bg-amber-badgeHover active:scale-95 text-slate-800 font-medium text-xs sm:text-sm shadow-sm hover:shadow transition-all duration-200"
-            title="Support BookCircle"
-          >
-            <HugeiconsIcon icon={Coffee02Icon} size={18} className="text-slate-800" />
-            <span className="hidden sm:inline">Buy us a coffee</span>
-          </button>
-
           {/* Conditional Rendering: Unauthenticated Guest vs Authenticated User */}
           {!isAuthenticated ? (
             <button
@@ -256,6 +246,16 @@ export const Navbar: React.FC<NavbarProps> = ({
             </button>
           ) : (
             <>
+              {/* Buy Us a Coffee Button (shown after login so guests focus on Sign In) */}
+              <button
+                onClick={onOpenCoffeeModal}
+                className="flex items-center gap-2 px-3 py-2 rounded-full bg-amber-badge hover:bg-amber-badgeHover active:scale-95 text-slate-800 font-medium text-xs sm:text-sm shadow-sm hover:shadow transition-all duration-200"
+                title="Support BookCircle"
+              >
+                <HugeiconsIcon icon={Coffee02Icon} size={18} className="text-slate-800" />
+                <span className="hidden sm:inline">Buy us a coffee</span>
+              </button>
+
               {/* Notifications Button with Dropdown Panel */}
               <div ref={notificationButtonRef} className="relative">
                 <button
