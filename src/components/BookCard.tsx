@@ -71,7 +71,7 @@ export const BookCard: React.FC<BookCardProps> = ({
           onSelectBook(book);
         }
       }}
-      className="group bg-white rounded-xl p-5 border border-slate-200/90 shadow-card hover:shadow-card-hover hover:border-brand/40 focus-visible:ring-2 focus-visible:ring-brand/40 focus-visible:outline-none transition-all duration-300 flex flex-col justify-between cursor-pointer"
+      className="group bg-white rounded-xl p-5 hover:shadow-card-hover focus-visible:ring-2 focus-visible:ring-brand/40 focus-visible:outline-none transition-all duration-300 flex flex-col justify-between cursor-pointer"
     >
       <div>
         {/* Book Cover Image Container (180px height per Figma Node 360:1216) */}

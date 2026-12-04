@@ -207,7 +207,7 @@ export const ReaderCard: React.FC<ReaderCardProps> = ({ reader, onBrowseShelf })
           onBrowseShelf(reader);
         }
       }}
-      className="group bg-white rounded-2xl p-4 sm:p-5 lg:p-5 border border-slate-200/90 shadow-card hover:shadow-card-hover hover:border-brand/40 focus-visible:ring-2 focus-visible:ring-brand/40 focus-visible:outline-none transition-all duration-300 cursor-pointer"
+      className="group bg-white rounded-2xl p-4 sm:p-5 lg:p-5 hover:shadow-card-hover focus-visible:ring-2 focus-visible:ring-brand/40 focus-visible:outline-none transition-all duration-300 cursor-pointer"
     >
       <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto] lg:grid-cols-[1fr_auto_auto] items-center gap-3.5 sm:gap-y-3.5 lg:gap-6">
         

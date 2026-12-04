@@ -68,7 +68,7 @@ export const WriterCard: React.FC<WriterCardProps> = ({
           handleClick();
         }
       }}
-      className="group bg-white rounded-xl p-5 border border-slate-200/90 shadow-card hover:shadow-card-hover hover:border-brand/40 focus-visible:ring-2 focus-visible:ring-brand/40 focus-visible:outline-none transition-all duration-300 flex flex-col justify-between cursor-pointer text-left h-full"
+      className="group bg-white rounded-xl p-5 hover:shadow-card-hover focus-visible:ring-2 focus-visible:ring-brand/40 focus-visible:outline-none transition-all duration-300 flex flex-col justify-between cursor-pointer text-left h-full"
     >
       {/* Top Content: 180px Portrait + Identity + Community Copies */}
       <div>

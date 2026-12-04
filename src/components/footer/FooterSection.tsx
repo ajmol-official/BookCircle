@@ -27,7 +27,7 @@ export const FooterSection: React.FC<FooterSectionProps> = ({
   };
 
   return (
-    <footer className="bg-[#F3F0FC] border-t border-brand-200/70 pt-8 pb-24 md:pt-9 md:pb-5 mt-auto">
+    <footer className="bg-white border-t border-slate-200/80 pt-8 pb-24 md:pt-9 md:pb-5 mt-auto">
       <div className="max-w-[1248px] mx-auto px-4 sm:px-6 space-y-6">
         {/* Top Multi-Column Section */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10">
@@ -171,7 +171,7 @@ export const FooterSection: React.FC<FooterSectionProps> = ({
         </div>
 
         {/* Bottom Legal & Social Row */}
-        <div className="pt-4 border-t border-brand-200/80 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs sm:text-sm text-slate-500">
+        <div className="pt-4 border-t border-slate-200/80 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs sm:text-sm text-slate-500">
           <p className="text-center sm:text-left">
             © 2026 BookCircle. All rights reserved.
           </p>
@@ -183,7 +183,7 @@ export const FooterSection: React.FC<FooterSectionProps> = ({
               onClick={() => onComingSoon?.('Instagram')}
               aria-label="Instagram (coming soon)"
               title="Instagram — Coming soon"
-              className="p-1 rounded-lg text-slate-500/75 hover:text-brand hover:bg-white/70 transition-colors cursor-pointer"
+              className="p-1 rounded-lg text-slate-500/75 hover:text-brand hover:bg-slate-100 transition-colors cursor-pointer"
             >
               <HugeiconsIcon icon={InstagramIcon} size={19} />
             </button>
@@ -194,7 +194,7 @@ export const FooterSection: React.FC<FooterSectionProps> = ({
               rel="noopener noreferrer"
               aria-label="BookCircle on Facebook"
               title="Visit BookCircle on Facebook"
-              className="p-1 rounded-lg text-slate-700 hover:text-brand hover:bg-white/70 transition-colors"
+              className="p-1 rounded-lg text-slate-700 hover:text-brand hover:bg-slate-100 transition-colors"
             >
               <HugeiconsIcon icon={Facebook02Icon} size={19} />
             </a>
@@ -204,7 +204,7 @@ export const FooterSection: React.FC<FooterSectionProps> = ({
               onClick={() => onComingSoon?.('YouTube')}
               aria-label="YouTube (coming soon)"
               title="YouTube — Coming soon"
-              className="p-1 rounded-lg text-slate-500/75 hover:text-brand hover:bg-white/70 transition-colors cursor-pointer"
+              className="p-1 rounded-lg text-slate-500/75 hover:text-brand hover:bg-slate-100 transition-colors cursor-pointer"
             >
               <HugeiconsIcon icon={YoutubeIcon} size={19} />
             </button>
